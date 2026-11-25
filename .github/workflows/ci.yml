@@ -47,7 +47,7 @@ jobs:
       THANATO_DATABASE_URL: postgresql://thanato:thanato@127.0.0.1:5433/thanato_test
     steps:
       - uses: actions/checkout@v5
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.0
       - name: Eingeschränkte DB-Rolle anlegen (wie deploy/postgres-init.sh)
         env:
           PGPASSWORD: postgres
