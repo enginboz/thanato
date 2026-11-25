@@ -1,0 +1,50 @@
+from fastapi import APIRouter
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from thanato.api.deps import AktuellerBenutzer, DbSession
+from thanato.domain.iban import ist_gueltige_iban, normalisiere_iban
+from thanato.models import Stammdaten
+
+router = APIRouter(prefix="/stammdaten", tags=["stammdaten"])
+
+
+class StammdatenDaten(BaseModel):
+    model_config = ConfigDict(from_attributes=True, str_strip_whitespace=True)
+
+    praxisname: str = Field(min_length=1, max_length=200)
+    berufsbezeichnung: str | None = Field(default=None, max_length=200)
+    zusatz: str | None = Field(default=None, max_length=200)
+    strasse: str = Field(min_length=1, max_length=120)
+    hausnummer: str = Field(min_length=1, max_length=20)
+    plz: str = Field(pattern=r"^\d{5}$")
+    ort: str = Field(min_length=1, max_length=120)
+    telefon: str | None = Field(default=None, max_length=50)
+    email: EmailStr | None = None
+    iban: str
+    bic: str | None = Field(default=None, pattern=r"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$")
+    steuernummer: str | None = Field(default=None, max_length=30)
+
+    @field_validator("iban")
+    @classmethod
+    def _iban_pruefen(cls, wert: str) -> str:
+        if not ist_gueltige_iban(wert):
+            raise ValueError("Ungültige IBAN (Prüfziffer stimmt nicht)")
+        return normalisiere_iban(wert)
+
+
+@router.get("")
+def lesen(benutzer: AktuellerBenutzer, db: DbSession) -> StammdatenDaten | None:
+    daten = db.get(Stammdaten, benutzer.mandant_id)
+    return StammdatenDaten.model_validate(daten) if daten else None
+
+
+@router.put("")
+def speichern(
+    eingabe: StammdatenDaten, benutzer: AktuellerBenutzer, db: DbSession
+) -> StammdatenDaten:
+    daten = db.get(Stammdaten, benutzer.mandant_id) or Stammdaten(mandant_id=benutzer.mandant_id)
+    for feld, wert in eingabe.model_dump().items():
+        setattr(daten, feld, wert)
+    db.add(daten)
+    db.commit()
+    return StammdatenDaten.model_validate(daten)

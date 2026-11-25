@@ -1,0 +1,20 @@
+# Lokale Entwicklung: nur die Datenbank. Backend und Frontend laufen nativ (siehe README).
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+      THANATO_DB_PASSWORD: thanato
+      THANATO_CREATE_TEST_DB: "true"
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-daten:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 2s
+      retries: 20
+
+volumes:
+  db-daten:

@@ -1,0 +1,30 @@
+# Produktion (z. B. Raspberry Pi). Davor gehört ein Reverse-Proxy mit HTTPS
+# (z. B. Caddy oder ein Tailscale-Serve), siehe docs/betrieb.md.
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?fehlt}
+      THANATO_DB_PASSWORD: ${THANATO_DB_PASSWORD:?fehlt}
+    volumes:
+      - db-daten:/var/lib/postgresql/data
+      - ./postgres-init.sh:/docker-entrypoint-initdb.d/10-init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 20
+
+  app:
+    image: ${THANATO_IMAGE:-ghcr.io/OWNER/thanato:latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      THANATO_DATABASE_URL: postgresql://thanato:${THANATO_DB_PASSWORD:?fehlt}@db:5432/thanato
+    ports:
+      - "127.0.0.1:8000:8000"
+
+volumes:
+  db-daten:

@@ -1,0 +1,30 @@
+from datetime import UTC, datetime
+from typing import Annotated
+
+from fastapi import Cookie, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from thanato.db import bind_mandant, get_session
+from thanato.models import Benutzer, Sitzung
+from thanato.security import token_hash
+
+SESSION_COOKIE = "thanato_sitzung"
+
+DbSession = Annotated[Session, Depends(get_session)]
+
+
+def aktueller_benutzer(
+    db: DbSession,
+    token: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+) -> Benutzer:
+    """Löst die Sitzung auf und bindet die DB-Session an den Mandanten des Benutzers."""
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Nicht angemeldet")
+    sitzung = db.get(Sitzung, token_hash(token))
+    if sitzung is None or sitzung.laeuft_ab_am <= datetime.now(UTC) or not sitzung.benutzer.aktiv:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sitzung abgelaufen")
+    bind_mandant(db, sitzung.benutzer.mandant_id)
+    return sitzung.benutzer
+
+
+AktuellerBenutzer = Annotated[Benutzer, Depends(aktueller_benutzer)]

@@ -1,0 +1,28 @@
+# Geheimnisse und lokale Konfiguration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+# Node
+node_modules/
+frontend/dist/
+
+# Laufzeitdaten – niemals einchecken (Patientendaten!)
+/daten/
+*.pdf
+*.log
+*.sqlite*
+backups/
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
