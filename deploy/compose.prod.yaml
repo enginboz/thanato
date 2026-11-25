@@ -16,7 +16,7 @@ services:
       retries: 20
 
   app:
-    image: ${THANATO_IMAGE:-ghcr.io/OWNER/thanato:latest}
+    image: ${THANATO_IMAGE:-ghcr.io/enginboz/thanato:latest}
     restart: unless-stopped
     depends_on:
       db:

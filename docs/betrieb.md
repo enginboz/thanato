@@ -6,7 +6,7 @@
 mkdir -p ~/thanato && cd ~/thanato
 # deploy/compose.prod.yaml und deploy/postgres-init.sh hierher kopieren
 cat > .env <<'ENV'
-THANATO_IMAGE=ghcr.io/<github-name>/thanato:latest
+THANATO_IMAGE=ghcr.io/enginboz/thanato:latest
 POSTGRES_ADMIN_PASSWORD=<zufällig, lang>
 THANATO_DB_PASSWORD=<zufällig, lang>
 ENV
