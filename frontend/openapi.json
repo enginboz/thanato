@@ -948,7 +948,7 @@
           "auftraege"
         ],
         "summary": "Rechnungsvorschau Pdf",
-        "description": "PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert.",
+        "description": "PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert. Bei Briefen mit\nBegleitschreiben, so wie heute gedruckt würde; bei E-Mails mit dem geplanten Versandtag.",
         "operationId": "rechnungsvorschau_pdf_api_auftraege__aid__rechnungsvorschau_pdf_get",
         "parameters": [
           {
@@ -1932,7 +1932,7 @@
           "versand"
         ],
         "summary": "Druck",
-        "description": "Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Markiert nichts –\nerst nach dem Drucken werden die Briefe als versendet erfasst.",
+        "description": "Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Beim ersten Druck\nentstehen die Rechnungen mit dem heutigen Datum. Als versendet erfasst wird separat.",
         "operationId": "druck_api_versand_druck_post",
         "parameters": [
           {
@@ -1988,7 +1988,7 @@
           "versand"
         ],
         "summary": "Versand Pdf",
-        "description": "Das versendete PDF aus dem Archiv – bzw. vor dem Versand so, wie es hinausgehen wird.",
+        "description": "Das versendete PDF aus dem Archiv – vor dem Versand so, wie es hinausgehen wird, und bei\nnoch nicht gedruckten Briefen als Entwurf mit heutigem Datum.",
         "operationId": "versand_pdf_api_versand__vid__pdf_get",
         "parameters": [
           {
@@ -2308,7 +2308,7 @@
           "Rechnung erstellen",
           "Rechnung freigeben",
           "Versand abbrechen",
-          "Versand abbrechen und Rechnung stornieren",
+          "Versand abbrechen und Rechnung verwerfen",
           "Als versendet erfassen",
           "Rechnung stornieren",
           "Zahlung erfassen"
@@ -3089,7 +3089,8 @@
                 "type": "null"
               }
             ],
-            "title": "Termin"
+            "title": "Termin",
+            "description": "Nur E-Mail; Briefe kommen sofort in die Druckliste"
           },
           "warnungen": {
             "items": {
@@ -4594,6 +4595,16 @@
             "type": "boolean",
             "title": "Faellig"
           },
+          "leichenschau": {
+            "type": "string",
+            "format": "date",
+            "title": "Leichenschau"
+          },
+          "gedruckt": {
+            "type": "boolean",
+            "title": "Gedruckt",
+            "description": "Brief: Rechnung ist beim Drucken bereits entstanden"
+          },
           "status": {
             "$ref": "#/components/schemas/VersandStatus"
           },
@@ -4646,6 +4657,8 @@
           "empfaenger_email",
           "geplant_fuer",
           "faellig",
+          "leichenschau",
+          "gedruckt",
           "status",
           "versuche",
           "letzter_fehler",
@@ -4661,6 +4674,15 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "rechnungsnummer": {
+            "type": "string",
+            "title": "Rechnungsnummer"
+          },
+          "gedruckt": {
+            "type": "boolean",
+            "title": "Gedruckt",
+            "description": "Brief: Rechnung ist beim Drucken bereits entstanden"
           },
           "status": {
             "$ref": "#/components/schemas/VersandStatus"
@@ -4711,6 +4733,8 @@
         "type": "object",
         "required": [
           "id",
+          "rechnungsnummer",
+          "gedruckt",
           "status",
           "weg",
           "empfaenger_email",

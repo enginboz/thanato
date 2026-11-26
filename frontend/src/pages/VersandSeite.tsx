@@ -125,7 +125,9 @@ function Freigabe({ bereit }: { bereit: Bereit[] }) {
                 </td>
                 <td className="px-3 py-2 whitespace-nowrap">{b.weg ? WEG[b.weg] : '–'}</td>
                 <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">{euro(b.summe)}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{sofort ? 'sofort' : termin(b.termin)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">
+                  {b.weg === 'post' ? 'Druckliste' : sofort ? 'sofort' : termin(b.termin)}
+                </td>
                 <td className="px-3 py-2">
                   {!b.hindernis && (
                     <a href={`/api/auftraege/${b.auftrag_id}/rechnungsvorschau.pdf`} target="_blank" rel="noreferrer" className="text-akzent-700 hover:underline">
@@ -150,7 +152,7 @@ function Freigabe({ bereit }: { bereit: Bereit[] }) {
           {freigabe.isError && <Hinweis art="fehler">{meldungAus(freigabe.error)}</Hinweis>}
           <div className="flex flex-wrap items-center justify-end gap-4">
             <Kontrollkaestchen
-              label="Sofort senden (Wartefrist ignorieren)"
+              label="E-Mails sofort senden (Wartefrist ignorieren)"
               checked={sofort}
               onChange={(e) => setSofort(e.target.checked)}
             />
@@ -249,24 +251,30 @@ function Geplant({ versaende }: { versaende: Versand[] }) {
   )
 }
 
+function vorTagen(iso: string): string {
+  const tage = Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000)
+  return tage <= 0 ? 'heute' : tage === 1 ? 'gestern' : `vor ${tage} Tagen`
+}
+
 function Druckliste({ briefe }: { briefe: Versand[] }) {
-  const faellig = briefe.filter((b) => b.faellig)
-  const [auswahl, setAuswahl] = useState<Set<string>>(() => new Set(faellig.map((b) => b.id)))
-  const [gedruckt, setGedruckt] = useState(false)
+  const [auswahl, setAuswahl] = useState<Set<string>>(() => new Set(briefe.map((b) => b.id)))
   const drucken = useBriefeDrucken()
   const aktion = useVersandAktion()
-  const ids = briefe.filter((b) => auswahl.has(b.id)).map((b) => b.id)
+  const ausgewaehlt = briefe.filter((b) => auswahl.has(b.id))
+  const gedruckt = ausgewaehlt.filter((b) => b.gedruckt)
 
   async function alsVersendet() {
-    for (const id of ids) await aktion.mutateAsync({ versandId: id, aktion: 'als-versendet' })
-    setGedruckt(false)
+    for (const b of gedruckt) await aktion.mutateAsync({ versandId: b.id, aktion: 'als-versendet' })
   }
 
   return (
-    <Karte titel="Zu drucken" beschreibung="Briefe mit Begleitschreiben. Nach dem Drucken und Eintüten als versendet erfassen.">
-      <Tabelle kopf={['', 'Ab', 'Rechnung', 'An', 'Betrag', '']}>
+    <Karte
+      titel="Zu drucken"
+      beschreibung="Briefe mit Begleitschreiben. Beim ersten Druck entsteht die Rechnung mit dem heutigen Datum. Nach dem Eintüten als versendet erfassen."
+    >
+      <Tabelle kopf={['', 'Rechnung', 'An', 'Leichenschau', 'Stand', 'Betrag', '']}>
         {briefe.map((b) => (
-          <tr key={b.id} className={b.faellig ? undefined : 'text-slate-400'}>
+          <tr key={b.id}>
             <td className="px-3 py-2">
               <input
                 type="checkbox"
@@ -283,11 +291,14 @@ function Druckliste({ briefe }: { briefe: Versand[] }) {
                 className="h-4 w-4 accent-akzent-600"
               />
             </td>
-            <td className="px-3 py-2 whitespace-nowrap">{b.faellig ? 'jetzt' : termin(b.geplant_fuer)}</td>
             <td className="px-3 py-2">
               <Rechnung v={b} />
             </td>
             <td className="px-3 py-2">{b.empfaenger.join(', ')}</td>
+            <td className="px-3 py-2 whitespace-nowrap">{vorTagen(b.leichenschau)}</td>
+            <td className="px-3 py-2 whitespace-nowrap">
+              {b.gedruckt ? <span className="text-amber-700">gedruckt</span> : <span className="text-slate-500">wartet</span>}
+            </td>
             <td className="px-3 py-2 text-right tabular-nums">{euro(b.summe)}</td>
             <td className="px-3 py-2 text-right">
               <Button variante="leise" className="px-2 py-1" onClick={() => aktion.mutate({ versandId: b.id, aktion: 'abbrechen' })}>
@@ -301,13 +312,13 @@ function Druckliste({ briefe }: { briefe: Versand[] }) {
       <div className="mt-4 flex justify-end gap-3">
         <Button
           variante="zweitrangig"
-          disabled={ids.length === 0 || drucken.isPending}
-          onClick={() => drucken.mutate(ids, { onSuccess: () => setGedruckt(true) })}
+          disabled={ausgewaehlt.length === 0 || drucken.isPending}
+          onClick={() => drucken.mutate(ausgewaehlt.map((b) => b.id))}
         >
-          {ids.length === 1 ? '1 Brief drucken' : `${ids.length} Briefe drucken`}
+          {ausgewaehlt.length === 1 ? '1 Brief drucken' : `${ausgewaehlt.length} Briefe drucken`}
         </Button>
-        <Button disabled={ids.length === 0 || !gedruckt || aktion.isPending} onClick={() => void alsVersendet()}>
-          Als versendet erfassen
+        <Button disabled={gedruckt.length === 0 || aktion.isPending} onClick={() => void alsVersendet()}>
+          {gedruckt.length === 1 ? '1 Brief als versendet erfassen' : `${gedruckt.length} Briefe als versendet erfassen`}
         </Button>
       </div>
     </Karte>

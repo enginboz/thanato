@@ -281,6 +281,13 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
         order_by="Rechnung.version",
         lazy="selectin",
     )
+    versandauftraege: Mapped[list["Versandauftrag"]] = relationship(
+        back_populates="auftrag",
+        primaryjoin="Auftrag.id == Versandauftrag.auftrag_id",
+        foreign_keys="Versandauftrag.auftrag_id",
+        order_by="Versandauftrag.erstellt_am",
+        lazy="selectin",
+    )
     ereignisse: Mapped[list["Ereignis"]] = relationship(
         back_populates="auftrag",
         primaryjoin="Auftrag.id == Ereignis.auftrag_id",
@@ -450,23 +457,29 @@ class VersandStatus(StrEnum):
 
 
 class Versandauftrag(MandantBezogen, Zeitstempel, Base):
-    """Outbox: Die Freigabe legt den Auftrag in derselben Transaktion an wie die Rechnung.
-    E-Mails verschickt der Worker, Briefe landen in der Druckliste (ADR 0006)."""
+    """Outbox (ADR 0006). E-Mail: Die Freigabe erzeugt die Rechnung in derselben Transaktion, der
+    Worker verschickt sie zum Termin. Brief: Die Freigabe legt nur die Nummer fest; die Rechnung
+    entsteht erst beim Drucken – mit dem Drucktag als Rechnungsdatum."""
 
     __tablename__ = "versandauftrag"
     __table_args__ = (
         UniqueConstraint("mandant_id", "id"),
+        _mandant_fk("auftrag_id", "auftrag"),
         _mandant_fk("rechnung_id", "rechnung"),
-        # Höchstens ein laufender Versand je Rechnung
+        # Höchstens ein laufender Versand je Auftrag
         Index(
             "ux_versandauftrag_ein_offener",
-            "rechnung_id",
+            "auftrag_id",
             unique=True,
             postgresql_where=text("status IN ('geplant', 'in_arbeit', 'fehlgeschlagen', 'unklar')"),
         ),
     )
 
-    rechnung_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    rechnung_id: Mapped[uuid.UUID | None] = mapped_column(index=True)
+    """Bei Briefen leer bis zum ersten Druck."""
+    rechnungsnummer: Mapped[str] = mapped_column(String(30))
+    """Bei der Freigabe festgelegt; die Rechnung bekommt genau diese Nummer."""
     weg: Mapped[Versandweg] = mapped_column(_enum(Versandweg))
     empfaenger_email: Mapped[str | None] = mapped_column(String(254))
     geplant_fuer: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -474,9 +487,11 @@ class Versandauftrag(MandantBezogen, Zeitstempel, Base):
         _enum(VersandStatus), default=VersandStatus.GEPLANT, index=True
     )
     rechnung_bei_freigabe_erstellt: Mapped[bool]
+    """True: Die Rechnung entsteht durch diesen Versand (Freigabe bzw. Druck) und wird beim
+    Abbrechen verworfen. False: Sie war vorher schon da und bleibt bestehen."""
     betreff: Mapped[str] = mapped_column(String(255))
     text: Mapped[str] = mapped_column(Text)
-    """Mailtext bzw. Text des Begleitschreibens – bei der Freigabe festgelegt."""
+    """Mailtext (bei der Freigabe festgelegt) bzw. Begleitschreiben (beim Druck festgelegt)."""
     versuche: Mapped[int] = mapped_column(default=0)
     letzter_fehler: Mapped[str | None] = mapped_column(Text)
     gesendet_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -485,7 +500,13 @@ class Versandauftrag(MandantBezogen, Zeitstempel, Base):
         ForeignKey("benutzer.id", ondelete="SET NULL")
     )
 
-    rechnung: Mapped[Rechnung] = relationship(
+    auftrag: Mapped[Auftrag] = relationship(
+        back_populates="versandauftraege",
+        foreign_keys=[auftrag_id],
+        primaryjoin="Versandauftrag.auftrag_id == Auftrag.id",
+        lazy="joined",
+    )
+    rechnung: Mapped[Rechnung | None] = relationship(
         back_populates="versandauftraege",
         foreign_keys=[rechnung_id],
         primaryjoin="Versandauftrag.rechnung_id == Rechnung.id",

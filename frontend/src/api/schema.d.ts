@@ -221,7 +221,8 @@ export interface paths {
         };
         /**
          * Rechnungsvorschau Pdf
-         * @description PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert.
+         * @description PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert. Bei Briefen mit
+         *     Begleitschreiben, so wie heute gedruckt würde; bei E-Mails mit dem geplanten Versandtag.
          */
         get: operations["rechnungsvorschau_pdf_api_auftraege__aid__rechnungsvorschau_pdf_get"];
         put?: never;
@@ -477,8 +478,8 @@ export interface paths {
         put?: never;
         /**
          * Druck
-         * @description Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Markiert nichts –
-         *     erst nach dem Drucken werden die Briefe als versendet erfasst.
+         * @description Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Beim ersten Druck
+         *     entstehen die Rechnungen mit dem heutigen Datum. Als versendet erfasst wird separat.
          */
         post: operations["druck_api_versand_druck_post"];
         delete?: never;
@@ -496,7 +497,8 @@ export interface paths {
         };
         /**
          * Versand Pdf
-         * @description Das versendete PDF aus dem Archiv – bzw. vor dem Versand so, wie es hinausgehen wird.
+         * @description Das versendete PDF aus dem Archiv – vor dem Versand so, wie es hinausgehen wird, und bei
+         *     noch nicht gedruckten Briefen als Entwurf mit heutigem Datum.
          */
         get: operations["versand_pdf_api_versand__vid__pdf_get"];
         put?: never;
@@ -584,7 +586,7 @@ export interface components {
          * Aktion
          * @enum {string}
          */
-        Aktion: "Rechnung erstellen" | "Rechnung freigeben" | "Versand abbrechen" | "Versand abbrechen und Rechnung stornieren" | "Als versendet erfassen" | "Rechnung stornieren" | "Zahlung erfassen";
+        Aktion: "Rechnung erstellen" | "Rechnung freigeben" | "Versand abbrechen" | "Versand abbrechen und Rechnung verwerfen" | "Als versendet erfassen" | "Rechnung stornieren" | "Zahlung erfassen";
         /** AngehoerigerDaten */
         AngehoerigerDaten: {
             /** Strasse */
@@ -799,7 +801,10 @@ export interface components {
             weg: components["schemas"]["Versandweg"] | null;
             /** Summe */
             summe: string | null;
-            /** Termin */
+            /**
+             * Termin
+             * @description Nur E-Mail; Briefe kommen sofort in die Druckliste
+             */
             termin: string | null;
             /** Warnungen */
             warnungen: string[];
@@ -1378,6 +1383,16 @@ export interface components {
             geplant_fuer: string;
             /** Faellig */
             faellig: boolean;
+            /**
+             * Leichenschau
+             * Format: date
+             */
+            leichenschau: string;
+            /**
+             * Gedruckt
+             * @description Brief: Rechnung ist beim Drucken bereits entstanden
+             */
+            gedruckt: boolean;
             status: components["schemas"]["VersandStatus"];
             /** Versuche */
             versuche: number;
@@ -1397,6 +1412,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Rechnungsnummer */
+            rechnungsnummer: string;
+            /**
+             * Gedruckt
+             * @description Brief: Rechnung ist beim Drucken bereits entstanden
+             */
+            gedruckt: boolean;
             status: components["schemas"]["VersandStatus"];
             weg: components["schemas"]["Versandweg"];
             /** Empfaenger Email */

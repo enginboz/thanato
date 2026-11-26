@@ -95,7 +95,7 @@ def rechnung_pdf(rechnung: Rechnung, *, entwurf: bool = False) -> bytes:
     return _kompilieren(_VORLAGE, eingaben)
 
 
-def anschreiben_pdf(rechnung: Rechnung, text: str) -> bytes:
+def anschreiben_pdf(rechnung: Rechnung, text: str, *, entwurf: bool = False) -> bytes:
     """Begleitschreiben für den Postversand. Absätze sind durch Leerzeilen getrennt."""
     daten = {
         "nummer": rechnung.nummer,
@@ -103,6 +103,7 @@ def anschreiben_pdf(rechnung: Rechnung, text: str) -> bytes:
         "praxis": _praxis(rechnung),
         "empfaenger": rechnung.empfaenger_zeilen,
         "absaetze": [absatz.split("\n") for absatz in text.split("\n\n")],
+        "entwurf": entwurf,
     }
     return _kompilieren(_ANSCHREIBEN, {"daten": json.dumps(daten, ensure_ascii=False)})
 
@@ -116,6 +117,8 @@ def zusammenfuegen(pdfs: Sequence[bytes]) -> bytes:
     return ausgabe.getvalue()
 
 
-def brief_pdf(rechnung: Rechnung, text: str) -> bytes:
+def brief_pdf(rechnung: Rechnung, text: str, *, entwurf: bool = False) -> bytes:
     """Postsendung: Begleitschreiben (Anschrift im Fenster) und dahinter die Rechnung."""
-    return zusammenfuegen([anschreiben_pdf(rechnung, text), rechnung_pdf(rechnung)])
+    return zusammenfuegen(
+        [anschreiben_pdf(rechnung, text, entwurf=entwurf), rechnung_pdf(rechnung, entwurf=entwurf)]
+    )

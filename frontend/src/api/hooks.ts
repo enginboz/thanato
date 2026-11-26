@@ -285,6 +285,7 @@ function useVersandNeuLaden() {
     Promise.all([
       client.invalidateQueries({ queryKey: versandSchluessel }),
       client.invalidateQueries({ queryKey: schluessel.auftraege }),
+      client.invalidateQueries({ queryKey: offenePostenSchluessel }),
     ])
 }
 
@@ -352,6 +353,7 @@ export function useVersandAktion() {
 
 /** Lädt das Sammel-PDF der ausgewählten Briefe und öffnet es zum Drucken. */
 export function useBriefeDrucken() {
+  const neuLaden = useVersandNeuLaden()
   return useMutation({
     mutationFn: async (versandIds: string[]) => {
       const { data, error } = await api.POST('/api/versand/druck', {
@@ -363,6 +365,7 @@ export function useBriefeDrucken() {
       window.open(url, '_blank', 'noopener')
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
     },
+    onSuccess: () => neuLaden(), // beim ersten Druck sind Rechnungen entstanden
   })
 }
 

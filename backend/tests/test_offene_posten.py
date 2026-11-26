@@ -24,6 +24,8 @@ def _versendet_vor(db: Session, rechnungsnummer: str, tage: int) -> None:
 
 def _versenden(client: TestClient, angehoerige: list[dict[str, Any]]) -> dict[str, Any]:
     auftrag = _freigeben(client, _auftrag(client, angehoerige=angehoerige)["id"])
+    if auftrag["versand"]["weg"] == "post":  # Briefe: Rechnung entsteht beim Druck
+        client.post("/api/versand/druck", json={"versand_ids": [auftrag["versand"]["id"]]})
     client.post(f"/api/versand/{auftrag['versand']['id']}/als-versendet")
     return client.get(f"/api/auftraege/{auftrag['id']}").json()  # type: ignore[no-any-return]
 

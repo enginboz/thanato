@@ -1,7 +1,7 @@
 """Freigabe, Versand-Worker, Post und Übersicht (ADR 0006)."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from io import BytesIO
 from typing import Any
 
@@ -197,7 +197,7 @@ def test_unterbrochener_versand_wird_unklar_und_nie_doppelt_gesendet(
 # --- Abbrechen -----------------------------------------------------------------------------
 
 
-def test_abbrechen_storniert_bei_freigabe_erstellte_rechnung(
+def test_abbrechen_verwirft_bei_freigabe_erstellte_rechnung(
     client: TestClient, db: Session
 ) -> None:
     angemeldet_mit_praxis(client, db)
@@ -207,12 +207,13 @@ def test_abbrechen_storniert_bei_freigabe_erstellte_rechnung(
 
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
     assert detail["status"] == "erfasst"
-    assert [r["status"] for r in detail["rechnungen"]] == ["storniert"]
+    assert detail["rechnungen"] == []  # nie versendet = nie ausgestellt
+    assert "vor dem Versand verworfen" in detail["verlauf"][0]["text"]
     assert _worker(Mailer(), uhr=lambda: datetime.now(UTC) + timedelta(days=30)) is False
 
-    # Erneute Freigabe erzeugt eine neue Rechnungsversion
+    # Erneute Freigabe bekommt wieder dieselbe Nummer
     wieder = _freigeben(client, auftrag["id"], sofort=False)
-    assert [r["nummer"] for r in wieder["rechnungen"]] == ["LS-0001", "LS-0001-2"]
+    assert [r["nummer"] for r in wieder["rechnungen"]] == ["LS-0001"]
 
 
 def test_abbrechen_behaelt_vorher_erstellte_rechnung(client: TestClient, db: Session) -> None:
@@ -244,24 +245,49 @@ def test_freigegebener_auftrag_kann_nicht_bezahlt_oder_storniert_werden(
 # --- Post ----------------------------------------------------------------------------------
 
 
-def test_postversand_mit_begleitschreiben(client: TestClient, db: Session) -> None:
-    angemeldet_mit_praxis(client, db)
+def _brief(client: TestClient) -> tuple[dict[str, Any], dict[str, Any]]:
     auftrag = _freigeben(client, _auftrag(client, angehoerige=NUR_POST)["id"])
-    assert auftrag["versand"]["weg"] == "post"
+    [brief] = client.get("/api/versand").json()["zu_drucken"]
+    return auftrag, brief
+
+
+def test_brief_rechnung_entsteht_erst_beim_druck(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag, brief = _brief(client)
+    assert auftrag["status"] == "freigegeben"
+    assert auftrag["rechnungen"] == []  # noch keine Rechnung …
+    assert auftrag["versand"]["rechnungsnummer"] == "LS-0001"  # … aber die Nummer steht fest
+    assert auftrag["versand"]["gedruckt"] is False
+    assert "Brief liegt in der Druckliste" in auftrag["verlauf"][0]["text"]
+    assert (brief["faellig"], brief["gedruckt"], brief["summe"]) == (True, False, "179.50")
+    assert brief["leichenschau"] == auftrag["datum"]
     assert _worker(Mailer()) is False  # Briefe verschickt der Worker nicht
 
-    uebersicht = client.get("/api/versand").json()
-    [brief] = uebersicht["zu_drucken"]
-    assert brief["faellig"] is True
-    assert brief["text"].startswith("Sehr geehrter Herr Post,")
-    assert "Beiliegend finden Sie die Rechnung LS-0001." in brief["text"]
-    assert brief["text"].endswith("Mit einem stillen Gruß\nDr. med. Erika Musterfrau")
+    # Vor dem Druck: Entwurf mit Begleitschreiben ansehen, aber nicht als versendet erfassen
+    entwurf = PdfReader(BytesIO(client.get(f"/api/versand/{brief['id']}/pdf").content)).pages
+    assert len(entwurf) == 2 and "ENTWURF" in entwurf[0].extract_text()
+    zu_frueh = client.post(f"/api/versand/{brief['id']}/als-versendet")
+    assert zu_frueh.status_code == 409 and "zuerst drucken" in zu_frueh.json()["detail"]
 
     druck = client.post("/api/versand/druck", json={"versand_ids": [brief["id"]]})
     seiten = PdfReader(BytesIO(druck.content)).pages
     assert len(seiten) == 2  # Begleitschreiben + Rechnung
     assert "Sehr geehrter Herr Post" in seiten[0].extract_text()
-    assert "Rechnung" in seiten[1].extract_text()
+    assert "ENTWURF" not in seiten[0].extract_text()
+
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    [rechnung] = detail["rechnungen"]
+    assert rechnung["nummer"] == "LS-0001"
+    assert rechnung["rechnungsdatum"] == date.today().isoformat()  # Drucktag
+    assert detail["versand"]["gedruckt"] is True
+    [brief] = client.get("/api/versand").json()["zu_drucken"]
+    assert brief["text"].startswith("Sehr geehrter Herr Post,")
+    assert "Beiliegend finden Sie die Rechnung LS-0001." in brief["text"]
+    assert brief["text"].endswith("Mit einem stillen Gruß\nDr. med. Erika Musterfrau")
+
+    # Nochmal drucken (z. B. Papierstau): keine neue Rechnung
+    client.post("/api/versand/druck", json={"versand_ids": [brief["id"]]})
+    assert len(client.get(f"/api/auftraege/{auftrag['id']}").json()["rechnungen"]) == 1
 
     client.post(f"/api/versand/{brief['id']}/als-versendet")
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
@@ -269,13 +295,37 @@ def test_postversand_mit_begleitschreiben(client: TestClient, db: Session) -> No
     assert client.get("/api/versand").json()["zu_drucken"] == []
 
 
+def test_brief_abbrechen_vor_und_nach_dem_druck(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag, brief = _brief(client)
+    client.post(f"/api/versand/{brief['id']}/abbrechen")
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert (detail["status"], detail["rechnungen"]) == ("erfasst", [])
+    assert "noch nicht gedruckt" in detail["verlauf"][0]["text"]
+
+    # Gedruckt, aber nie abgeschickt: Rechnung wird verworfen, Nummer wieder frei
+    _, brief = _brief(client)
+    client.post("/api/versand/druck", json={"versand_ids": [brief["id"]]})
+    client.post(f"/api/versand/{brief['id']}/abbrechen")
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert (detail["status"], detail["rechnungen"]) == ("erfasst", [])
+    assert _freigeben(client, auftrag["id"])["versand"]["rechnungsnummer"] == "LS-0001"
+
+
+def test_vorschau_bei_brief_mit_begleitschreiben(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag = _auftrag(client, angehoerige=NUR_POST)
+    seiten = PdfReader(
+        BytesIO(client.get(f"/api/auftraege/{auftrag['id']}/rechnungsvorschau.pdf").content)
+    ).pages
+    assert len(seiten) == 2
+    assert "Sehr geehrter Herr Post" in seiten[0].extract_text()
+
+
 def test_ohne_email_und_ohne_postanschrift_nicht_freigebbar(
     client: TestClient, db: Session
 ) -> None:
     angemeldet_mit_praxis(client, db)
-    auftrag = (
-        _auftrag(client, angehoerige=[{"nachname": "Ohne"}], empfaenger=None) if False else None
-    )
     antwort = client.post(
         "/api/auftraege",
         json=auftrag_eingabe(

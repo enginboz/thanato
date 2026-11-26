@@ -178,8 +178,27 @@ function Fahrstrecke({ auftrag }: { auftrag: Auftrag }) {
 
 const termin = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' })
 
-function versandweg(auftrag: Auftrag): string {
-  return auftrag.empfaenger?.email ? `per E-Mail an ${auftrag.empfaenger.email}` : 'per Post mit Begleitschreiben'
+const perPost = (auftrag: Auftrag) => !auftrag.empfaenger?.email
+
+/** Was eine Freigabe bewirkt – E-Mail: Versand zum Termin, Brief: sofort in die Druckliste. */
+function FreigabeText({ auftrag }: { auftrag: Auftrag }) {
+  if (perPost(auftrag)) {
+    return (
+      <p className="text-sm">
+        Brief <strong>mit Begleitschreiben</strong> – kommt nach der Freigabe in die <strong>Druckliste</strong>.
+        <span className="block text-slate-500">
+          Die Rechnung entsteht beim Drucken; Rechnungsdatum ist der Drucktag. Bis zum Versand abbrechbar.
+        </span>
+      </p>
+    )
+  }
+  return (
+    <p className="text-sm">
+      Versand <strong>per E-Mail an {auftrag.empfaenger?.email}</strong> am{' '}
+      <strong>{termin(auftrag.versandtermin!)}</strong>.
+      <span className="block text-slate-500">Bis dahin lässt sich der Versand abbrechen. Rechnungsdatum ist der Versandtag.</span>
+    </p>
+  )
 }
 
 function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
@@ -232,7 +251,20 @@ function VersandStand({ auftrag }: { auftrag: Auftrag }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
       <span>
-        {v.status === 'in_arbeit' ? 'Wird gerade versendet' : `Versand geplant für ${termin(v.geplant_fuer)}`} {weg}.
+        {v.weg === 'post' ? (
+          <>
+            {v.rechnungsnummer} liegt in der <Link to="/versand" className="font-medium underline">Druckliste</Link>
+            {v.gedruckt ? ' – gedruckt, aber noch nicht als versendet erfasst.' : '.'}{' '}
+            <a href={`/api/versand/${v.id}/pdf`} target="_blank" rel="noreferrer" className="font-medium underline">
+              Brief ansehen
+            </a>
+          </>
+        ) : (
+          <>
+            {v.rechnungsnummer}: {v.status === 'in_arbeit' ? 'wird gerade versendet' : `Versand geplant für ${termin(v.geplant_fuer)}`}{' '}
+            {weg}.
+          </>
+        )}
       </span>
       {v.status === 'geplant' && (
         <Button variante="gefahr" className="px-3 py-1" disabled={aktion.isPending} onClick={() => aktion.mutate({ versandId: v.id, aktion: 'abbrechen' })}>
@@ -250,17 +282,17 @@ function FreigabeKnopf({ auftrag }: { auftrag: Auftrag }) {
   if (!auftrag.versandtermin || !auftrag.empfaenger) return null
   return (
     <div className="space-y-2">
+      <FreigabeText auftrag={auftrag} />
       <div className="flex flex-wrap gap-3">
         <Button disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: false })}>
           Rechnung freigeben
         </Button>
-        <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
-          Sofort senden
-        </Button>
+        {!perPost(auftrag) && (
+          <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
+            Sofort senden
+          </Button>
+        )}
       </div>
-      <p className="text-sm text-slate-500">
-        Versand {versandweg(auftrag)} am {termin(auftrag.versandtermin)}.
-      </p>
       {freigeben.isError && <Hinweis art="fehler">{meldungAus(freigeben.error)}</Hinweis>}
     </div>
   )
@@ -316,20 +348,19 @@ function RechnungErstellen({ auftrag }: { auftrag: Auftrag }) {
 
       {!nurErstellen && auftrag.versandtermin && (
         <div className="space-y-3 rounded-lg border border-akzent-50 bg-akzent-50/40 p-4">
-          <p className="text-sm">
-            Versand <strong>{versandweg(auftrag)}</strong> am <strong>{termin(auftrag.versandtermin)}</strong>.
-            <span className="block text-slate-500">Bis dahin lässt sich der Versand abbrechen. Rechnungsdatum ist der Versandtag.</span>
-          </p>
+          <FreigabeText auftrag={auftrag} />
           {freigeben.isError && <Hinweis art="fehler">{meldungAus(freigeben.error, 'Freigabe fehlgeschlagen')}</Hinweis>}
           <div className="flex flex-wrap items-center gap-3">
             <Button disabled={freigeben.isPending || vorschau.isFetching} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: false })}>
               Rechnung über {euro(v.summe)} freigeben
             </Button>
-            <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
-              Sofort senden
-            </Button>
+            {!perPost(auftrag) && (
+              <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
+                Sofort senden
+              </Button>
+            )}
             <a href={`/api/auftraege/${auftrag.id}/rechnungsvorschau.pdf`} target="_blank" rel="noreferrer" className="text-sm text-akzent-700 hover:underline">
-              PDF-Vorschau
+              {perPost(auftrag) ? 'Brief-Vorschau' : 'PDF-Vorschau'}
             </a>
           </div>
           <button className="text-sm text-slate-500 hover:underline" onClick={() => setNurErstellen(true)}>

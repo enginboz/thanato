@@ -15,6 +15,7 @@ from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.auftraege import ermittle_fahrstrecke, naechste_auftragsnummer, protokolliere
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
+from thanato.anwendung.texte import texte
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
 from thanato.api.offene_posten import posten as offene_posten_von
 from thanato.api.organisationen import OrganisationKurz, lade_organisation
@@ -38,7 +39,7 @@ from thanato.models import (
     VersandStatus,
     Versandweg,
 )
-from thanato.pdf import rechnung_pdf
+from thanato.pdf import brief_pdf, rechnung_pdf
 
 router = APIRouter(prefix="/auftraege", tags=["auftraege"])
 
@@ -138,6 +139,8 @@ class EreignisDaten(Modell):
 
 class VersandKurz(Modell):
     id: uuid.UUID
+    rechnungsnummer: str
+    gedruckt: bool = Field(description="Brief: Rechnung ist beim Drucken bereits entstanden")
     status: VersandStatus
     weg: Versandweg
     empfaenger_email: str | None
@@ -242,13 +245,21 @@ def _meldeadresse(a: Auftrag) -> Adresse | None:
 
 
 def _versand(a: Auftrag) -> VersandKurz | None:
-    alle = [
-        v for r in a.rechnungen for v in r.versandauftraege if v.status != VersandStatus.ABGEBROCHEN
-    ]
+    alle = [v for v in a.versandauftraege if v.status != VersandStatus.ABGEBROCHEN]
     if not alle:
         return None
     v = max(alle, key=lambda v: v.erstellt_am)
-    return VersandKurz.model_validate(v)
+    return VersandKurz(
+        id=v.id,
+        rechnungsnummer=v.rechnungsnummer,
+        gedruckt=v.weg == Versandweg.POST and v.rechnung_id is not None,
+        status=v.status,
+        weg=v.weg,
+        empfaenger_email=v.empfaenger_email,
+        geplant_fuer=v.geplant_fuer,
+        gesendet_am=v.gesendet_am,
+        letzter_fehler=v.letzter_fehler,
+    )
 
 
 def _versandtermin(a: Auftrag) -> datetime | None:
@@ -579,20 +590,34 @@ def rechnungsvorschau_pdf(
     db: DbSession,
     fahrtkosten_abweichend: Annotated[Decimal | None, Query(ge=0)] = None,
 ) -> Response:
-    """PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert."""
+    """PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert. Bei Briefen mit
+    Begleitschreiben, so wie heute gedruckt würde; bei E-Mails mit dem geplanten Versandtag."""
     auftrag = lade_auftrag(db, aid)
     stammdaten = db.get(Stammdaten, benutzer.mandant_id)
+    jetzt = datetime.now(UTC)
     try:
         if stammdaten is None:
             raise FachlicherFehler("Bitte zuerst die Praxisdaten hinterlegen.")
-        termin = versandlogik.geplanter_termin(auftrag, stammdaten, datetime.now(UTC))
-        entwurf = rechnungslogik.rechnung_entwurf(
-            auftrag, stammdaten, termin.astimezone(ZEITZONE).date(), fahrtkosten_abweichend
+        wirksam, weg = versandlogik.empfaenger_und_weg(auftrag)
+        tag = (
+            (
+                versandlogik.geplanter_termin(auftrag, stammdaten, jetzt)
+                if weg == Versandweg.EMAIL
+                else jetzt
+            )
+            .astimezone(ZEITZONE)
+            .date()
         )
+        entwurf = rechnungslogik.rechnung_entwurf(auftrag, stammdaten, tag, fahrtkosten_abweichend)
+        if weg == Versandweg.POST:
+            _, text = texte(wirksam, entwurf, weg)
+            inhalt = brief_pdf(entwurf, text, entwurf=True)
+        else:
+            inhalt = rechnung_pdf(entwurf, entwurf=True)
     except FachlicherFehler as e:
         raise _fachlich(e) from e
     return Response(
-        rechnung_pdf(entwurf, entwurf=True),
+        inhalt,
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="Entwurf_{entwurf.nummer}.pdf"'},
     )

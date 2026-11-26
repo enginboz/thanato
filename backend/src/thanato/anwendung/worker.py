@@ -99,9 +99,9 @@ def _fehlschlag(
         db.delete(eintrag)
         va.status = VersandStatus.FEHLGESCHLAGEN
         protokolliere(
-            va.rechnung.auftrag,
+            va.auftrag,
             None,
-            f"Versand der Rechnung {va.rechnung.nummer} nach {va.versuche} Versuchen "
+            f"Versand der Rechnung {va.rechnungsnummer} nach {va.versuche} Versuchen "
             f"fehlgeschlagen: {va.letzter_fehler}",
         )
         logger.error("Versand %s endgültig fehlgeschlagen", va.id)
@@ -133,9 +133,7 @@ def naechsten_abarbeiten(
                 va.letzter_fehler = (
                     "Versand wurde unterbrochen – bitte prüfen, ob die E-Mail angekommen ist."
                 )
-                protokolliere(
-                    va.rechnung.auftrag, None, f"Versand der Rechnung {va.rechnung.nummer} unklar"
-                )
+                protokolliere(va.auftrag, None, f"Versand der Rechnung {va.rechnungsnummer} unklar")
             db.commit()
             return True
 
@@ -148,13 +146,15 @@ def naechsten_abarbeiten(
         va.versuche += 1
         try:
             mailer, absender = mailer_fuer(db, mandant_id)
+            if va.rechnung is None:
+                raise FachlicherFehler("E-Mail-Versand ohne Rechnung")  # pragma: no cover
             pdf = rechnung_pdf(va.rechnung)
             nachricht = Nachricht(
                 absender=absender,
                 empfaenger=va.empfaenger_email or "",
                 betreff=va.betreff,
                 text=va.text,
-                anhaenge=[(f"Rechnung_{va.rechnung.nummer}.pdf", pdf)],
+                anhaenge=[(f"Rechnung_{va.rechnungsnummer}.pdf", pdf)],
             )
         except Exception as e:  # Vorbereitung gescheitert: nichts wurde versendet
             _fehlschlag(db, va, eintrag, e, uhr())

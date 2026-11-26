@@ -11,18 +11,27 @@ Requests in Timeouts.
 
 ## Entscheidung
 
-**Freigabe statt Sofortversand.** Wer eine Rechnung freigibt, legt in *einer* Transaktion die
-Rechnung (falls noch nicht vorhanden) und einen `Versandauftrag` an. Rechnungsdatum ist der geplante
-Versandtag. Verschickt wird genau, was freigegeben wurde – auch Mailtext bzw. Begleitschreiben
-werden bei der Freigabe gespeichert. Bis zum Versand lässt sich abbrechen.
+**Freigabe statt Sofortversand.** Wer eine Rechnung freigibt, legt einen `Versandauftrag` an;
+Rechnungsnummer, Mailtext bzw. Begleitschreiben stehen ab diesem Moment fest. Bis zum Versand lässt
+sich abbrechen.
 
-**Termin:** frühestens nach einer Wartefrist von (standardmäßig) 2 Werktagen ab der Leichenschau,
+- **E-Mail:** Die Rechnung entsteht bei der Freigabe, Rechnungsdatum ist der geplante Versandtag.
+- **Brief:** Ohne Wartefrist sofort in die Druckliste – wann gedruckt wird, hängt am Zugang zum
+  Drucker. Die Rechnung entsteht erst beim ersten Druck, Rechnungsdatum ist der Drucktag. Ein
+  erneuter Druck erzeugt keine neue Rechnung.
+
+**Abbrechen.** Eine Rechnung, die bei der Freigabe (oder beim Druck) entstanden und nie hinausgegangen
+ist, wird *verworfen* (gelöscht), der Auftrag ist wieder „erfasst“ und die Nummer wieder frei. Sie
+hat das Haus nie verlassen, ein Storno wäre nur Rauschen. War die Rechnung schon vorher vorhanden
+(etwa beim zweiten Versuch nach einem Fehlschlag), bleibt sie bestehen.
+
+**Termin (E-Mail):** frühestens nach einer Wartefrist von (standardmäßig) 2 Werktagen ab der Leichenschau,
 immer um 9 Uhr, nie am Wochenende oder an Feiertagen im Bundesland der Praxis
 (`domain/versandtermin.py`).
 
 **Outbox mit Worker.** E-Mails verschickt ein eigener Prozess (`thanato worker`, zweiter Container
-aus demselben Image). Briefe landen ab dem Termin in einer Druckliste (Begleitschreiben + Rechnung
-als ein PDF) und werden nach dem Drucken von Hand als versendet erfasst.
+aus demselben Image). Briefe (Begleitschreiben + Rechnung als ein PDF) werden aus der Druckliste
+gedruckt und danach von Hand als versendet erfasst.
 
 **Höchstens einmal senden.** Der Worker arbeitet in drei Phasen: Eintrag sperren und mit Frist als
 „in Arbeit“ markieren (Commit) → senden (ohne offene Transaktion) → Ergebnis festhalten (Commit).

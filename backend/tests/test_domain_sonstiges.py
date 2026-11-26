@@ -39,7 +39,7 @@ def test_manuelle_rechnung_ohne_versand_bleibt_moeglich() -> None:
     ("aktion", "ziel"),
     [
         (Aktion.VERSAND_ABBRECHEN, AuftragStatus.ABGERECHNET),
-        (Aktion.VERSAND_ABBRECHEN_MIT_STORNO, AuftragStatus.ERFASST),
+        (Aktion.VERSAND_ABBRECHEN_VERWERFEN, AuftragStatus.ERFASST),
     ],
 )
 def test_versand_abbrechen(aktion: Aktion, ziel: AuftragStatus) -> None:

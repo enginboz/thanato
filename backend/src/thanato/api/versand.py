@@ -5,6 +5,7 @@ from decimal import Decimal
 from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import Field
 from sqlalchemy import select
+from sqlalchemy.orm import object_session
 
 from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung import versand as versandlogik
@@ -18,13 +19,11 @@ from thanato.domain.status import AuftragStatus
 from thanato.models import (
     Auftrag,
     FahrstreckeQuelle,
-    Rechnung,
     Stammdaten,
     Versandauftrag,
     VersandStatus,
     Versandweg,
 )
-from thanato.pdf import zusammenfuegen
 
 router = APIRouter(prefix="/versand", tags=["versand"])
 
@@ -46,7 +45,9 @@ class Bereit(Modell):
     empfaenger: str | None
     weg: Versandweg | None
     summe: Decimal | None
-    termin: datetime | None
+    termin: datetime | None = Field(
+        description="Nur E-Mail; Briefe kommen sofort in die Druckliste"
+    )
     warnungen: list[str]
     hindernis: str | None
 
@@ -63,6 +64,8 @@ class Versand(Modell):
     empfaenger_email: str | None
     geplant_fuer: datetime
     faellig: bool
+    leichenschau: date
+    gedruckt: bool = Field(description="Brief: Rechnung ist beim Drucken bereits entstanden")
     status: VersandStatus
     versuche: int
     letzter_fehler: str | None
@@ -97,21 +100,41 @@ class Auswahl(Modell):
 # --- Abbildung -----------------------------------------------------------------------------
 
 
+def _aktueller_stand(va: Versandauftrag) -> tuple[Decimal, list[str]]:
+    """Betrag und Anschrift: aus der Rechnung – bei noch nicht gedruckten Briefen der aktuelle
+    Stand des Auftrags (so würde heute gedruckt)."""
+    if va.rechnung is not None:
+        return va.rechnung.summe, va.rechnung.empfaenger_zeilen
+    a = va.auftrag
+    db = object_session(a)
+    stammdaten = db.get(Stammdaten, a.mandant_id) if db else None
+    try:
+        if stammdaten is None:
+            raise FachlicherFehler("Praxisdaten fehlen")
+        _, positionen = rechnungslogik.berechne(a, stammdaten)
+        zeilen, _ = rechnungslogik.empfaenger(a)
+    except FachlicherFehler:
+        return Decimal("0"), ["(derzeit nicht druckbar – Auftrag prüfen)"]
+    return summe(positionen), zeilen
+
+
 def versand_daten(va: Versandauftrag, zeitpunkt: datetime) -> Versand:
-    r = va.rechnung
-    a = r.auftrag
+    a = va.auftrag
+    betrag, zeilen = _aktueller_stand(va)
     return Versand(
         id=va.id,
         auftrag_id=a.id,
         auftragsnummer=a.nummer,
         verstorbene=f"{a.verstorbene_nachname}, {a.verstorbene_vorname}",
-        rechnungsnummer=r.nummer,
-        summe=r.summe,
+        rechnungsnummer=va.rechnungsnummer,
+        summe=betrag,
         weg=va.weg,
-        empfaenger=r.empfaenger_zeilen,
+        empfaenger=zeilen,
         empfaenger_email=va.empfaenger_email,
         geplant_fuer=va.geplant_fuer,
         faellig=va.geplant_fuer <= zeitpunkt,
+        leichenschau=a.datum,
+        gedruckt=va.weg == Versandweg.POST and va.rechnung is not None,
         status=va.status,
         versuche=va.versuche,
         letzter_fehler=va.letzter_fehler,
@@ -165,7 +188,8 @@ def bereit_zeile(a: Auftrag, stammdaten: Stammdaten | None, zeitpunkt: datetime)
         else:
             _, positionen = rechnungslogik.berechne(a, stammdaten)
             zeile.summe = summe(positionen)
-        zeile.termin = versandlogik.geplanter_termin(a, stammdaten, zeitpunkt)
+        if zeile.weg == Versandweg.EMAIL:
+            zeile.termin = versandlogik.geplanter_termin(a, stammdaten, zeitpunkt)
         zeile.warnungen = _warnungen(a)
     except FachlicherFehler as e:
         zeile.hindernis = str(e)
@@ -246,8 +270,11 @@ def freigeben(
                 va = versandlogik.freigeben(
                     db, auftrag, stammdaten, benutzer, jetzt(), sofort=eingabe.sofort
                 )
-            weg = "per E-Mail" if va.weg == Versandweg.EMAIL else "per Post"
-            meldung = f"{va.rechnung.nummer}: Versand {weg} geplant"
+            meldung = (
+                f"{va.rechnungsnummer}: Versand per E-Mail geplant"
+                if va.weg == Versandweg.EMAIL
+                else f"{va.rechnungsnummer}: Brief liegt in der Druckliste"
+            )
             ergebnisse.append(FreigabeErgebnis(auftrag_id=aid, ok=True, meldung=meldung))
         except FachlicherFehler as e:
             db.expire(auftrag)
@@ -293,19 +320,18 @@ def als_versendet(vid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession) ->
 @router.post(
     "/druck", response_class=Response, responses={200: {"content": {"application/pdf": {}}}}
 )
-def druck(eingabe: Auswahl, _b: AktuellerBenutzer, db: DbSession) -> Response:
-    """Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Markiert nichts –
-    erst nach dem Drucken werden die Briefe als versendet erfasst."""
-    briefe = []
-    for vid in eingabe.versand_ids:
-        va = lade_versand(db, vid)
-        if va.weg != Versandweg.POST or va.status != VersandStatus.GEPLANT:
-            raise HTTPException(
-                status.HTTP_409_CONFLICT, f"{va.rechnung.nummer} ist kein offener Brief"
-            )
-        briefe.append(versandlogik.versendet_pdf(va))
+def druck(eingabe: Auswahl, benutzer: AktuellerBenutzer, db: DbSession) -> Response:
+    """Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Beim ersten Druck
+    entstehen die Rechnungen mit dem heutigen Datum. Als versendet erfasst wird separat."""
+    vas = [lade_versand(db, vid) for vid in eingabe.versand_ids]
+    try:
+        pdf = versandlogik.briefe_drucken(db, vas, benutzer, date.today())
+    except FachlicherFehler as e:
+        db.rollback()
+        raise _fachlich(e) from e
+    db.commit()
     return Response(
-        zusammenfuegen(briefe),
+        pdf,
         media_type="application/pdf",
         headers={"Content-Disposition": 'inline; filename="Briefe.pdf"'},
     )
@@ -314,17 +340,24 @@ def druck(eingabe: Auswahl, _b: AktuellerBenutzer, db: DbSession) -> Response:
 @router.get(
     "/{vid}/pdf", response_class=Response, responses={200: {"content": {"application/pdf": {}}}}
 )
-def versand_pdf(vid: uuid.UUID, _b: AktuellerBenutzer, db: DbSession) -> Response:
-    """Das versendete PDF aus dem Archiv – bzw. vor dem Versand so, wie es hinausgehen wird."""
+def versand_pdf(vid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession) -> Response:
+    """Das versendete PDF aus dem Archiv – vor dem Versand so, wie es hinausgehen wird, und bei
+    noch nicht gedruckten Briefen als Entwurf mit heutigem Datum."""
     va = lade_versand(db, vid)
-    r: Rechnung = va.rechnung
-    inhalt = (
-        r.pdf_archiv
-        if va.status == VersandStatus.GESENDET and r.pdf_archiv
-        else versandlogik.versendet_pdf(va)
-    )
+    r = va.rechnung
+    try:
+        if r is None:
+            inhalt = versandlogik.entwurf_pdf(
+                va, db.get(Stammdaten, benutzer.mandant_id), date.today()
+            )
+        elif va.status == VersandStatus.GESENDET and r.pdf_archiv:
+            inhalt = r.pdf_archiv
+        else:
+            inhalt = versandlogik.versendet_pdf(va)
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
     return Response(
         inhalt,
         media_type="application/pdf",
-        headers={"Content-Disposition": f'inline; filename="{r.nummer}.pdf"'},
+        headers={"Content-Disposition": f'inline; filename="{va.rechnungsnummer}.pdf"'},
     )

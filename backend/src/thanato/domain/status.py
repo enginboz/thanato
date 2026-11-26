@@ -26,7 +26,7 @@ class Aktion(StrEnum):
     RECHNUNG_ERSTELLEN = "Rechnung erstellen"
     RECHNUNG_FREIGEBEN = "Rechnung freigeben"
     VERSAND_ABBRECHEN = "Versand abbrechen"
-    VERSAND_ABBRECHEN_MIT_STORNO = "Versand abbrechen und Rechnung stornieren"
+    VERSAND_ABBRECHEN_VERWERFEN = "Versand abbrechen und Rechnung verwerfen"
     ALS_VERSENDET_ERFASSEN = "Als versendet erfassen"
     RECHNUNG_STORNIEREN = "Rechnung stornieren"
     ZAHLUNG_ERFASSEN = "Zahlung erfassen"
@@ -46,8 +46,9 @@ _UEBERGAENGE: dict[tuple[AuftragStatus, Aktion], AuftragStatus] = {
     (_A, Aktion.RECHNUNG_FREIGEBEN): _F,
     # War die Rechnung schon vor der Freigabe da, bleibt sie beim Abbrechen bestehen …
     (_F, Aktion.VERSAND_ABBRECHEN): _A,
-    # … wurde sie erst mit der Freigabe erstellt, wird sie storniert.
-    (_F, Aktion.VERSAND_ABBRECHEN_MIT_STORNO): _E,
+    # … entstand sie erst mit der Freigabe (oder beim Drucken), wird sie verworfen: Eine nie
+    # versendete Rechnung wurde nie ausgestellt. Die Nummer wird wieder frei.
+    (_F, Aktion.VERSAND_ABBRECHEN_VERWERFEN): _E,
     (_F, Aktion.ALS_VERSENDET_ERFASSEN): _V,
     (_A, Aktion.ALS_VERSENDET_ERFASSEN): _V,
     (_A, Aktion.RECHNUNG_STORNIEREN): _E,
