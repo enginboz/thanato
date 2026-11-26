@@ -58,6 +58,8 @@ class Versand(Modell):
     auftragsnummer: int
     verstorbene: str
     rechnungsnummer: str
+    mahnstufe: int | None = Field(description="Leer: Rechnung. 1: Zahlungserinnerung, 2: Mahnung")
+    frist: date | None = Field(description="Mahnschreiben: neue Zahlungsfrist")
     summe: Decimal
     weg: Versandweg
     empfaenger: list[str]
@@ -104,7 +106,7 @@ def _aktueller_stand(va: Versandauftrag) -> tuple[Decimal, list[str]]:
     """Betrag und Anschrift: aus der Rechnung – bei noch nicht gedruckten Briefen der aktuelle
     Stand des Auftrags (so würde heute gedruckt)."""
     if va.rechnung is not None:
-        return va.rechnung.summe, va.rechnung.empfaenger_zeilen
+        return va.rechnung.summe, va.empfaenger_zeilen or va.rechnung.empfaenger_zeilen
     a = va.auftrag
     db = object_session(a)
     stammdaten = db.get(Stammdaten, a.mandant_id) if db else None
@@ -127,6 +129,8 @@ def versand_daten(va: Versandauftrag, zeitpunkt: datetime) -> Versand:
         auftragsnummer=a.nummer,
         verstorbene=f"{a.verstorbene_nachname}, {a.verstorbene_vorname}",
         rechnungsnummer=va.rechnungsnummer,
+        mahnstufe=va.mahnstufe,
+        frist=va.frist,
         summe=betrag,
         weg=va.weg,
         empfaenger=zeilen,
@@ -346,7 +350,10 @@ def versand_pdf(vid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession) -> R
     va = lade_versand(db, vid)
     r = va.rechnung
     try:
-        if r is None:
+        if va.mahnstufe is not None:
+            gesendet = va.status == VersandStatus.GESENDET
+            inhalt = va.pdf_archiv if gesendet and va.pdf_archiv else versandlogik.versendet_pdf(va)
+        elif r is None:
             inhalt = versandlogik.entwurf_pdf(
                 va, db.get(Stammdaten, benutzer.mandant_id), date.today()
             )

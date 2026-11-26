@@ -18,6 +18,8 @@ const LEER: Stammdaten = {
   praxisname: '', berufsbezeichnung: '', zusatz: '', strasse: '', hausnummer: '', plz: '', ort: '',
   telefon: '', email: '', iban: '', kontoinhaber: '', bic: '', steuernummer: '', bundesland: 'BY',
   versand_wartezeit_werktage: 2,
+  erinnerung_nach_tagen: 10,
+  mahnfrist_tage: 14,
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -154,6 +156,34 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
           <p className="self-center text-sm text-slate-500 sm:col-span-4">
             Freigegebene Rechnungen gehen frühestens so viele Werktage nach der Leichenschau hinaus – immer um 9 Uhr,
             nie am Wochenende oder an Feiertagen.
+          </p>
+        </div>
+      </Karte>
+
+      <Karte titel="Zahlungserinnerung und Mahnung">
+        <div className="grid gap-4 sm:grid-cols-6">
+          <Feld
+            label="Erinnerung nach (Tage)"
+            type="number"
+            min={0}
+            max={90}
+            className="sm:col-span-2"
+            {...feld('erinnerung_nach_tagen')}
+          />
+          <p className="self-center text-sm text-slate-500 sm:col-span-4">
+            Die Zahlungserinnerung wird so viele Tage nach Ablauf des Zahlungsziels (30 Tage ab Zugang) fällig.
+          </p>
+          <Feld
+            label="Neue Frist (Tage)"
+            type="number"
+            min={7}
+            max={60}
+            className="sm:col-span-2"
+            {...feld('mahnfrist_tage')}
+          />
+          <p className="self-center text-sm text-slate-500 sm:col-span-4">
+            Frist in Erinnerung und Mahnung, ab Zugang. Ist sie abgelaufen, wird die nächste Stufe fällig. Gemahnt
+            werden nur Angehörige, ohne Gebühren. Nichts geht ohne Ihre Freigabe hinaus.
           </p>
         </div>
       </Karte>

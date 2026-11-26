@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from thanato.anwendung.auftraege import protokolliere
-from thanato.anwendung.versand import als_versendet_erfassen
+from thanato.anwendung.versand import als_versendet_erfassen, bezeichnung
 from thanato.config import get_settings
 from thanato.db import bind_mandant
 from thanato.domain.fehler import FachlicherFehler
@@ -101,8 +101,8 @@ def _fehlschlag(
         protokolliere(
             va.auftrag,
             None,
-            f"Versand der Rechnung {va.rechnungsnummer} nach {va.versuche} Versuchen "
-            f"fehlgeschlagen: {va.letzter_fehler}",
+            f"Versand fehlgeschlagen: {bezeichnung(va)} nach {va.versuche} Versuchen – "
+            f"{va.letzter_fehler}",
         )
         logger.error("Versand %s endgültig fehlgeschlagen", va.id)
 
@@ -133,7 +133,7 @@ def naechsten_abarbeiten(
                 va.letzter_fehler = (
                     "Versand wurde unterbrochen – bitte prüfen, ob die E-Mail angekommen ist."
                 )
-                protokolliere(va.auftrag, None, f"Versand der Rechnung {va.rechnungsnummer} unklar")
+                protokolliere(va.auftrag, None, f"Versand unklar: {bezeichnung(va)}")
             db.commit()
             return True
 

@@ -11,6 +11,7 @@ const FILTER: { wert?: AuftragStatus; text: string }[] = [
   { wert: 'freigegeben', text: 'Freigegeben' },
   { wert: 'versendet', text: 'Versendet' },
   { wert: 'bezahlt', text: 'Bezahlt' },
+  { wert: 'ausgebucht', text: 'Ausgebucht' },
 ]
 
 export function AuftraegeSeite() {

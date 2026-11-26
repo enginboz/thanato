@@ -11,6 +11,7 @@ import {
 } from '../api/hooks'
 import { Button, Hinweis, Karte, Kontrollkaestchen, Laedt, Seitenkopf } from '../components/ui'
 import { druckText } from '../lib/druckliste'
+import { stufeText } from '../lib/mahnung'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro } from '../lib/format'
 
@@ -208,6 +209,7 @@ function Empfaenger({ v }: { v: Versand }) {
 function Rechnung({ v }: { v: Versand }) {
   return (
     <>
+      {stufeText(v.mahnstufe) && <span className="block text-xs font-medium text-amber-800">{stufeText(v.mahnstufe)}</span>}
       <a href={`/api/versand/${v.id}/pdf`} target="_blank" rel="noreferrer" className="hover:underline">
         {v.rechnungsnummer}
       </a>

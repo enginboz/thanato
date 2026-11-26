@@ -418,6 +418,7 @@ const RECHNUNG_STATUS = {
   offen: 'bg-amber-100 text-amber-800',
   bezahlt: 'bg-emerald-100 text-emerald-800',
   storniert: 'bg-slate-100 text-slate-500 line-through',
+  ausgebucht: 'bg-rose-100 text-rose-800',
 }
 
 function RechnungEintrag({
@@ -447,6 +448,8 @@ function RechnungEintrag({
             {datum(r.rechnungsdatum)} · {euro(r.summe)}
             {r.bezahlt_am && ` · bezahlt am ${datum(r.bezahlt_am)}`}
             {r.storno_grund && ` · storniert: ${r.storno_grund}`}
+            {r.ausbuchungsgrund && ` · ausgebucht am ${datum(r.ausgebucht_am)}: ${r.ausbuchungsgrund}`}
+            {r.mahnpause && r.status === 'offen' && ' · Mahnen pausiert'}
           </p>
         </div>
         <div className="flex gap-2">
@@ -458,6 +461,11 @@ function RechnungEintrag({
           >
             PDF
           </a>
+          {r.status === 'ausgebucht' && !modus && (
+            <Button className="px-3 py-1.5" onClick={() => setModus('bezahlt')}>
+              Doch bezahlt
+            </Button>
+          )}
           {r.status === 'offen' && aktionenErlaubt && !modus && (
             <>
               <Button className="px-3 py-1.5" onClick={() => setModus('bezahlt')}>

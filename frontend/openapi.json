@@ -1468,6 +1468,166 @@
         }
       }
     },
+    "/api/rechnungen/{rid}/ausbuchen": {
+      "post": {
+        "tags": [
+          "rechnungen"
+        ],
+        "summary": "Ausbuchen",
+        "description": "Forderung als uneinbringlich ausbuchen. Eine spätere Zahlung lässt sich weiter erfassen.",
+        "operationId": "ausbuchen_api_rechnungen__rid__ausbuchen_post",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ausbuchen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechnungDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rechnungen/{rid}/mahnpause": {
+      "post": {
+        "tags": [
+          "rechnungen"
+        ],
+        "summary": "Mahnpause",
+        "description": "Mahnen pausieren (z. B. Ratenzahlung vereinbart) oder wieder aufnehmen.",
+        "operationId": "mahnpause_api_rechnungen__rid__mahnpause_post",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Mahnpause"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechnungDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/adressen/pruefen": {
       "post": {
         "tags": [
@@ -2263,6 +2423,70 @@
           }
         }
       }
+    },
+    "/api/offene-posten/mahnungen": {
+      "post": {
+        "tags": [
+          "offene-posten"
+        ],
+        "summary": "Mahnungen Freigeben",
+        "description": "Gibt die jeweils fällige Mahnstufe frei – E-Mails gehen sofort hinaus, Briefe in die\nDruckliste. Jede Rechnung für sich: Ein Fehler hält die anderen nicht auf.",
+        "operationId": "mahnungen_freigeben_api_offene_posten_mahnungen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MahnFreigabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MahnErgebnis"
+                  },
+                  "title": "Response Mahnungen Freigeben Api Offene Posten Mahnungen Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2311,7 +2535,8 @@
           "Versand abbrechen und Rechnung verwerfen",
           "Als versendet erfassen",
           "Rechnung stornieren",
-          "Zahlung erfassen"
+          "Zahlung erfassen",
+          "Ausbuchen"
         ],
         "title": "Aktion"
       },
@@ -2922,7 +3147,8 @@
           "abgerechnet",
           "freigegeben",
           "versendet",
-          "bezahlt"
+          "bezahlt",
+          "ausgebucht"
         ],
         "title": "AuftragStatus"
       },
@@ -3008,6 +3234,21 @@
           "tage_ueberfaellig"
         ],
         "title": "AuftragZeile"
+      },
+      "Ausbuchen": {
+        "properties": {
+          "grund": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Grund"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grund"
+        ],
+        "title": "Ausbuchen"
       },
       "Auswahl": {
         "properties": {
@@ -3455,6 +3696,204 @@
         ],
         "title": "LoginAnfrage"
       },
+      "MahnErgebnis": {
+        "properties": {
+          "rechnung_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rechnung Id"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "meldung": {
+            "type": "string",
+            "title": "Meldung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rechnung_id",
+          "ok",
+          "meldung"
+        ],
+        "title": "MahnErgebnis"
+      },
+      "MahnFreigabe": {
+        "properties": {
+          "rechnung_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Rechnung Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rechnung_ids"
+        ],
+        "title": "MahnFreigabe"
+      },
+      "Mahnpause": {
+        "properties": {
+          "pausiert": {
+            "type": "boolean",
+            "title": "Pausiert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pausiert"
+        ],
+        "title": "Mahnpause"
+      },
+      "Mahnschreiben": {
+        "properties": {
+          "versand_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Versand Id"
+          },
+          "stufe": {
+            "type": "string",
+            "enum": [
+              "zahlungserinnerung",
+              "mahnung"
+            ],
+            "title": "Stufe"
+          },
+          "weg": {
+            "$ref": "#/components/schemas/Versandweg"
+          },
+          "am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Am",
+            "description": "Versanddatum; leer, solange nicht versendet"
+          },
+          "frist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frist"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versand_id",
+          "stufe",
+          "weg",
+          "am",
+          "frist"
+        ],
+        "title": "Mahnschreiben"
+      },
+      "MahnungStand": {
+        "properties": {
+          "stufe": {
+            "type": "integer",
+            "title": "Stufe",
+            "description": "0: noch nicht gemahnt, 1: erinnert, 2: gemahnt"
+          },
+          "naechste": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "zahlungserinnerung",
+                  "mahnung"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Naechste"
+          },
+          "naechste_ab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Naechste Ab"
+          },
+          "faellig": {
+            "type": "boolean",
+            "title": "Faellig",
+            "description": "Nächste Stufe kann jetzt freigegeben werden"
+          },
+          "ausgeschoepft": {
+            "type": "boolean",
+            "title": "Ausgeschoepft",
+            "description": "Alle Stufen durch, Frist abgelaufen"
+          },
+          "automatisch": {
+            "type": "boolean",
+            "title": "Automatisch",
+            "description": "Nur Angehörige werden automatisch gemahnt"
+          },
+          "pausiert": {
+            "type": "boolean",
+            "title": "Pausiert"
+          },
+          "laufend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mahnschreiben"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Freigegeben, noch nicht versendet"
+          },
+          "zuletzt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Mahnschreiben"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "stufe",
+          "naechste",
+          "naechste_ab",
+          "faellig",
+          "ausgeschoepft",
+          "automatisch",
+          "pausiert",
+          "laufend",
+          "zuletzt"
+        ],
+        "title": "MahnungStand"
+      },
       "MailDaten": {
         "properties": {
           "modus": {
@@ -3667,6 +4106,10 @@
             "type": "string",
             "title": "Summe Ueberfaellig"
           },
+          "anzahl_mahnung_faellig": {
+            "type": "integer",
+            "title": "Anzahl Mahnung Faellig"
+          },
           "posten": {
             "items": {
               "$ref": "#/components/schemas/Posten"
@@ -3681,6 +4124,7 @@
           "summe",
           "anzahl_ueberfaellig",
           "summe_ueberfaellig",
+          "anzahl_mahnung_faellig",
           "posten"
         ],
         "title": "OffenePosten"
@@ -4036,6 +4480,9 @@
           "summe": {
             "type": "string",
             "title": "Summe"
+          },
+          "mahnung": {
+            "$ref": "#/components/schemas/MahnungStand"
           }
         },
         "type": "object",
@@ -4052,7 +4499,8 @@
           "faellig_am",
           "tage_seit_versand",
           "tage_ueberfaellig",
-          "summe"
+          "summe",
+          "mahnung"
         ],
         "title": "Posten"
       },
@@ -4206,6 +4654,33 @@
               }
             ],
             "title": "Storno Grund"
+          },
+          "ausgebucht_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ausgebucht Am"
+          },
+          "ausbuchungsgrund": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ausbuchungsgrund"
+          },
+          "mahnpause": {
+            "type": "boolean",
+            "title": "Mahnpause"
           }
         },
         "type": "object",
@@ -4221,7 +4696,10 @@
           "positionen",
           "bezahlt_am",
           "storniert_am",
-          "storno_grund"
+          "storno_grund",
+          "ausgebucht_am",
+          "ausbuchungsgrund",
+          "mahnpause"
         ],
         "title": "RechnungDaten"
       },
@@ -4230,7 +4708,8 @@
         "enum": [
           "offen",
           "bezahlt",
-          "storniert"
+          "storniert",
+          "ausgebucht"
         ],
         "title": "RechnungStatus"
       },
@@ -4401,6 +4880,22 @@
             "title": "Versand Wartezeit Werktage",
             "description": "Versand frühestens so viele Werktage nach der Leichenschau",
             "default": 2
+          },
+          "erinnerung_nach_tagen": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Erinnerung Nach Tagen",
+            "description": "Zahlungserinnerung frühestens so viele Tage nach Ablauf des Zahlungsziels",
+            "default": 10
+          },
+          "mahnfrist_tage": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 7.0,
+            "title": "Mahnfrist Tage",
+            "description": "Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)",
+            "default": 14
           }
         },
         "type": "object",
@@ -4561,6 +5056,31 @@
             "type": "string",
             "title": "Rechnungsnummer"
           },
+          "mahnstufe": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mahnstufe",
+            "description": "Leer: Rechnung. 1: Zahlungserinnerung, 2: Mahnung"
+          },
+          "frist": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frist",
+            "description": "Mahnschreiben: neue Zahlungsfrist"
+          },
           "summe": {
             "type": "string",
             "title": "Summe"
@@ -4659,6 +5179,8 @@
           "auftragsnummer",
           "verstorbene",
           "rechnungsnummer",
+          "mahnstufe",
+          "frist",
           "summe",
           "weg",
           "empfaenger",

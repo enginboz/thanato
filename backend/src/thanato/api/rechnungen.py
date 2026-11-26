@@ -5,6 +5,7 @@ from decimal import Decimal
 from fastapi import APIRouter, HTTPException, Response, status
 from pydantic import Field
 
+from thanato.anwendung import mahnwesen
 from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
@@ -34,6 +35,9 @@ class RechnungDaten(Modell):
     bezahlt_am: date | None
     storniert_am: date | None
     storno_grund: str | None
+    ausgebucht_am: date | None
+    ausbuchungsgrund: str | None
+    mahnpause: bool
 
 
 class Bezahlt(Modell):
@@ -43,6 +47,14 @@ class Bezahlt(Modell):
 class Storno(Modell):
     grund: Text = Field(max_length=500)
     am: date | None = None
+
+
+class Ausbuchen(Modell):
+    grund: Text = Field(max_length=500)
+
+
+class Mahnpause(Modell):
+    pausiert: bool
 
 
 def _lade(db: DbSession, rid: uuid.UUID) -> Rechnung:
@@ -76,6 +88,7 @@ def bezahlt(
     rechnung = _lade(db, rid)
     try:
         rechnungslogik.markiere_bezahlt(rechnung, benutzer, eingabe.am)
+        mahnwesen.offene_mahnschreiben_abbrechen(db, rechnung)
     except FachlicherFehler as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
     db.commit()
@@ -89,6 +102,35 @@ def storno(
     rechnung = _lade(db, rid)
     try:
         rechnungslogik.storniere(rechnung, benutzer, eingabe.grund, eingabe.am or date.today())
+        mahnwesen.offene_mahnschreiben_abbrechen(db, rechnung)
+    except FachlicherFehler as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    db.commit()
+    return RechnungDaten.model_validate(rechnung)
+
+
+@router.post("/{rid}/ausbuchen", responses={409: {"model": Meldung}})
+def ausbuchen(
+    rid: uuid.UUID, eingabe: Ausbuchen, benutzer: AktuellerBenutzer, db: DbSession
+) -> RechnungDaten:
+    """Forderung als uneinbringlich ausbuchen. Eine spätere Zahlung lässt sich weiter erfassen."""
+    rechnung = _lade(db, rid)
+    try:
+        mahnwesen.ausbuchen(db, rechnung, benutzer, eingabe.grund, date.today())
+    except FachlicherFehler as e:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    db.commit()
+    return RechnungDaten.model_validate(rechnung)
+
+
+@router.post("/{rid}/mahnpause", responses={409: {"model": Meldung}})
+def mahnpause(
+    rid: uuid.UUID, eingabe: Mahnpause, benutzer: AktuellerBenutzer, db: DbSession
+) -> RechnungDaten:
+    """Mahnen pausieren (z. B. Ratenzahlung vereinbart) oder wieder aufnehmen."""
+    rechnung = _lade(db, rid)
+    try:
+        mahnwesen.mahnpause_setzen(db, rechnung, benutzer, eingabe.pausiert)
     except FachlicherFehler as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
     db.commit()

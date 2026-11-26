@@ -17,7 +17,7 @@ from thanato.anwendung.auftraege import ermittle_fahrstrecke, naechste_auftragsn
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
-from thanato.api.offene_posten import posten as offene_posten_von
+from thanato.api.offene_posten import tage_ueberfaellig
 from thanato.api.organisationen import OrganisationKurz, lade_organisation
 from thanato.api.rechnungen import RechnungDaten
 from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
@@ -245,7 +245,11 @@ def _meldeadresse(a: Auftrag) -> Adresse | None:
 
 
 def _versand(a: Auftrag) -> VersandKurz | None:
-    alle = [v for v in a.versandauftraege if v.status != VersandStatus.ABGEBROCHEN]
+    alle = [
+        v
+        for v in a.versandauftraege
+        if v.status != VersandStatus.ABGEBROCHEN and v.mahnstufe is None
+    ]
     if not alle:
         return None
     v = max(alle, key=lambda v: v.erstellt_am)
@@ -335,7 +339,7 @@ def _zeile(a: Auftrag) -> AuftragZeile:
         rechnungsnummer=gueltig.nummer if gueltig else None,
         summe=gueltig.summe if gueltig else None,
         tage_ueberfaellig=(
-            offene_posten_von(gueltig, date.today()).tage_ueberfaellig
+            tage_ueberfaellig(gueltig, date.today())
             if gueltig and gueltig.versendet_am and gueltig.status == RechnungStatus.OFFEN
             else None
         ),

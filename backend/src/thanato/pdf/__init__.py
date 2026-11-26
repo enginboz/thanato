@@ -95,13 +95,22 @@ def rechnung_pdf(rechnung: Rechnung, *, entwurf: bool = False) -> bytes:
     return _kompilieren(_VORLAGE, eingaben)
 
 
-def anschreiben_pdf(rechnung: Rechnung, text: str, *, entwurf: bool = False) -> bytes:
-    """Begleitschreiben für den Postversand. Absätze sind durch Leerzeilen getrennt."""
+def anschreiben_pdf(
+    rechnung: Rechnung,
+    text: str,
+    *,
+    entwurf: bool = False,
+    titel: str | None = None,
+    datum: date | None = None,
+    empfaenger: list[str] | None = None,
+) -> bytes:
+    """Anschreiben für den Postversand – Begleitschreiben zur Rechnung oder Mahnschreiben.
+    Absätze sind durch Leerzeilen getrennt."""
     daten = {
-        "nummer": rechnung.nummer,
-        "datum": rechnung.rechnungsdatum.strftime("%d.%m.%Y"),
+        "titel": titel or f"Begleitschreiben zur Rechnung {rechnung.nummer}",
+        "datum": (datum or rechnung.rechnungsdatum).strftime("%d.%m.%Y"),
         "praxis": _praxis(rechnung),
-        "empfaenger": rechnung.empfaenger_zeilen,
+        "empfaenger": empfaenger or rechnung.empfaenger_zeilen,
         "absaetze": [absatz.split("\n") for absatz in text.split("\n\n")],
         "entwurf": entwurf,
     }
@@ -121,4 +130,24 @@ def brief_pdf(rechnung: Rechnung, text: str, *, entwurf: bool = False) -> bytes:
     """Postsendung: Begleitschreiben (Anschrift im Fenster) und dahinter die Rechnung."""
     return zusammenfuegen(
         [anschreiben_pdf(rechnung, text, entwurf=entwurf), rechnung_pdf(rechnung, entwurf=entwurf)]
+    )
+
+
+def mahnbrief_pdf(
+    rechnung: Rechnung,
+    text: str,
+    *,
+    titel: str,
+    datum: date,
+    empfaenger: list[str],
+    entwurf: bool = False,
+) -> bytes:
+    """Mahnschreiben per Post: Schreiben und dahinter die Rechnung (mit GiroCode) als Kopie."""
+    return zusammenfuegen(
+        [
+            anschreiben_pdf(
+                rechnung, text, entwurf=entwurf, titel=titel, datum=datum, empfaenger=empfaenger
+            ),
+            rechnung_pdf(rechnung),
+        ]
     )

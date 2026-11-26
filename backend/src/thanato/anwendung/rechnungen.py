@@ -145,7 +145,8 @@ def gueltige_rechnung(auftrag: Auftrag) -> Rechnung | None:
 
 
 def markiere_bezahlt(rechnung: Rechnung, benutzer: Benutzer, am: date) -> None:
-    if rechnung.status != RechnungStatus.OFFEN:
+    # Auch ausgebuchte Rechnungen: Zahlt doch noch jemand, wird das erfasst.
+    if rechnung.status not in (RechnungStatus.OFFEN, RechnungStatus.AUSGEBUCHT):
         raise FachlicherFehler(f"Rechnung {rechnung.nummer} ist nicht offen.")
     auftrag = rechnung.auftrag
     auftrag.status = naechster_status(auftrag.status, Aktion.ZAHLUNG_ERFASSEN)

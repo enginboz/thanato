@@ -1,9 +1,9 @@
-// Begleitschreiben für den Postversand (Seite vor der Rechnung). Text kommt fertig aus der App.
+// Anschreiben für den Postversand (Begleitschreiben oder Mahnschreiben, vor der Rechnung). Text kommt fertig aus der App.
 #import "vorlage.typ": brief, briefkopf, wasserzeichen
 #let d = json(bytes(sys.inputs.daten))
 #let p = d.praxis
 
-#set document(title: "Begleitschreiben zur Rechnung " + d.nummer, author: p.praxisname)
+#set document(title: d.titel, author: p.praxisname)
 #show: brief.with(p)
 
 #if d.entwurf { wasserzeichen[ENTWURF] }

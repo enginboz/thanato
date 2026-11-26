@@ -9,6 +9,9 @@ wann gedruckt wird, entscheidet die Praxis. Danach wird der Brief von Hand als v
 
 Wird ein Versand abgebrochen, bevor etwas hinausging, wird eine durch ihn entstandene Rechnung
 verworfen (nicht storniert): Sie wurde nie ausgestellt, ihre Nummer wird wieder frei.
+
+Zahlungserinnerungen und Mahnungen (anwendung.mahnwesen) laufen über denselben Weg: Versandauftrag
+mit `mahnstufe`. Sie ändern weder Rechnung noch Auftragsstatus.
 """
 
 from datetime import date, datetime
@@ -19,11 +22,13 @@ from sqlalchemy.orm import Session
 from thanato.anwendung.auftraege import protokolliere
 from thanato.anwendung.empfaenger import WirksamerEmpfaenger, wirksamer_empfaenger
 from thanato.anwendung.rechnungen import erstelle_rechnung, gueltige_rechnung, rechnung_entwurf
-from thanato.anwendung.texte import texte
+from thanato.anwendung.texte import mahntexte, texte
 from thanato.domain.anschrift import adresse_oder_none, rechnungsnummer
 from thanato.domain.fehler import FachlicherFehler
+from thanato.domain.mahnwesen import Mahnstufe, frist
 from thanato.domain.status import Aktion, AuftragStatus, naechster_status
 from thanato.domain.versandtermin import ZEITZONE, versandtermin
+from thanato.domain.zahlungsziel import Zustellweg
 from thanato.models import (
     Auftrag,
     Benutzer,
@@ -34,7 +39,7 @@ from thanato.models import (
     VersandStatus,
     Versandweg,
 )
-from thanato.pdf import brief_pdf, rechnung_pdf, zusammenfuegen
+from thanato.pdf import brief_pdf, mahnbrief_pdf, rechnung_pdf, zusammenfuegen
 
 OFFENE_STATUS = (
     VersandStatus.GEPLANT,
@@ -46,6 +51,50 @@ OFFENE_STATUS = (
 
 def _termin_text(termin: datetime) -> str:
     return termin.astimezone(ZEITZONE).strftime("%d.%m.%Y um %H:%M Uhr")
+
+
+def bezeichnung(va: Versandauftrag) -> str:
+    """„Rechnung LS-1001“ bzw. „Zahlungserinnerung zu LS-1001“ – für Verlauf und Meldungen."""
+    if va.mahnstufe is None:
+        return f"Rechnung {va.rechnungsnummer}"
+    return f"{Mahnstufe(va.mahnstufe).bezeichnung} zu {va.rechnungsnummer}"
+
+
+def gesendete_mahnungen(rechnung: Rechnung) -> list[Versandauftrag]:
+    return sorted(
+        (
+            v
+            for v in rechnung.versandauftraege
+            if v.mahnstufe is not None and v.status == VersandStatus.GESENDET
+        ),
+        key=lambda v: v.mahnstufe or 0,
+    )
+
+
+def mahnschreiben_festlegen(
+    va: Versandauftrag,
+    rechnung: Rechnung,
+    wirksam: WirksamerEmpfaenger,
+    versandtag: date,
+    frist_tage: int,
+) -> None:
+    """Frist, Anschrift, Betreff und Text eines Mahnschreibens – bei E-Mails bei der Freigabe,
+    bei Briefen (erneut) beim ersten Druck, denn die Frist hängt am Versandtag."""
+    if va.mahnstufe is None:
+        raise ValueError("Kein Mahnschreiben")
+    stufe = Mahnstufe(va.mahnstufe)
+    va.frist = frist(versandtag, Zustellweg(va.weg.value), frist_tage)
+    va.empfaenger_zeilen = wirksam.anschrift()
+    erinnerung = next(
+        (m for m in gesendete_mahnungen(rechnung) if m.mahnstufe == Mahnstufe.ZAHLUNGSERINNERUNG),
+        None,
+    )
+    erinnert_am = (
+        erinnerung.gesendet_am.astimezone(ZEITZONE).date()
+        if erinnerung and erinnerung.gesendet_am
+        else None
+    )
+    va.betreff, va.text = mahntexte(wirksam, rechnung, stufe, va.frist, va.weg, erinnert_am)
 
 
 def offener_versand(auftrag: Auftrag) -> Versandauftrag | None:
@@ -152,6 +201,23 @@ def briefe_drucken(
         if va.weg != Versandweg.POST or va.status != VersandStatus.GEPLANT:
             raise FachlicherFehler(f"{va.rechnungsnummer} ist kein offener Brief.")
         auftrag = va.auftrag
+        if va.mahnstufe is not None:
+            if va.rechnung is None:  # pragma: no cover – Mahnungen gibt es nur zu Rechnungen
+                raise FachlicherFehler("Mahnschreiben ohne Rechnung")
+            if va.gedruckt_am is None:
+                stammdaten = db.get(Stammdaten, auftrag.mandant_id)
+                wirksam, weg = empfaenger_und_weg(auftrag)
+                if weg != Versandweg.POST:
+                    raise FachlicherFehler(
+                        f"{bezeichnung(va)}: Der Empfänger hat inzwischen eine E-Mail-Adresse – "
+                        "bitte abbrechen und neu freigeben."
+                    )
+                frist_tage = stammdaten.mahnfrist_tage if stammdaten else 14
+                mahnschreiben_festlegen(va, va.rechnung, wirksam, heute, frist_tage)
+                va.gedruckt_am = jetzt
+                protokolliere(auftrag, benutzer, f"{bezeichnung(va)} gedruckt")
+            briefe.append(mahnbrief_versand_pdf(va))
+            continue
         if va.rechnung is None:
             stammdaten = db.get(Stammdaten, auftrag.mandant_id)
             wirksam, weg = empfaenger_und_weg(auftrag)
@@ -183,6 +249,9 @@ def abbrechen(db: Session, va: Versandauftrag, benutzer: Benutzer, heute: date) 
     db.execute(delete(VersandFaellig).where(VersandFaellig.versandauftrag_id == va.id))
     va.status = VersandStatus.ABGEBROCHEN
 
+    if va.mahnstufe is not None:
+        protokolliere(auftrag, benutzer, f"{bezeichnung(va)} abgebrochen")
+        return
     if not va.rechnung_bei_freigabe_erstellt:
         auftrag.status = naechster_status(auftrag.status, Aktion.VERSAND_ABBRECHEN)
         protokolliere(auftrag, benutzer, f"Versand der Rechnung {va.rechnungsnummer} abgebrochen")
@@ -214,15 +283,30 @@ def erneut_versuchen(db: Session, va: Versandauftrag, benutzer: Benutzer, jetzt:
     va.status = VersandStatus.GEPLANT
     va.geplant_fuer = jetzt
     db.add(VersandFaellig(versandauftrag_id=va.id, mandant_id=va.mandant_id, faellig_ab=jetzt))
-    protokolliere(
-        va.auftrag, benutzer, f"Versand der Rechnung {va.rechnungsnummer} wird erneut versucht"
+    protokolliere(va.auftrag, benutzer, f"Versand: {bezeichnung(va)} wird erneut versucht")
+
+
+def mahnbrief_versand_pdf(va: Versandauftrag, *, entwurf: bool = False) -> bytes:
+    if va.rechnung is None or va.empfaenger_zeilen is None:  # pragma: no cover
+        raise FachlicherFehler("Mahnschreiben unvollständig")
+    tag = va.gedruckt_am or va.geplant_fuer
+    return mahnbrief_pdf(
+        va.rechnung,
+        va.text,
+        titel=va.betreff,
+        datum=tag.astimezone(ZEITZONE).date(),
+        empfaenger=va.empfaenger_zeilen,
+        entwurf=entwurf,
     )
 
 
 def versendet_pdf(va: Versandauftrag) -> bytes:
-    """Was hinausgeht: Rechnung (E-Mail) bzw. Begleitschreiben + Rechnung (Brief)."""
+    """Was hinausgeht: Rechnung (E-Mail) bzw. Begleitschreiben + Rechnung (Brief). Bei
+    Mahnschreiben per E-Mail steht der Text in der Mail, angehängt ist die Rechnung."""
     if va.rechnung is None:
         raise FachlicherFehler("Der Brief wurde noch nicht gedruckt.")
+    if va.mahnstufe is not None and va.weg == Versandweg.POST:
+        return mahnbrief_versand_pdf(va, entwurf=va.gedruckt_am is None)
     if va.weg == Versandweg.POST:
         return brief_pdf(va.rechnung, va.text)
     return rechnung_pdf(va.rechnung)
@@ -256,9 +340,13 @@ def als_versendet_erfassen(
     va.status = VersandStatus.GESENDET
     va.gesendet_am = jetzt
     va.message_id = message_id
+    ziel = f"per E-Mail an {va.empfaenger_email}" if va.weg == Versandweg.EMAIL else "per Post"
+    if va.mahnstufe is not None:
+        va.pdf_archiv = pdf if pdf is not None else versendet_pdf(va)
+        protokolliere(auftrag, benutzer, f"{bezeichnung(va)} versendet {ziel}")
+        return
     rechnung.versendet_am = jetzt
     rechnung.versandweg = va.weg
     rechnung.pdf_archiv = pdf if pdf is not None else versendet_pdf(va)
     auftrag.status = naechster_status(auftrag.status, Aktion.ALS_VERSENDET_ERFASSEN)
-    ziel = f"per E-Mail an {va.empfaenger_email}" if va.weg == Versandweg.EMAIL else "per Post"
     protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} versendet {ziel}")

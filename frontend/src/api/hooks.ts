@@ -274,6 +274,61 @@ export function useRechnungStornieren() {
   })
 }
 
+/** Nach Mahn-Aktionen ändern sich offene Posten, Versand (Druckliste) und Aufträge. */
+function useMahnNeuLaden() {
+  const client = useQueryClient()
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: offenePostenSchluessel }),
+      client.invalidateQueries({ queryKey: ['versand'] }),
+      client.invalidateQueries({ queryKey: schluessel.auftraege }),
+    ])
+}
+
+export function useMahnungenFreigeben() {
+  const neuLaden = useMahnNeuLaden()
+  return useMutation({
+    mutationFn: async (rechnungIds: string[]) => {
+      const { data, error } = await api.POST('/api/offene-posten/mahnungen', { body: { rechnung_ids: rechnungIds } })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => neuLaden(),
+  })
+}
+
+export function useAusbuchen() {
+  const neuLaden = useMahnNeuLaden()
+  const auftragNeuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; rechnungId: string; grund: string }) => {
+      const { data, error } = await api.POST('/api/rechnungen/{rid}/ausbuchen', {
+        params: { path: { rid: v.rechnungId } },
+        body: { grund: v.grund },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => Promise.all([neuLaden(), auftragNeuLaden(v.auftragId)]),
+  })
+}
+
+export function useMahnpause() {
+  const neuLaden = useMahnNeuLaden()
+  const auftragNeuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; rechnungId: string; pausiert: boolean }) => {
+      const { data, error } = await api.POST('/api/rechnungen/{rid}/mahnpause', {
+        params: { path: { rid: v.rechnungId } },
+        body: { pausiert: v.pausiert },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => Promise.all([neuLaden(), auftragNeuLaden(v.auftragId)]),
+  })
+}
+
 // --- Versand -------------------------------------------------------------------------------
 
 export const versandSchluessel = ['versand'] as const

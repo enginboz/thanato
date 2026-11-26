@@ -36,6 +36,18 @@ class StammdatenDaten(BaseModel):
         le=10,
         description="Versand frühestens so viele Werktage nach der Leichenschau",
     )
+    erinnerung_nach_tagen: int = Field(
+        default=10,
+        ge=0,
+        le=90,
+        description="Zahlungserinnerung frühestens so viele Tage nach Ablauf des Zahlungsziels",
+    )
+    mahnfrist_tage: int = Field(
+        default=14,
+        ge=7,
+        le=60,
+        description="Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)",
+    )
 
     @field_validator("bundesland")
     @classmethod

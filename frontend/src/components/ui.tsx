@@ -178,6 +178,7 @@ const STATUS: Record<AuftragStatus, { text: string; stil: string }> = {
   freigegeben: { text: 'Freigegeben', stil: 'bg-sky-100 text-sky-800' },
   versendet: { text: 'Versendet', stil: 'bg-amber-100 text-amber-800' },
   bezahlt: { text: 'Bezahlt', stil: 'bg-emerald-100 text-emerald-800' },
+  ausgebucht: { text: 'Ausgebucht', stil: 'bg-rose-100 text-rose-800' },
 }
 
 export function StatusAbzeichen({ status }: { status: AuftragStatus }) {

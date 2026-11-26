@@ -22,6 +22,7 @@ export type MailDaten = S['MailDaten']
 export type MailEingabe = S['MailEingabe']
 export type OffenePosten = S['OffenePosten']
 export type Posten = S['Posten']
+export type MahnungStand = S['MahnungStand']
 
 export const api = createClient<paths>({ baseUrl: '' })
 

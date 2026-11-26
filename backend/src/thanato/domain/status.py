@@ -6,6 +6,10 @@
        │                                                            │
        └─Rechnung erstellen─▶ abgerechnet ─(freigeben / versendet / Zahlung)─┘
 
+    versendet ──Ausbuchen (uneinbringlich)──▶ ausgebucht ──Zahlung──▶ bezahlt
+
+Zahlungserinnerung und Mahnung ändern den Status nicht (domain/mahnwesen.py).
+
 „Überfällig“ ist kein Status, sondern wird aus Versanddatum und Zahlungsziel berechnet.
 """
 
@@ -20,6 +24,7 @@ class AuftragStatus(StrEnum):
     FREIGEGEBEN = "freigegeben"  # Versand geplant
     VERSENDET = "versendet"
     BEZAHLT = "bezahlt"
+    AUSGEBUCHT = "ausgebucht"  # Forderung uneinbringlich, Zahlung bleibt möglich
 
 
 class Aktion(StrEnum):
@@ -30,14 +35,16 @@ class Aktion(StrEnum):
     ALS_VERSENDET_ERFASSEN = "Als versendet erfassen"
     RECHNUNG_STORNIEREN = "Rechnung stornieren"
     ZAHLUNG_ERFASSEN = "Zahlung erfassen"
+    AUSBUCHEN = "Ausbuchen"
 
 
-_E, _A, _F, _V, _B = (
+_E, _A, _F, _V, _B, _X = (
     AuftragStatus.ERFASST,
     AuftragStatus.ABGERECHNET,
     AuftragStatus.FREIGEGEBEN,
     AuftragStatus.VERSENDET,
     AuftragStatus.BEZAHLT,
+    AuftragStatus.AUSGEBUCHT,
 )
 
 _UEBERGAENGE: dict[tuple[AuftragStatus, Aktion], AuftragStatus] = {
@@ -55,6 +62,8 @@ _UEBERGAENGE: dict[tuple[AuftragStatus, Aktion], AuftragStatus] = {
     (_V, Aktion.RECHNUNG_STORNIEREN): _E,
     (_A, Aktion.ZAHLUNG_ERFASSEN): _B,
     (_V, Aktion.ZAHLUNG_ERFASSEN): _B,
+    (_V, Aktion.AUSBUCHEN): _X,
+    (_X, Aktion.ZAHLUNG_ERFASSEN): _B,  # zahlt doch noch jemand
 }
 
 

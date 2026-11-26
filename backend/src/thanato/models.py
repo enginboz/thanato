@@ -120,6 +120,10 @@ class Stammdaten(Zeitstempel, Base):
     bundesland: Mapped[str] = mapped_column(String(2), server_default="BY")
     versand_wartezeit_werktage: Mapped[int] = mapped_column(server_default="2")
     """Freigegebene Rechnungen gehen frühestens so viele Werktage nach der Leichenschau hinaus."""
+    erinnerung_nach_tagen: Mapped[int] = mapped_column(server_default="10")
+    """Zahlungserinnerung frühestens so viele Tage nach Ablauf des Zahlungsziels."""
+    mahnfrist_tage: Mapped[int] = mapped_column(server_default="14")
+    """Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)."""
 
 
 class MandantBezogen:
@@ -342,6 +346,7 @@ class RechnungStatus(StrEnum):
     OFFEN = "offen"
     BEZAHLT = "bezahlt"
     STORNIERT = "storniert"
+    AUSGEBUCHT = "ausgebucht"  # uneinbringlich – eine spätere Zahlung lässt sich noch erfassen
 
 
 class Versandweg(StrEnum):
@@ -385,6 +390,10 @@ class Rechnung(MandantBezogen, Zeitstempel, Base):
     bezahlt_am: Mapped[date | None] = mapped_column(Date)
     storniert_am: Mapped[date | None] = mapped_column(Date)
     storno_grund: Mapped[str | None] = mapped_column(Text)
+    ausgebucht_am: Mapped[date | None] = mapped_column(Date)
+    ausbuchungsgrund: Mapped[str | None] = mapped_column(Text)
+    mahnpause: Mapped[bool] = mapped_column(default=False, server_default="false")
+    """Nicht mahnen – z. B. bei vereinbarter Ratenzahlung."""
     versendet_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     versandweg: Mapped[Versandweg | None] = mapped_column(_enum(Versandweg))
     pdf_archiv: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
@@ -466,6 +475,9 @@ class Versandauftrag(MandantBezogen, Zeitstempel, Base):
         UniqueConstraint("mandant_id", "id"),
         _mandant_fk("auftrag_id", "auftrag"),
         _mandant_fk("rechnung_id", "rechnung"),
+        CheckConstraint(
+            "mahnstufe IS NULL OR mahnstufe IN (1, 2)", name="versandauftrag_mahnstufe"
+        ),
         # Höchstens ein laufender Versand je Auftrag
         Index(
             "ux_versandauftrag_ein_offener",
@@ -480,6 +492,12 @@ class Versandauftrag(MandantBezogen, Zeitstempel, Base):
     """Bei Briefen leer bis zum ersten Druck."""
     rechnungsnummer: Mapped[str] = mapped_column(String(30))
     """Bei der Freigabe festgelegt; die Rechnung bekommt genau diese Nummer."""
+    mahnstufe: Mapped[int | None]
+    """Leer: Versand der Rechnung. 1: Zahlungserinnerung, 2: Mahnung (domain.mahnwesen)."""
+    frist: Mapped[date | None] = mapped_column(Date)
+    """Mahnschreiben: neue Zahlungsfrist (bei Briefen beim Druck festgelegt)."""
+    empfaenger_zeilen: Mapped[list[str] | None] = mapped_column(JSONB)
+    """Mahnschreiben: Anschrift (aktueller Stand des Empfängers, die Rechnung hat ihren eigenen)."""
     weg: Mapped[Versandweg] = mapped_column(_enum(Versandweg))
     empfaenger_email: Mapped[str | None] = mapped_column(String(254))
     geplant_fuer: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -498,6 +516,8 @@ class Versandauftrag(MandantBezogen, Zeitstempel, Base):
     gedruckt_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     """Brief: erster Druck. Erst danach lässt er sich als versendet erfassen."""
     message_id: Mapped[str | None] = mapped_column(String(255))
+    pdf_archiv: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    """Mahnschreiben: das tatsächlich versendete PDF (Rechnungen archivieren an der Rechnung)."""
     benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("benutzer.id", ondelete="SET NULL")
     )

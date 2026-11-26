@@ -17,6 +17,7 @@ import holidays
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from thanato.anwendung import mahnwesen
 from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.auftraege import protokolliere
 from thanato.anwendung.rechnungen import (
@@ -65,7 +66,8 @@ class Fall:
     empfaenger: (
         str  # "angehoeriger", "angehoeriger_email", "institut", "weiterleitung", "behoerde", ""
     )
-    ziel: str  # erfasst | abgerechnet | freigegeben | versendet | bezahlt | storno_neu
+    # erfasst | abgerechnet | freigegeben | versendet | bezahlt | storno_neu | erinnert | ausgebucht
+    ziel: str
     besondere_umstaende: bool = False
     manuell: bool = False
     fahrtkosten_anteilig: Decimal | None = None
@@ -98,6 +100,11 @@ def _faelle(heute: date) -> list[tuple[date, Fall]]:
                   fahrtkosten_anteilig=Decimal("5.12"), haushalt=1)),
         (33, Fall(33, time(10, 5), 6, "angehoeriger", "abgerechnet",
                   fahrtkosten_anteilig=Decimal("5.11"), haushalt=1)),
+        # Mahnwesen: Erinnerung fällig, erinnert (Frist läuft), Institut überfällig, ausgebucht
+        (50, Fall(50, time(13, 20), 7, "angehoeriger_email", "versendet")),
+        (60, Fall(60, time(8, 50), 10, "angehoeriger_email", "erinnert")),
+        (70, Fall(70, time(19, 5), 5, "institut", "versendet")),
+        (120, Fall(120, time(1, 30), 3, "angehoeriger_email", "ausgebucht")),
     ]  # fmt: skip
     ergebnis = [(heute - timedelta(days=t), f) for t, f in feste]
     samstag = _letzter_samstag(heute, 8)
@@ -154,6 +161,22 @@ def _versenden(
     versandlogik.als_versendet_erfassen(db, va, None, jetzt)
     _datiere_letztes_ereignis(auftrag, jetzt + timedelta(minutes=1))
     db.flush()
+
+
+def _mahnen(
+    db: Session, rechnung: Rechnung, stammdaten: Stammdaten, benutzer: Benutzer, an: date
+) -> date:
+    """Fällige Mahnstufe per E-Mail freigeben und versenden. Gibt die neue Frist zurück."""
+    jetzt = _zeitpunkt(an)
+    va = mahnwesen.mahnung_freigeben(db, rechnung, stammdaten, benutzer, jetzt)
+    _datiere_letztes_ereignis(rechnung.auftrag, jetzt)
+    db.flush()
+    versandlogik.als_versendet_erfassen(db, va, None, jetzt)
+    _datiere_letztes_ereignis(rechnung.auftrag, jetzt + timedelta(minutes=1))
+    db.flush()
+    if va.frist is None:  # pragma: no cover
+        raise RuntimeError("Mahnschreiben ohne Frist")
+    return va.frist
 
 
 def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Mandant | None:
@@ -318,7 +341,8 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
         if fall.ziel == "erfasst":
             continue
         if fall.ziel == "freigegeben":  # Versand nach der Regel geplant
-            versandlogik.freigeben(db, auftrag, stammdaten, benutzer, datetime.now(UTC))
+            # Uhrzeit fest (vormittags), damit die Demo nicht von der Tageszeit abhängt
+            versandlogik.freigeben(db, auftrag, stammdaten, benutzer, _zeitpunkt(heute, time(8)))
             db.flush()
             continue
 
@@ -344,6 +368,17 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
             versandtag += timedelta(days=3)
             db.flush()
         _versenden(db, auftrag, stammdaten, benutzer, versandtag)
+
+        if fall.ziel in ("erinnert", "ausgebucht"):
+            rechnung = _gueltige(auftrag)
+            erinnerung_am = versandtag + timedelta(days=30 + stammdaten.erinnerung_nach_tagen + 4)
+            frist = _mahnen(db, rechnung, stammdaten, benutzer, erinnerung_am)
+            if fall.ziel == "ausgebucht":
+                frist = _mahnen(db, rechnung, stammdaten, benutzer, frist + timedelta(days=1))
+                am = frist + timedelta(days=9)
+                mahnwesen.ausbuchen(db, rechnung, benutzer, "Nachlass überschuldet", am)
+                _datiere_letztes_ereignis(auftrag, _zeitpunkt(am, time(10)))
+                db.flush()
 
         if fall.ziel in ("bezahlt", "storno_neu"):
             bezahlt_am = min(versandtag + timedelta(days=rng.randint(6, 20)), heute)

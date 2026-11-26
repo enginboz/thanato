@@ -18,7 +18,7 @@ def test_demodaten_decken_alle_faelle_ab(db: Session) -> None:
     bind_mandant(db, mandant.id)
     auftraege = db.scalars(select(Auftrag)).unique().all()
 
-    assert len(auftraege) == 20
+    assert len(auftraege) == 24
     assert set(Counter(a.status for a in auftraege)) == set(AuftragStatus)
     rechnungen = [r for a in auftraege for r in a.rechnungen]
     assert {r.status for r in rechnungen} == set(RechnungStatus)

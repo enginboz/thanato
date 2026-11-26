@@ -335,6 +335,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rechnungen/{rid}/ausbuchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ausbuchen
+         * @description Forderung als uneinbringlich ausbuchen. Eine spätere Zahlung lässt sich weiter erfassen.
+         */
+        post: operations["ausbuchen_api_rechnungen__rid__ausbuchen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rechnungen/{rid}/mahnpause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mahnpause
+         * @description Mahnen pausieren (z. B. Ratenzahlung vereinbart) oder wieder aufnehmen.
+         */
+        post: operations["mahnpause_api_rechnungen__rid__mahnpause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/adressen/pruefen": {
         parameters: {
             query?: never;
@@ -567,6 +607,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/offene-posten/mahnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mahnungen Freigeben
+         * @description Gibt die jeweils fällige Mahnstufe frei – E-Mails gehen sofort hinaus, Briefe in die
+         *     Druckliste. Jede Rechnung für sich: Ein Fehler hält die anderen nicht auf.
+         */
+        post: operations["mahnungen_freigeben_api_offene_posten_mahnungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -586,7 +647,7 @@ export interface components {
          * Aktion
          * @enum {string}
          */
-        Aktion: "Rechnung erstellen" | "Rechnung freigeben" | "Versand abbrechen" | "Versand abbrechen und Rechnung verwerfen" | "Als versendet erfassen" | "Rechnung stornieren" | "Zahlung erfassen";
+        Aktion: "Rechnung erstellen" | "Rechnung freigeben" | "Versand abbrechen" | "Versand abbrechen und Rechnung verwerfen" | "Als versendet erfassen" | "Rechnung stornieren" | "Zahlung erfassen" | "Ausbuchen";
         /** AngehoerigerDaten */
         AngehoerigerDaten: {
             /** Strasse */
@@ -742,7 +803,7 @@ export interface components {
          * AuftragStatus
          * @enum {string}
          */
-        AuftragStatus: "erfasst" | "abgerechnet" | "freigegeben" | "versendet" | "bezahlt";
+        AuftragStatus: "erfasst" | "abgerechnet" | "freigegeben" | "versendet" | "bezahlt" | "ausgebucht";
         /** AuftragZeile */
         AuftragZeile: {
             /**
@@ -771,6 +832,11 @@ export interface components {
              * @description Nur bei versendeten, unbezahlten Rechnungen
              */
             tage_ueberfaellig: number | null;
+        };
+        /** Ausbuchen */
+        Ausbuchen: {
+            /** Grund */
+            grund: string;
         };
         /** Auswahl */
         Auswahl: {
@@ -980,6 +1046,81 @@ export interface components {
             /** Passwort */
             passwort: string;
         };
+        /** MahnErgebnis */
+        MahnErgebnis: {
+            /**
+             * Rechnung Id
+             * Format: uuid
+             */
+            rechnung_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Meldung */
+            meldung: string;
+        };
+        /** MahnFreigabe */
+        MahnFreigabe: {
+            /** Rechnung Ids */
+            rechnung_ids: string[];
+        };
+        /** Mahnpause */
+        Mahnpause: {
+            /** Pausiert */
+            pausiert: boolean;
+        };
+        /** Mahnschreiben */
+        Mahnschreiben: {
+            /**
+             * Versand Id
+             * Format: uuid
+             */
+            versand_id: string;
+            /**
+             * Stufe
+             * @enum {string}
+             */
+            stufe: "zahlungserinnerung" | "mahnung";
+            weg: components["schemas"]["Versandweg"];
+            /**
+             * Am
+             * @description Versanddatum; leer, solange nicht versendet
+             */
+            am: string | null;
+            /** Frist */
+            frist: string | null;
+        };
+        /** MahnungStand */
+        MahnungStand: {
+            /**
+             * Stufe
+             * @description 0: noch nicht gemahnt, 1: erinnert, 2: gemahnt
+             */
+            stufe: number;
+            /** Naechste */
+            naechste: ("zahlungserinnerung" | "mahnung") | null;
+            /** Naechste Ab */
+            naechste_ab: string | null;
+            /**
+             * Faellig
+             * @description Nächste Stufe kann jetzt freigegeben werden
+             */
+            faellig: boolean;
+            /**
+             * Ausgeschoepft
+             * @description Alle Stufen durch, Frist abgelaufen
+             */
+            ausgeschoepft: boolean;
+            /**
+             * Automatisch
+             * @description Nur Angehörige werden automatisch gemahnt
+             */
+            automatisch: boolean;
+            /** Pausiert */
+            pausiert: boolean;
+            /** @description Freigegeben, noch nicht versendet */
+            laufend: components["schemas"]["Mahnschreiben"] | null;
+            zuletzt: components["schemas"]["Mahnschreiben"] | null;
+        };
         /** MailDaten */
         MailDaten: {
             /**
@@ -1065,6 +1206,8 @@ export interface components {
             anzahl_ueberfaellig: number;
             /** Summe Ueberfaellig */
             summe_ueberfaellig: string;
+            /** Anzahl Mahnung Faellig */
+            anzahl_mahnung_faellig: number;
             /** Posten */
             posten: components["schemas"]["Posten"][];
         };
@@ -1198,6 +1341,7 @@ export interface components {
             tage_ueberfaellig: number;
             /** Summe */
             summe: string;
+            mahnung: components["schemas"]["MahnungStand"];
         };
         /**
          * PruefStatus
@@ -1252,12 +1396,18 @@ export interface components {
             storniert_am: string | null;
             /** Storno Grund */
             storno_grund: string | null;
+            /** Ausgebucht Am */
+            ausgebucht_am: string | null;
+            /** Ausbuchungsgrund */
+            ausbuchungsgrund: string | null;
+            /** Mahnpause */
+            mahnpause: boolean;
         };
         /**
          * RechnungStatus
          * @enum {string}
          */
-        RechnungStatus: "offen" | "bezahlt" | "storniert";
+        RechnungStatus: "offen" | "bezahlt" | "storniert" | "ausgebucht";
         /** Rechnungsvorschau */
         Rechnungsvorschau: {
             /** Gebuehrenordnung */
@@ -1312,6 +1462,18 @@ export interface components {
              * @default 2
              */
             versand_wartezeit_werktage: number;
+            /**
+             * Erinnerung Nach Tagen
+             * @description Zahlungserinnerung frühestens so viele Tage nach Ablauf des Zahlungsziels
+             * @default 10
+             */
+            erinnerung_nach_tagen: number;
+            /**
+             * Mahnfrist Tage
+             * @description Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)
+             * @default 14
+             */
+            mahnfrist_tage: number;
         };
         /** Storno */
         Storno: {
@@ -1369,6 +1531,16 @@ export interface components {
             verstorbene: string;
             /** Rechnungsnummer */
             rechnungsnummer: string;
+            /**
+             * Mahnstufe
+             * @description Leer: Rechnung. 1: Zahlungserinnerung, 2: Mahnung
+             */
+            mahnstufe: number | null;
+            /**
+             * Frist
+             * @description Mahnschreiben: neue Zahlungsfrist
+             */
+            frist: string | null;
             /** Summe */
             summe: string;
             weg: components["schemas"]["Versandweg"];
@@ -2335,6 +2507,98 @@ export interface operations {
             };
         };
     };
+    ausbuchen_api_rechnungen__rid__ausbuchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ausbuchen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechnungDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mahnpause_api_rechnungen__rid__mahnpause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Mahnpause"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechnungDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     pruefen_api_adressen_pruefen_post: {
         parameters: {
             query?: never;
@@ -2797,6 +3061,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OffenePosten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mahnungen_freigeben_api_offene_posten_mahnungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MahnFreigabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MahnErgebnis"][];
                 };
             };
             /** @description Validation Error */
