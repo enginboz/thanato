@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 from thanato.api.deps import AktuellerBenutzer, DbSession
+from thanato.domain.feiertage import BUNDESLAENDER
 from thanato.domain.iban import ist_gueltige_iban, normalisiere_iban
 from thanato.models import Stammdaten
 
@@ -23,6 +24,14 @@ class StammdatenDaten(BaseModel):
     iban: str
     bic: str | None = Field(default=None, pattern=r"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$")
     steuernummer: str | None = Field(default=None, max_length=30)
+    bundesland: str = Field(default="BY", description="Für Feiertage (Zuschlag H)")
+
+    @field_validator("bundesland")
+    @classmethod
+    def _bundesland_pruefen(cls, wert: str) -> str:
+        if wert not in BUNDESLAENDER:
+            raise ValueError("Unbekanntes Bundesland")
+        return wert
 
     @field_validator("iban")
     @classmethod

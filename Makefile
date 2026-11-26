@@ -1,9 +1,9 @@
-.PHONY: db dev-backend dev-frontend test lint api demo
+.PHONY: db dev-backend dev-frontend test lint api demo reset
 
 db:            ## Entwicklungsdatenbank starten
 	docker compose up -d --wait
 
-dev-backend:   ## API mit Auto-Reload auf :8000
+dev-backend: db  ## API mit Auto-Reload auf :8000 (startet die Datenbank bei Bedarf mit)
 	cd backend && uv run --no-active alembic upgrade head && uv run --no-active uvicorn thanato.main:create_app --factory --reload
 
 dev-frontend:  ## Vite-Dev-Server auf :5173 (leitet /api an :8000 weiter)
@@ -12,7 +12,11 @@ dev-frontend:  ## Vite-Dev-Server auf :5173 (leitet /api an :8000 weiter)
 demo:          ## Demo-Mandant mit erfundenen Daten anlegen
 	cd backend && uv run --no-active thanato demo-anlegen
 
-test:
+reset: db      ## Entwicklungsdatenbank leeren und mit Demodaten neu aufsetzen
+	cd backend && uv run --no-active alembic downgrade base && uv run --no-active alembic upgrade head
+	cd backend && uv run --no-active thanato demo-anlegen
+
+test: db
 	cd backend && uv run --no-active pytest
 	cd frontend && npm test
 

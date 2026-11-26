@@ -6,7 +6,7 @@ from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from thanato.api import auth, stammdaten, system
+from thanato.api import adressen, auftraege, auth, organisationen, rechnungen, stammdaten, system
 from thanato.config import get_settings
 from thanato.db import assert_role_respects_rls, get_engine
 
@@ -45,6 +45,10 @@ def create_app(*, pruefe_db_rolle: bool = True) -> FastAPI:
     api.include_router(system.router)
     api.include_router(auth.router)
     api.include_router(stammdaten.router)
+    api.include_router(organisationen.router)
+    api.include_router(auftraege.router)
+    api.include_router(rechnungen.router)
+    api.include_router(adressen.router)
     app.include_router(api)
 
     static_dir = get_settings().static_dir

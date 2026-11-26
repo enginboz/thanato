@@ -271,10 +271,2029 @@
           }
         }
       }
+    },
+    "/api/organisationen": {
+      "get": {
+        "tags": [
+          "organisationen"
+        ],
+        "summary": "Liste",
+        "operationId": "liste_api_organisationen_get",
+        "parameters": [
+          {
+            "name": "typ",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OrganisationTyp"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Typ"
+            }
+          },
+          {
+            "name": "alle",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Alle"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrganisationDaten"
+                  },
+                  "title": "Response Liste Api Organisationen Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "organisationen"
+        ],
+        "summary": "Anlegen",
+        "operationId": "anlegen_api_organisationen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganisationEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organisationen/{oid}": {
+      "put": {
+        "tags": [
+          "organisationen"
+        ],
+        "summary": "Aendern",
+        "operationId": "aendern_api_organisationen__oid__put",
+        "parameters": [
+          {
+            "name": "oid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Oid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganisationEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege": {
+      "get": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Liste",
+        "operationId": "liste_api_auftraege_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AuftragStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "suche",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Suche"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuftragZeile"
+                  },
+                  "title": "Response Liste Api Auftraege Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Anlegen",
+        "operationId": "anlegen_api_auftraege_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/naechste-nummer": {
+      "get": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Naechste Nummer",
+        "operationId": "naechste_nummer_api_auftraege_naechste_nummer_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nummer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}": {
+      "get": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Lesen",
+        "operationId": "lesen_api_auftraege__aid__get",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Aendern",
+        "operationId": "aendern_api_auftraege__aid__put",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuftragEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/fahrstrecke": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Fahrstrecke Berechnen",
+        "operationId": "fahrstrecke_berechnen_api_auftraege__aid__fahrstrecke_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/rechnungsvorschau": {
+      "get": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Rechnungsvorschau",
+        "operationId": "rechnungsvorschau_api_auftraege__aid__rechnungsvorschau_get",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "fahrtkosten_abweichend",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fahrtkosten Abweichend"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rechnungsvorschau"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/rechnungen": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Rechnung Erstellen",
+        "operationId": "rechnung_erstellen_api_auftraege__aid__rechnungen_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RechnungAnlegen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechnungDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rechnungen/{rid}": {
+      "get": {
+        "tags": [
+          "rechnungen"
+        ],
+        "summary": "Lesen",
+        "operationId": "lesen_api_rechnungen__rid__get",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechnungDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rechnungen/{rid}/pdf": {
+      "get": {
+        "tags": [
+          "rechnungen"
+        ],
+        "summary": "Pdf",
+        "operationId": "pdf_api_rechnungen__rid__pdf_get",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rechnungen/{rid}/bezahlt": {
+      "post": {
+        "tags": [
+          "rechnungen"
+        ],
+        "summary": "Bezahlt",
+        "operationId": "bezahlt_api_rechnungen__rid__bezahlt_post",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Bezahlt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechnungDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rechnungen/{rid}/storno": {
+      "post": {
+        "tags": [
+          "rechnungen"
+        ],
+        "summary": "Storno",
+        "operationId": "storno_api_rechnungen__rid__storno_post",
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Rid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Storno"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RechnungDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/adressen/pruefen": {
+      "post": {
+        "tags": [
+          "adressen"
+        ],
+        "summary": "Pruefen",
+        "description": "Prüft eine Adresse gegen den Kartendienst. Warnt nur – gespeichert wird unabhängig davon.",
+        "operationId": "pruefen_api_adressen_pruefen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Adresse"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pruefantwort"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/adressen/vorschlaege": {
+      "get": {
+        "tags": [
+          "adressen"
+        ],
+        "summary": "Vorschlaege",
+        "description": "Bekannte Adressen, deren Straße oder Bezeichnung mit einem Wort beginnt, das mit `suche`\nanfängt – oder deren PLZ mit `suche` beginnt. Nichts davon verlässt den Server.",
+        "operationId": "vorschlaege_api_adressen_vorschlaege_get",
+        "parameters": [
+          {
+            "name": "suche",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "title": "Suche"
+            }
+          },
+          {
+            "name": "anzahl",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "default": 8,
+              "title": "Anzahl"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vorschlag"
+                  },
+                  "title": "Response Vorschlaege Api Adressen Vorschlaege Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Adresse": {
+        "properties": {
+          "strasse": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Strasse"
+          },
+          "hausnummer": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Hausnummer"
+          },
+          "plz": {
+            "type": "string",
+            "pattern": "^\\d{5}$",
+            "title": "Plz"
+          },
+          "ort": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Ort"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strasse",
+          "hausnummer",
+          "plz",
+          "ort"
+        ],
+        "title": "Adresse"
+      },
+      "Aktion": {
+        "type": "string",
+        "enum": [
+          "Rechnung erstellen",
+          "Rechnung stornieren",
+          "Zahlung erfassen"
+        ],
+        "title": "Aktion"
+      },
+      "AngehoerigerDaten": {
+        "properties": {
+          "strasse": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strasse"
+          },
+          "hausnummer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hausnummer"
+          },
+          "plz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plz"
+          },
+          "ort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ort"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "vorname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vorname"
+          },
+          "nachname": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nachname"
+          },
+          "verwandtschaft": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verwandtschaft"
+          },
+          "telefon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefon"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "ist_rechnungsempfaenger": {
+            "type": "boolean",
+            "title": "Ist Rechnungsempfaenger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nachname",
+          "ist_rechnungsempfaenger"
+        ],
+        "title": "AngehoerigerDaten"
+      },
+      "AngehoerigerEingabe": {
+        "properties": {
+          "strasse": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strasse"
+          },
+          "hausnummer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hausnummer"
+          },
+          "plz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plz"
+          },
+          "ort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ort"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "vorname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vorname"
+          },
+          "nachname": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nachname"
+          },
+          "verwandtschaft": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verwandtschaft"
+          },
+          "telefon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefon"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nachname"
+        ],
+        "title": "AngehoerigerEingabe"
+      },
+      "AuftragDaten": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nummer": {
+            "type": "integer",
+            "title": "Nummer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AuftragStatus"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "uhrzeit": {
+            "type": "string",
+            "format": "time",
+            "title": "Uhrzeit"
+          },
+          "besondere_umstaende": {
+            "type": "boolean",
+            "title": "Besondere Umstaende"
+          },
+          "bemerkung": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bemerkung"
+          },
+          "verstorbene": {
+            "$ref": "#/components/schemas/Verstorbene"
+          },
+          "einsatzort": {
+            "$ref": "#/components/schemas/Adresse"
+          },
+          "meldeadresse_art": {
+            "$ref": "#/components/schemas/MeldeadresseArt"
+          },
+          "meldeadresse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Adresse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Wirksame Meldeadresse: bei `wie_einsatzort` der Einsatzort, bei `unbekannt` leer"
+          },
+          "fahrstrecke_km": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fahrstrecke Km"
+          },
+          "fahrstrecke_quelle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FahrstreckeQuelle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bestattungsinstitut": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrganisationKurz"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "angehoerige": {
+            "items": {
+              "$ref": "#/components/schemas/AngehoerigerDaten"
+            },
+            "type": "array",
+            "title": "Angehoerige"
+          },
+          "empfaenger_wahl": {
+            "$ref": "#/components/schemas/EmpfaengerArt"
+          },
+          "empfaenger_behoerde_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger Behoerde Id"
+          },
+          "empfaenger": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Empfaenger"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Wirksamer Empfänger; leer = noch offen"
+          },
+          "rechnungen": {
+            "items": {
+              "$ref": "#/components/schemas/RechnungDaten"
+            },
+            "type": "array",
+            "title": "Rechnungen"
+          },
+          "verlauf": {
+            "items": {
+              "$ref": "#/components/schemas/EreignisDaten"
+            },
+            "type": "array",
+            "title": "Verlauf"
+          },
+          "erlaubte_aktionen": {
+            "items": {
+              "$ref": "#/components/schemas/Aktion"
+            },
+            "type": "array",
+            "title": "Erlaubte Aktionen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nummer",
+          "status",
+          "datum",
+          "uhrzeit",
+          "besondere_umstaende",
+          "bemerkung",
+          "verstorbene",
+          "einsatzort",
+          "meldeadresse_art",
+          "meldeadresse",
+          "fahrstrecke_km",
+          "fahrstrecke_quelle",
+          "bestattungsinstitut",
+          "angehoerige",
+          "empfaenger_wahl",
+          "empfaenger_behoerde_id",
+          "empfaenger",
+          "rechnungen",
+          "verlauf",
+          "erlaubte_aktionen"
+        ],
+        "title": "AuftragDaten"
+      },
+      "AuftragEingabe": {
+        "properties": {
+          "nummer": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nummer",
+            "description": "Leer = nächste freie Nummer"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "uhrzeit": {
+            "type": "string",
+            "format": "time",
+            "title": "Uhrzeit"
+          },
+          "besondere_umstaende": {
+            "type": "boolean",
+            "title": "Besondere Umstaende",
+            "default": false
+          },
+          "bemerkung": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bemerkung"
+          },
+          "verstorbene": {
+            "$ref": "#/components/schemas/Verstorbene"
+          },
+          "einsatzort": {
+            "$ref": "#/components/schemas/Adresse"
+          },
+          "meldeadresse_art": {
+            "$ref": "#/components/schemas/MeldeadresseArt",
+            "default": "wie_einsatzort"
+          },
+          "meldeadresse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Adresse"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nur bei `abweichend`, dann Pflicht; sonst ignoriert"
+          },
+          "fahrstrecke_km": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fahrstrecke Km"
+          },
+          "bestattungsinstitut_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bestattungsinstitut Id"
+          },
+          "angehoerige": {
+            "items": {
+              "$ref": "#/components/schemas/AngehoerigerEingabe"
+            },
+            "type": "array",
+            "title": "Angehoerige"
+          },
+          "empfaenger": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EmpfaengerAutomatisch"
+              },
+              {
+                "$ref": "#/components/schemas/EmpfaengerInstitut"
+              },
+              {
+                "$ref": "#/components/schemas/EmpfaengerAngehoeriger"
+              },
+              {
+                "$ref": "#/components/schemas/EmpfaengerBehoerde"
+              }
+            ],
+            "title": "Empfaenger",
+            "discriminator": {
+              "propertyName": "art",
+              "mapping": {
+                "angehoeriger": "#/components/schemas/EmpfaengerAngehoeriger",
+                "automatisch": "#/components/schemas/EmpfaengerAutomatisch",
+                "behoerde": "#/components/schemas/EmpfaengerBehoerde",
+                "bestattungsinstitut": "#/components/schemas/EmpfaengerInstitut"
+              }
+            }
+          }
+        },
+        "type": "object",
+        "required": [
+          "datum",
+          "uhrzeit",
+          "verstorbene",
+          "einsatzort"
+        ],
+        "title": "AuftragEingabe"
+      },
+      "AuftragStatus": {
+        "type": "string",
+        "enum": [
+          "erfasst",
+          "abgerechnet",
+          "bezahlt"
+        ],
+        "title": "AuftragStatus"
+      },
+      "AuftragZeile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nummer": {
+            "type": "integer",
+            "title": "Nummer"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AuftragStatus"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          },
+          "empfaenger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger"
+          },
+          "rechnungsnummer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rechnungsnummer"
+          },
+          "summe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nummer",
+          "datum",
+          "status",
+          "verstorbene",
+          "empfaenger",
+          "rechnungsnummer",
+          "summe"
+        ],
+        "title": "AuftragZeile"
+      },
+      "Bezahlt": {
+        "properties": {
+          "am": {
+            "type": "string",
+            "format": "date",
+            "title": "Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "am"
+        ],
+        "title": "Bezahlt"
+      },
+      "Empfaenger": {
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/EmpfaengerArt"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "bezeichnung": {
+            "type": "string",
+            "title": "Bezeichnung"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "automatisch": {
+            "type": "boolean",
+            "title": "Automatisch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "art",
+          "id",
+          "bezeichnung",
+          "email",
+          "automatisch"
+        ],
+        "title": "Empfaenger",
+        "description": "Der wirksame Empfänger – bei „automatisch“ der, den die Regel gerade ergibt."
+      },
+      "EmpfaengerAngehoeriger": {
+        "properties": {
+          "art": {
+            "type": "string",
+            "const": "angehoeriger",
+            "title": "Art"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Index",
+            "description": "Position in der Liste `angehoerige`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "art",
+          "index"
+        ],
+        "title": "EmpfaengerAngehoeriger"
+      },
+      "EmpfaengerArt": {
+        "type": "string",
+        "enum": [
+          "automatisch",
+          "bestattungsinstitut",
+          "angehoeriger",
+          "behoerde"
+        ],
+        "title": "EmpfaengerArt"
+      },
+      "EmpfaengerAutomatisch": {
+        "properties": {
+          "art": {
+            "type": "string",
+            "const": "automatisch",
+            "title": "Art",
+            "default": "automatisch"
+          }
+        },
+        "type": "object",
+        "title": "EmpfaengerAutomatisch"
+      },
+      "EmpfaengerBehoerde": {
+        "properties": {
+          "art": {
+            "type": "string",
+            "const": "behoerde",
+            "title": "Art"
+          },
+          "organisation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Organisation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "art",
+          "organisation_id"
+        ],
+        "title": "EmpfaengerBehoerde"
+      },
+      "EmpfaengerInstitut": {
+        "properties": {
+          "art": {
+            "type": "string",
+            "const": "bestattungsinstitut",
+            "title": "Art"
+          }
+        },
+        "type": "object",
+        "required": [
+          "art"
+        ],
+        "title": "EmpfaengerInstitut",
+        "description": "Immer das zugeordnete Bestattungsinstitut."
+      },
+      "EreignisDaten": {
+        "properties": {
+          "zeitpunkt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zeitpunkt"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "benutzer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benutzer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zeitpunkt",
+          "text",
+          "benutzer"
+        ],
+        "title": "EreignisDaten"
+      },
+      "FahrstreckeQuelle": {
+        "type": "string",
+        "enum": [
+          "berechnet",
+          "manuell"
+        ],
+        "title": "FahrstreckeQuelle"
+      },
+      "Geschlecht": {
+        "type": "string",
+        "enum": [
+          "maennlich",
+          "weiblich",
+          "divers",
+          "unbekannt"
+        ],
+        "title": "Geschlecht"
+      },
       "Gesundheit": {
         "properties": {
           "status": {
@@ -334,6 +2353,16 @@
         ],
         "title": "Ich"
       },
+      "InstitutRechnungen": {
+        "type": "string",
+        "enum": [
+          "direkt",
+          "weiterleitung",
+          "an_angehoerige"
+        ],
+        "title": "InstitutRechnungen",
+        "description": "Ob und wie ein Bestattungsinstitut Rechnungen annimmt."
+      },
       "LoginAnfrage": {
         "properties": {
           "email": {
@@ -371,6 +2400,541 @@
           "name"
         ],
         "title": "MandantInfo"
+      },
+      "MeldeadresseArt": {
+        "type": "string",
+        "enum": [
+          "wie_einsatzort",
+          "abweichend",
+          "unbekannt"
+        ],
+        "title": "MeldeadresseArt"
+      },
+      "Meldung": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Meldung"
+      },
+      "Nummer": {
+        "properties": {
+          "nummer": {
+            "type": "integer",
+            "title": "Nummer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nummer"
+        ],
+        "title": "Nummer"
+      },
+      "OrganisationDaten": {
+        "properties": {
+          "strasse": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strasse"
+          },
+          "hausnummer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hausnummer"
+          },
+          "plz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plz"
+          },
+          "ort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ort"
+          },
+          "typ": {
+            "$ref": "#/components/schemas/OrganisationTyp"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "telefon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefon"
+          },
+          "rechnungsmodus": {
+            "$ref": "#/components/schemas/InstitutRechnungen",
+            "description": "Nur für Bestattungsinstitute relevant",
+            "default": "direkt"
+          },
+          "bemerkung": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bemerkung"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv",
+            "default": true
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "typ",
+          "name",
+          "id"
+        ],
+        "title": "OrganisationDaten"
+      },
+      "OrganisationEingabe": {
+        "properties": {
+          "strasse": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strasse"
+          },
+          "hausnummer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hausnummer"
+          },
+          "plz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plz"
+          },
+          "ort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ort"
+          },
+          "typ": {
+            "$ref": "#/components/schemas/OrganisationTyp"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "email"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "telefon": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telefon"
+          },
+          "rechnungsmodus": {
+            "$ref": "#/components/schemas/InstitutRechnungen",
+            "description": "Nur für Bestattungsinstitute relevant",
+            "default": "direkt"
+          },
+          "bemerkung": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bemerkung"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "typ",
+          "name"
+        ],
+        "title": "OrganisationEingabe"
+      },
+      "OrganisationKurz": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "typ": {
+            "$ref": "#/components/schemas/OrganisationTyp"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "rechnungsmodus": {
+            "$ref": "#/components/schemas/InstitutRechnungen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "typ",
+          "name",
+          "rechnungsmodus"
+        ],
+        "title": "OrganisationKurz"
+      },
+      "OrganisationTyp": {
+        "type": "string",
+        "enum": [
+          "bestattungsinstitut",
+          "behoerde"
+        ],
+        "title": "OrganisationTyp"
+      },
+      "PositionDaten": {
+        "properties": {
+          "kurz": {
+            "type": "string",
+            "title": "Kurz"
+          },
+          "beschreibung": {
+            "type": "string",
+            "title": "Beschreibung"
+          },
+          "betrag": {
+            "type": "string",
+            "title": "Betrag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kurz",
+          "beschreibung",
+          "betrag"
+        ],
+        "title": "PositionDaten"
+      },
+      "PruefStatus": {
+        "type": "string",
+        "enum": [
+          "gefunden",
+          "abweichung",
+          "nicht_gefunden",
+          "nicht_erreichbar",
+          "nicht_eingerichtet"
+        ],
+        "title": "PruefStatus"
+      },
+      "Pruefantwort": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PruefStatus"
+          },
+          "hinweise": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hinweise"
+          },
+          "vorschlag": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Adresse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "hinweise",
+          "vorschlag"
+        ],
+        "title": "Pruefantwort"
+      },
+      "RechnungAnlegen": {
+        "properties": {
+          "rechnungsdatum": {
+            "type": "string",
+            "format": "date",
+            "title": "Rechnungsdatum"
+          },
+          "fahrtkosten_abweichend": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fahrtkosten Abweichend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rechnungsdatum"
+        ],
+        "title": "RechnungAnlegen"
+      },
+      "RechnungDaten": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nummer": {
+            "type": "string",
+            "title": "Nummer"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "rechnungsdatum": {
+            "type": "string",
+            "format": "date",
+            "title": "Rechnungsdatum"
+          },
+          "gebuehrenordnung": {
+            "type": "string",
+            "title": "Gebuehrenordnung"
+          },
+          "summe": {
+            "type": "string",
+            "title": "Summe"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RechnungStatus"
+          },
+          "empfaenger_zeilen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Empfaenger Zeilen"
+          },
+          "positionen": {
+            "items": {
+              "$ref": "#/components/schemas/PositionDaten"
+            },
+            "type": "array",
+            "title": "Positionen"
+          },
+          "bezahlt_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bezahlt Am"
+          },
+          "storniert_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storniert Am"
+          },
+          "storno_grund": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Storno Grund"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nummer",
+          "version",
+          "rechnungsdatum",
+          "gebuehrenordnung",
+          "summe",
+          "status",
+          "empfaenger_zeilen",
+          "positionen",
+          "bezahlt_am",
+          "storniert_am",
+          "storno_grund"
+        ],
+        "title": "RechnungDaten"
+      },
+      "RechnungStatus": {
+        "type": "string",
+        "enum": [
+          "offen",
+          "bezahlt",
+          "storniert"
+        ],
+        "title": "RechnungStatus"
+      },
+      "Rechnungsvorschau": {
+        "properties": {
+          "gebuehrenordnung": {
+            "type": "string",
+            "title": "Gebuehrenordnung"
+          },
+          "positionen": {
+            "items": {
+              "$ref": "#/components/schemas/Vorschauposition"
+            },
+            "type": "array",
+            "title": "Positionen"
+          },
+          "summe": {
+            "type": "string",
+            "title": "Summe"
+          },
+          "empfaenger": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Empfaenger"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gebuehrenordnung",
+          "positionen",
+          "summe",
+          "empfaenger"
+        ],
+        "title": "Rechnungsvorschau"
       },
       "StammdatenDaten": {
         "properties": {
@@ -478,6 +3042,12 @@
               }
             ],
             "title": "Steuernummer"
+          },
+          "bundesland": {
+            "type": "string",
+            "title": "Bundesland",
+            "description": "Für Feiertage (Zuschlag H)",
+            "default": "BY"
           }
         },
         "type": "object",
@@ -490,6 +3060,33 @@
           "iban"
         ],
         "title": "StammdatenDaten"
+      },
+      "Storno": {
+        "properties": {
+          "grund": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Grund"
+          },
+          "am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "grund"
+        ],
+        "title": "Storno"
       },
       "ValidationError": {
         "properties": {
@@ -530,6 +3127,114 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Verstorbene": {
+        "properties": {
+          "nachname": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nachname"
+          },
+          "vorname": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Vorname"
+          },
+          "geburtsdatum": {
+            "type": "string",
+            "format": "date",
+            "title": "Geburtsdatum"
+          },
+          "geschlecht": {
+            "$ref": "#/components/schemas/Geschlecht"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nachname",
+          "vorname",
+          "geburtsdatum",
+          "geschlecht"
+        ],
+        "title": "Verstorbene"
+      },
+      "Vorschauposition": {
+        "properties": {
+          "kurz": {
+            "type": "string",
+            "title": "Kurz"
+          },
+          "beschreibung": {
+            "type": "string",
+            "title": "Beschreibung"
+          },
+          "betrag": {
+            "type": "string",
+            "title": "Betrag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kurz",
+          "beschreibung",
+          "betrag"
+        ],
+        "title": "Vorschauposition"
+      },
+      "Vorschlag": {
+        "properties": {
+          "strasse": {
+            "type": "string",
+            "title": "Strasse"
+          },
+          "hausnummer": {
+            "type": "string",
+            "title": "Hausnummer"
+          },
+          "plz": {
+            "type": "string",
+            "title": "Plz"
+          },
+          "ort": {
+            "type": "string",
+            "title": "Ort"
+          },
+          "bezeichnung": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bezeichnung",
+            "description": "Name des Instituts bzw. der Behörde, falls vorhanden"
+          },
+          "anzahl": {
+            "type": "integer",
+            "title": "Anzahl",
+            "description": "Wie oft die Adresse schon vorkam"
+          },
+          "zuletzt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Zuletzt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "strasse",
+          "hausnummer",
+          "plz",
+          "ort",
+          "bezeichnung",
+          "anzahl",
+          "zuletzt"
+        ],
+        "title": "Vorschlag"
       }
     }
   }

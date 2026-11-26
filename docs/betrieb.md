@@ -9,6 +9,10 @@ cat > .env <<'ENV'
 THANATO_IMAGE=ghcr.io/enginboz/thanato:latest
 POSTGRES_ADMIN_PASSWORD=<zufällig, lang>
 THANATO_DB_PASSWORD=<zufällig, lang>
+# Automatische Fahrstrecke (sonst werden Kilometer manuell eingetragen):
+THANATO_ENTFERNUNG=ors
+THANATO_ORS_API_KEY=<Schlüssel aus account.heigit.org>
+THANATO_NOMINATIM_USER_AGENT=Thanato/1.0 (<Kontakt-E-Mail>)
 ENV
 chmod 600 .env
 docker compose -f compose.prod.yaml up -d

@@ -1,15 +1,17 @@
-import { NavLink, Outlet } from 'react-router'
+import { Link, Outlet, useLocation } from 'react-router'
 import { useIch, useLogout } from '../api/hooks'
 import { Button } from './ui'
 
 const navigation = [
-  { to: '/', label: 'Übersicht', end: true },
-  { to: '/einstellungen/praxis', label: 'Praxisdaten', end: false },
+  { to: '/', label: 'Aufträge', aktiv: (p: string) => p === '/' || p.startsWith('/auftraege') },
+  { to: '/organisationen', label: 'Institute & Behörden', aktiv: (p: string) => p.startsWith('/organisationen') },
+  { to: '/einstellungen/praxis', label: 'Praxisdaten', aktiv: (p: string) => p.startsWith('/einstellungen') },
 ]
 
 export function Layout() {
   const { data: ich } = useIch()
   const logout = useLogout()
+  const { pathname } = useLocation()
 
   return (
     <div className="min-h-screen">
@@ -20,18 +22,19 @@ export function Layout() {
             Thanato
           </span>
           <nav className="flex gap-1">
-            {navigation.map((eintrag) => (
-              <NavLink
-                key={eintrag.to}
-                to={eintrag.to}
-                end={eintrag.end}
-                className={({ isActive }) =>
-                  `rounded-md px-3 py-1.5 text-sm ${isActive ? 'bg-slate-100 font-medium text-slate-900' : 'text-slate-600 hover:text-slate-900'}`
-                }
-              >
-                {eintrag.label}
-              </NavLink>
-            ))}
+            {navigation.map((eintrag) => {
+              const aktiv = eintrag.aktiv(pathname)
+              return (
+                <Link
+                  key={eintrag.to}
+                  to={eintrag.to}
+                  aria-current={aktiv ? 'page' : undefined}
+                  className={`rounded-md px-3 py-1.5 text-sm ${aktiv ? 'bg-slate-100 font-medium text-slate-900' : 'text-slate-600 hover:text-slate-900'}`}
+                >
+                  {eintrag.label}
+                </Link>
+              )
+            })}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
             <span className="text-slate-500">

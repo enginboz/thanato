@@ -3,7 +3,10 @@ import { useIch } from './api/hooks'
 import { Layout } from './components/Layout'
 import { LoginSeite } from './pages/LoginSeite'
 import { StammdatenSeite } from './pages/StammdatenSeite'
-import { StartSeite } from './pages/StartSeite'
+import { AuftraegeSeite } from './pages/AuftraegeSeite'
+import { AuftragDetailSeite } from './pages/AuftragDetailSeite'
+import { AuftragFormularSeite } from './pages/AuftragFormularSeite'
+import { OrganisationenSeite } from './pages/OrganisationenSeite'
 
 function NurAngemeldet() {
   const { data: ich, isLoading } = useIch()
@@ -18,7 +21,11 @@ export function App() {
         <Route path="/login" element={<LoginSeite />} />
         <Route element={<NurAngemeldet />}>
           <Route element={<Layout />}>
-            <Route index element={<StartSeite />} />
+            <Route index element={<AuftraegeSeite />} />
+            <Route path="auftraege/neu" element={<AuftragFormularSeite />} />
+            <Route path="auftraege/:id" element={<AuftragDetailSeite />} />
+            <Route path="auftraege/:id/bearbeiten" element={<AuftragFormularSeite />} />
+            <Route path="organisationen" element={<OrganisationenSeite />} />
             <Route path="einstellungen/praxis" element={<StammdatenSeite />} />
           </Route>
         </Route>

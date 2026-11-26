@@ -90,10 +90,538 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organisationen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_api_organisationen_get"];
+        put?: never;
+        /** Anlegen */
+        post: operations["anlegen_api_organisationen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organisationen/{oid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Aendern */
+        put: operations["aendern_api_organisationen__oid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liste */
+        get: operations["liste_api_auftraege_get"];
+        put?: never;
+        /** Anlegen */
+        post: operations["anlegen_api_auftraege_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/naechste-nummer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Naechste Nummer */
+        get: operations["naechste_nummer_api_auftraege_naechste_nummer_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesen */
+        get: operations["lesen_api_auftraege__aid__get"];
+        /** Aendern */
+        put: operations["aendern_api_auftraege__aid__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}/fahrstrecke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fahrstrecke Berechnen */
+        post: operations["fahrstrecke_berechnen_api_auftraege__aid__fahrstrecke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}/rechnungsvorschau": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rechnungsvorschau */
+        get: operations["rechnungsvorschau_api_auftraege__aid__rechnungsvorschau_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}/rechnungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rechnung Erstellen */
+        post: operations["rechnung_erstellen_api_auftraege__aid__rechnungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rechnungen/{rid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lesen */
+        get: operations["lesen_api_rechnungen__rid__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rechnungen/{rid}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pdf */
+        get: operations["pdf_api_rechnungen__rid__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rechnungen/{rid}/bezahlt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bezahlt */
+        post: operations["bezahlt_api_rechnungen__rid__bezahlt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/rechnungen/{rid}/storno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Storno */
+        post: operations["storno_api_rechnungen__rid__storno_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adressen/pruefen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pruefen
+         * @description Prüft eine Adresse gegen den Kartendienst. Warnt nur – gespeichert wird unabhängig davon.
+         */
+        post: operations["pruefen_api_adressen_pruefen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/adressen/vorschlaege": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Vorschlaege
+         * @description Bekannte Adressen, deren Straße oder Bezeichnung mit einem Wort beginnt, das mit `suche`
+         *     anfängt – oder deren PLZ mit `suche` beginnt. Nichts davon verlässt den Server.
+         */
+        get: operations["vorschlaege_api_adressen_vorschlaege_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** Adresse */
+        Adresse: {
+            /** Strasse */
+            strasse: string;
+            /** Hausnummer */
+            hausnummer: string;
+            /** Plz */
+            plz: string;
+            /** Ort */
+            ort: string;
+        };
+        /**
+         * Aktion
+         * @enum {string}
+         */
+        Aktion: "Rechnung erstellen" | "Rechnung stornieren" | "Zahlung erfassen";
+        /** AngehoerigerDaten */
+        AngehoerigerDaten: {
+            /** Strasse */
+            strasse?: string | null;
+            /** Hausnummer */
+            hausnummer?: string | null;
+            /** Plz */
+            plz?: string | null;
+            /** Ort */
+            ort?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Vorname */
+            vorname?: string | null;
+            /** Nachname */
+            nachname: string;
+            /** Verwandtschaft */
+            verwandtschaft?: string | null;
+            /** Telefon */
+            telefon?: string | null;
+            /** Email */
+            email?: string | null;
+            /** Ist Rechnungsempfaenger */
+            ist_rechnungsempfaenger: boolean;
+        };
+        /** AngehoerigerEingabe */
+        AngehoerigerEingabe: {
+            /** Strasse */
+            strasse?: string | null;
+            /** Hausnummer */
+            hausnummer?: string | null;
+            /** Plz */
+            plz?: string | null;
+            /** Ort */
+            ort?: string | null;
+            /** Id */
+            id?: string | null;
+            /** Vorname */
+            vorname?: string | null;
+            /** Nachname */
+            nachname: string;
+            /** Verwandtschaft */
+            verwandtschaft?: string | null;
+            /** Telefon */
+            telefon?: string | null;
+            /** Email */
+            email?: string | null;
+        };
+        /** AuftragDaten */
+        AuftragDaten: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nummer */
+            nummer: number;
+            status: components["schemas"]["AuftragStatus"];
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /**
+             * Uhrzeit
+             * Format: time
+             */
+            uhrzeit: string;
+            /** Besondere Umstaende */
+            besondere_umstaende: boolean;
+            /** Bemerkung */
+            bemerkung: string | null;
+            verstorbene: components["schemas"]["Verstorbene"];
+            einsatzort: components["schemas"]["Adresse"];
+            meldeadresse_art: components["schemas"]["MeldeadresseArt"];
+            /** @description Wirksame Meldeadresse: bei `wie_einsatzort` der Einsatzort, bei `unbekannt` leer */
+            meldeadresse: components["schemas"]["Adresse"] | null;
+            /** Fahrstrecke Km */
+            fahrstrecke_km: number | null;
+            fahrstrecke_quelle: components["schemas"]["FahrstreckeQuelle"] | null;
+            bestattungsinstitut: components["schemas"]["OrganisationKurz"] | null;
+            /** Angehoerige */
+            angehoerige: components["schemas"]["AngehoerigerDaten"][];
+            empfaenger_wahl: components["schemas"]["EmpfaengerArt"];
+            /** Empfaenger Behoerde Id */
+            empfaenger_behoerde_id: string | null;
+            /** @description Wirksamer Empfänger; leer = noch offen */
+            empfaenger: components["schemas"]["Empfaenger"] | null;
+            /** Rechnungen */
+            rechnungen: components["schemas"]["RechnungDaten"][];
+            /** Verlauf */
+            verlauf: components["schemas"]["EreignisDaten"][];
+            /** Erlaubte Aktionen */
+            erlaubte_aktionen: components["schemas"]["Aktion"][];
+        };
+        /** AuftragEingabe */
+        AuftragEingabe: {
+            /**
+             * Nummer
+             * @description Leer = nächste freie Nummer
+             */
+            nummer?: number | null;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /**
+             * Uhrzeit
+             * Format: time
+             */
+            uhrzeit: string;
+            /**
+             * Besondere Umstaende
+             * @default false
+             */
+            besondere_umstaende: boolean;
+            /** Bemerkung */
+            bemerkung?: string | null;
+            verstorbene: components["schemas"]["Verstorbene"];
+            einsatzort: components["schemas"]["Adresse"];
+            /** @default wie_einsatzort */
+            meldeadresse_art: components["schemas"]["MeldeadresseArt"];
+            /** @description Nur bei `abweichend`, dann Pflicht; sonst ignoriert */
+            meldeadresse?: components["schemas"]["Adresse"] | null;
+            /** Fahrstrecke Km */
+            fahrstrecke_km?: number | null;
+            /** Bestattungsinstitut Id */
+            bestattungsinstitut_id?: string | null;
+            /** Angehoerige */
+            angehoerige?: components["schemas"]["AngehoerigerEingabe"][];
+            /** Empfaenger */
+            empfaenger?: components["schemas"]["EmpfaengerAutomatisch"] | components["schemas"]["EmpfaengerInstitut"] | components["schemas"]["EmpfaengerAngehoeriger"] | components["schemas"]["EmpfaengerBehoerde"];
+        };
+        /**
+         * AuftragStatus
+         * @enum {string}
+         */
+        AuftragStatus: "erfasst" | "abgerechnet" | "bezahlt";
+        /** AuftragZeile */
+        AuftragZeile: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nummer */
+            nummer: number;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            status: components["schemas"]["AuftragStatus"];
+            /** Verstorbene */
+            verstorbene: string;
+            /** Empfaenger */
+            empfaenger: string | null;
+            /** Rechnungsnummer */
+            rechnungsnummer: string | null;
+            /** Summe */
+            summe: string | null;
+        };
+        /** Bezahlt */
+        Bezahlt: {
+            /**
+             * Am
+             * Format: date
+             */
+            am: string;
+        };
+        /**
+         * Empfaenger
+         * @description Der wirksame Empfänger – bei „automatisch“ der, den die Regel gerade ergibt.
+         */
+        Empfaenger: {
+            art: components["schemas"]["EmpfaengerArt"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Bezeichnung */
+            bezeichnung: string;
+            /** Email */
+            email: string | null;
+            /** Automatisch */
+            automatisch: boolean;
+        };
+        /** EmpfaengerAngehoeriger */
+        EmpfaengerAngehoeriger: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            art: "angehoeriger";
+            /**
+             * Index
+             * @description Position in der Liste `angehoerige`
+             */
+            index: number;
+        };
+        /**
+         * EmpfaengerArt
+         * @enum {string}
+         */
+        EmpfaengerArt: "automatisch" | "bestattungsinstitut" | "angehoeriger" | "behoerde";
+        /** EmpfaengerAutomatisch */
+        EmpfaengerAutomatisch: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            art: "automatisch";
+        };
+        /** EmpfaengerBehoerde */
+        EmpfaengerBehoerde: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            art: "behoerde";
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+        };
+        /**
+         * EmpfaengerInstitut
+         * @description Immer das zugeordnete Bestattungsinstitut.
+         */
+        EmpfaengerInstitut: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            art: "bestattungsinstitut";
+        };
+        /** EreignisDaten */
+        EreignisDaten: {
+            /**
+             * Zeitpunkt
+             * Format: date-time
+             */
+            zeitpunkt: string;
+            /** Text */
+            text: string;
+            /** Benutzer */
+            benutzer: string | null;
+        };
+        /**
+         * FahrstreckeQuelle
+         * @enum {string}
+         */
+        FahrstreckeQuelle: "berechnet" | "manuell";
+        /**
+         * Geschlecht
+         * @enum {string}
+         */
+        Geschlecht: "maennlich" | "weiblich" | "divers" | "unbekannt";
         /** Gesundheit */
         Gesundheit: {
             /** Status */
@@ -119,6 +647,12 @@ export interface components {
             name: string;
             mandant: components["schemas"]["MandantInfo"];
         };
+        /**
+         * InstitutRechnungen
+         * @description Ob und wie ein Bestattungsinstitut Rechnungen annimmt.
+         * @enum {string}
+         */
+        InstitutRechnungen: "direkt" | "weiterleitung" | "an_angehoerige";
         /** LoginAnfrage */
         LoginAnfrage: {
             /**
@@ -138,6 +672,182 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /**
+         * MeldeadresseArt
+         * @enum {string}
+         */
+        MeldeadresseArt: "wie_einsatzort" | "abweichend" | "unbekannt";
+        /** Meldung */
+        Meldung: {
+            /** Detail */
+            detail: string;
+        };
+        /** Nummer */
+        Nummer: {
+            /** Nummer */
+            nummer: number;
+        };
+        /** OrganisationDaten */
+        OrganisationDaten: {
+            /** Strasse */
+            strasse?: string | null;
+            /** Hausnummer */
+            hausnummer?: string | null;
+            /** Plz */
+            plz?: string | null;
+            /** Ort */
+            ort?: string | null;
+            typ: components["schemas"]["OrganisationTyp"];
+            /** Name */
+            name: string;
+            /** Email */
+            email?: string | null;
+            /** Telefon */
+            telefon?: string | null;
+            /**
+             * @description Nur für Bestattungsinstitute relevant
+             * @default direkt
+             */
+            rechnungsmodus: components["schemas"]["InstitutRechnungen"];
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /**
+             * Aktiv
+             * @default true
+             */
+            aktiv: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** OrganisationEingabe */
+        OrganisationEingabe: {
+            /** Strasse */
+            strasse?: string | null;
+            /** Hausnummer */
+            hausnummer?: string | null;
+            /** Plz */
+            plz?: string | null;
+            /** Ort */
+            ort?: string | null;
+            typ: components["schemas"]["OrganisationTyp"];
+            /** Name */
+            name: string;
+            /** Email */
+            email?: string | null;
+            /** Telefon */
+            telefon?: string | null;
+            /**
+             * @description Nur für Bestattungsinstitute relevant
+             * @default direkt
+             */
+            rechnungsmodus: components["schemas"]["InstitutRechnungen"];
+            /** Bemerkung */
+            bemerkung?: string | null;
+            /**
+             * Aktiv
+             * @default true
+             */
+            aktiv: boolean;
+        };
+        /** OrganisationKurz */
+        OrganisationKurz: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            typ: components["schemas"]["OrganisationTyp"];
+            /** Name */
+            name: string;
+            rechnungsmodus: components["schemas"]["InstitutRechnungen"];
+        };
+        /**
+         * OrganisationTyp
+         * @enum {string}
+         */
+        OrganisationTyp: "bestattungsinstitut" | "behoerde";
+        /** PositionDaten */
+        PositionDaten: {
+            /** Kurz */
+            kurz: string;
+            /** Beschreibung */
+            beschreibung: string;
+            /** Betrag */
+            betrag: string;
+        };
+        /**
+         * PruefStatus
+         * @enum {string}
+         */
+        PruefStatus: "gefunden" | "abweichung" | "nicht_gefunden" | "nicht_erreichbar" | "nicht_eingerichtet";
+        /** Pruefantwort */
+        Pruefantwort: {
+            status: components["schemas"]["PruefStatus"];
+            /** Hinweise */
+            hinweise: string[];
+            vorschlag: components["schemas"]["Adresse"] | null;
+        };
+        /** RechnungAnlegen */
+        RechnungAnlegen: {
+            /**
+             * Rechnungsdatum
+             * Format: date
+             */
+            rechnungsdatum: string;
+            /** Fahrtkosten Abweichend */
+            fahrtkosten_abweichend?: number | string | null;
+        };
+        /** RechnungDaten */
+        RechnungDaten: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nummer */
+            nummer: string;
+            /** Version */
+            version: number;
+            /**
+             * Rechnungsdatum
+             * Format: date
+             */
+            rechnungsdatum: string;
+            /** Gebuehrenordnung */
+            gebuehrenordnung: string;
+            /** Summe */
+            summe: string;
+            status: components["schemas"]["RechnungStatus"];
+            /** Empfaenger Zeilen */
+            empfaenger_zeilen: string[];
+            /** Positionen */
+            positionen: components["schemas"]["PositionDaten"][];
+            /** Bezahlt Am */
+            bezahlt_am: string | null;
+            /** Storniert Am */
+            storniert_am: string | null;
+            /** Storno Grund */
+            storno_grund: string | null;
+        };
+        /**
+         * RechnungStatus
+         * @enum {string}
+         */
+        RechnungStatus: "offen" | "bezahlt" | "storniert";
+        /** Rechnungsvorschau */
+        Rechnungsvorschau: {
+            /** Gebuehrenordnung */
+            gebuehrenordnung: string;
+            /** Positionen */
+            positionen: components["schemas"]["Vorschauposition"][];
+            /** Summe */
+            summe: string;
+            /** Empfaenger */
+            empfaenger: string[];
         };
         /** StammdatenDaten */
         StammdatenDaten: {
@@ -165,6 +875,19 @@ export interface components {
             bic?: string | null;
             /** Steuernummer */
             steuernummer?: string | null;
+            /**
+             * Bundesland
+             * @description Für Feiertage (Zuschlag H)
+             * @default BY
+             */
+            bundesland: string;
+        };
+        /** Storno */
+        Storno: {
+            /** Grund */
+            grund: string;
+            /** Am */
+            am?: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -178,6 +901,54 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Verstorbene */
+        Verstorbene: {
+            /** Nachname */
+            nachname: string;
+            /** Vorname */
+            vorname: string;
+            /**
+             * Geburtsdatum
+             * Format: date
+             */
+            geburtsdatum: string;
+            geschlecht: components["schemas"]["Geschlecht"];
+        };
+        /** Vorschauposition */
+        Vorschauposition: {
+            /** Kurz */
+            kurz: string;
+            /** Beschreibung */
+            beschreibung: string;
+            /** Betrag */
+            betrag: string;
+        };
+        /** Vorschlag */
+        Vorschlag: {
+            /** Strasse */
+            strasse: string;
+            /** Hausnummer */
+            hausnummer: string;
+            /** Plz */
+            plz: string;
+            /** Ort */
+            ort: string;
+            /**
+             * Bezeichnung
+             * @description Name des Instituts bzw. der Behörde, falls vorhanden
+             */
+            bezeichnung: string | null;
+            /**
+             * Anzahl
+             * @description Wie oft die Adresse schon vorkam
+             */
+            anzahl: number;
+            /**
+             * Zuletzt
+             * Format: date-time
+             */
+            zuletzt: string;
         };
     };
     responses: never;
@@ -354,6 +1125,641 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StammdatenDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_api_organisationen_get: {
+        parameters: {
+            query?: {
+                typ?: components["schemas"]["OrganisationTyp"] | null;
+                alle?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDaten"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlegen_api_organisationen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_api_organisationen__oid__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                oid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_api_auftraege_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["AuftragStatus"] | null;
+                suche?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragZeile"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    anlegen_api_auftraege_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuftragEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    naechste_nummer_api_auftraege_naechste_nummer_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Nummer"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesen_api_auftraege__aid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    aendern_api_auftraege__aid__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuftragEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fahrstrecke_berechnen_api_auftraege__aid__fahrstrecke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechnungsvorschau_api_auftraege__aid__rechnungsvorschau_get: {
+        parameters: {
+            query?: {
+                fahrtkosten_abweichend?: number | string | null;
+            };
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Rechnungsvorschau"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechnung_erstellen_api_auftraege__aid__rechnungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RechnungAnlegen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechnungDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesen_api_rechnungen__rid__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechnungDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pdf_api_rechnungen__rid__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bezahlt_api_rechnungen__rid__bezahlt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Bezahlt"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechnungDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storno_api_rechnungen__rid__storno_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Storno"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RechnungDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pruefen_api_adressen_pruefen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Adresse"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pruefantwort"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vorschlaege_api_adressen_vorschlaege_get: {
+        parameters: {
+            query: {
+                suche: string;
+                anzahl?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Vorschlag"][];
                 };
             };
             /** @description Validation Error */

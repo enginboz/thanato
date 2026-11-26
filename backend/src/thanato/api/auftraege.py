@@ -1,0 +1,543 @@
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime, time
+from decimal import Decimal
+from typing import Annotated, Literal, Self
+
+from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import EmailStr, Field, model_validator
+from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy.exc import IntegrityError
+
+from thanato.anwendung import rechnungen as rechnungslogik
+from thanato.anwendung.auftraege import ermittle_fahrstrecke, naechste_auftragsnummer, protokolliere
+from thanato.anwendung.empfaenger import wirksamer_empfaenger
+from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
+from thanato.api.organisationen import OrganisationKurz, lade_organisation
+from thanato.api.rechnungen import RechnungDaten
+from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
+from thanato.domain.anschrift import Geschlecht
+from thanato.domain.empfaenger import EmpfaengerArt
+from thanato.domain.fehler import FachlicherFehler
+from thanato.domain.gebuehren import summe
+from thanato.domain.status import Aktion, AuftragStatus, erlaubte_aktionen
+from thanato.models import (
+    Angehoeriger,
+    Auftrag,
+    FahrstreckeQuelle,
+    MeldeadresseArt,
+    OrganisationTyp,
+    RechnungStatus,
+    Stammdaten,
+)
+
+router = APIRouter(prefix="/auftraege", tags=["auftraege"])
+
+
+# --- Schemas -------------------------------------------------------------------------------
+
+
+class Verstorbene(Modell):
+    nachname: Text = Field(max_length=120)
+    vorname: Text = Field(max_length=120)
+    geburtsdatum: date
+    geschlecht: Geschlecht
+
+
+class AngehoerigerEingabe(OptionaleAdresse):
+    id: uuid.UUID | None = None
+    vorname: OptText = Field(default=None, max_length=120)
+    nachname: Text = Field(max_length=120)
+    verwandtschaft: OptText = Field(default=None, max_length=80)
+    telefon: OptText = Field(default=None, max_length=50)
+    email: EmailStr | None = None
+
+
+class AngehoerigerDaten(AngehoerigerEingabe):
+    id: uuid.UUID
+    ist_rechnungsempfaenger: bool
+
+
+class EmpfaengerAngehoeriger(Modell):
+    art: Literal["angehoeriger"]
+    index: int = Field(ge=0, description="Position in der Liste `angehoerige`")
+
+
+class EmpfaengerBehoerde(Modell):
+    art: Literal["behoerde"]
+    organisation_id: uuid.UUID
+
+
+class EmpfaengerAutomatisch(Modell):
+    art: Literal["automatisch"] = "automatisch"
+
+
+class EmpfaengerInstitut(Modell):
+    """Immer das zugeordnete Bestattungsinstitut."""
+
+    art: Literal["bestattungsinstitut"]
+
+
+EmpfaengerWahl = Annotated[
+    EmpfaengerAutomatisch | EmpfaengerInstitut | EmpfaengerAngehoeriger | EmpfaengerBehoerde,
+    Field(discriminator="art"),
+]
+
+
+class AuftragEingabe(Modell):
+    nummer: int | None = Field(default=None, ge=1, description="Leer = nächste freie Nummer")
+    datum: date
+    uhrzeit: time
+    besondere_umstaende: bool = False
+    bemerkung: OptText = None
+    verstorbene: Verstorbene
+    einsatzort: Adresse
+    meldeadresse_art: MeldeadresseArt = MeldeadresseArt.WIE_EINSATZORT
+    meldeadresse: Adresse | None = Field(
+        default=None, description="Nur bei `abweichend`, dann Pflicht; sonst ignoriert"
+    )
+    fahrstrecke_km: int | None = Field(default=None, ge=0, le=1000)
+    bestattungsinstitut_id: uuid.UUID | None = None
+    angehoerige: list[AngehoerigerEingabe] = Field(default_factory=list)
+    empfaenger: EmpfaengerWahl = Field(default_factory=EmpfaengerAutomatisch)
+
+    @model_validator(mode="after")
+    def _meldeadresse_pruefen(self) -> Self:
+        if self.meldeadresse_art != MeldeadresseArt.ABWEICHEND:
+            self.meldeadresse = None
+        elif self.meldeadresse is None:
+            raise ValueError("Bitte die Meldeadresse angeben oder „unbekannt“ wählen")
+        return self
+
+
+class Empfaenger(Modell):
+    """Der wirksame Empfänger – bei „automatisch“ der, den die Regel gerade ergibt."""
+
+    art: EmpfaengerArt
+    id: uuid.UUID
+    bezeichnung: str
+    email: str | None
+    automatisch: bool
+
+
+class EreignisDaten(Modell):
+    zeitpunkt: datetime
+    text: str
+    benutzer: str | None
+
+
+class AuftragDaten(Modell):
+    id: uuid.UUID
+    nummer: int
+    status: AuftragStatus
+    datum: date
+    uhrzeit: time
+    besondere_umstaende: bool
+    bemerkung: str | None
+    verstorbene: Verstorbene
+    einsatzort: Adresse
+    meldeadresse_art: MeldeadresseArt
+    meldeadresse: Adresse | None = Field(
+        description="Wirksame Meldeadresse: bei `wie_einsatzort` der Einsatzort, "
+        "bei `unbekannt` leer"
+    )
+    fahrstrecke_km: int | None
+    fahrstrecke_quelle: FahrstreckeQuelle | None
+    bestattungsinstitut: OrganisationKurz | None
+    angehoerige: list[AngehoerigerDaten]
+    empfaenger_wahl: EmpfaengerArt
+    empfaenger_behoerde_id: uuid.UUID | None
+    empfaenger: Empfaenger | None = Field(description="Wirksamer Empfänger; leer = noch offen")
+    rechnungen: list[RechnungDaten]
+    verlauf: list[EreignisDaten]
+    erlaubte_aktionen: list[Aktion]
+
+
+class AuftragZeile(Modell):
+    id: uuid.UUID
+    nummer: int
+    datum: date
+    status: AuftragStatus
+    verstorbene: str
+    empfaenger: str | None
+    rechnungsnummer: str | None
+    summe: Decimal | None
+
+
+class Nummer(Modell):
+    nummer: int
+
+
+class RechnungAnlegen(Modell):
+    rechnungsdatum: date
+    fahrtkosten_abweichend: Decimal | None = Field(default=None, ge=0, decimal_places=2)
+
+
+class Vorschauposition(Modell):
+    kurz: str
+    beschreibung: str
+    betrag: Decimal
+
+
+class Rechnungsvorschau(Modell):
+    gebuehrenordnung: str
+    positionen: list[Vorschauposition]
+    summe: Decimal
+    empfaenger: list[str]
+
+
+# --- Abbildung -----------------------------------------------------------------------------
+
+
+def _empfaenger(a: Auftrag) -> Empfaenger | None:
+    w = wirksamer_empfaenger(a)
+    if w is None:
+        return None
+    return Empfaenger(
+        art=w.art, id=w.id, bezeichnung=w.bezeichnung, email=w.email, automatisch=w.automatisch
+    )
+
+
+def _meldeadresse(a: Auftrag) -> Adresse | None:
+    if a.meldeadresse_art == MeldeadresseArt.WIE_EINSATZORT:
+        return Adresse(
+            strasse=a.einsatzort_strasse,
+            hausnummer=a.einsatzort_hausnummer,
+            plz=a.einsatzort_plz,
+            ort=a.einsatzort_ort,
+        )
+    if a.meldeadresse_art == MeldeadresseArt.ABWEICHEND:
+        return Adresse(
+            strasse=a.melde_strasse or "",
+            hausnummer=a.melde_hausnummer or "",
+            plz=a.melde_plz or "",
+            ort=a.melde_ort or "",
+        )
+    return None
+
+
+def _daten(a: Auftrag) -> AuftragDaten:
+    return AuftragDaten(
+        id=a.id,
+        nummer=a.nummer,
+        status=a.status,
+        datum=a.datum,
+        uhrzeit=a.uhrzeit,
+        besondere_umstaende=a.besondere_umstaende,
+        bemerkung=a.bemerkung,
+        verstorbene=Verstorbene(
+            nachname=a.verstorbene_nachname,
+            vorname=a.verstorbene_vorname,
+            geburtsdatum=a.verstorbene_geburtsdatum,
+            geschlecht=a.verstorbene_geschlecht,
+        ),
+        einsatzort=Adresse(
+            strasse=a.einsatzort_strasse,
+            hausnummer=a.einsatzort_hausnummer,
+            plz=a.einsatzort_plz,
+            ort=a.einsatzort_ort,
+        ),
+        meldeadresse_art=a.meldeadresse_art,
+        meldeadresse=_meldeadresse(a),
+        fahrstrecke_km=a.fahrstrecke_km,
+        fahrstrecke_quelle=a.fahrstrecke_quelle,
+        bestattungsinstitut=(
+            OrganisationKurz.model_validate(a.bestattungsinstitut)
+            if a.bestattungsinstitut
+            else None
+        ),
+        angehoerige=[AngehoerigerDaten.model_validate(x) for x in a.angehoerige],
+        empfaenger_wahl=a.empfaenger_art,
+        empfaenger_behoerde_id=a.empfaenger_behoerde_id,
+        empfaenger=_empfaenger(a),
+        rechnungen=[RechnungDaten.model_validate(r) for r in a.rechnungen],
+        verlauf=[
+            EreignisDaten(
+                zeitpunkt=e.zeitpunkt, text=e.text, benutzer=e.benutzer.name if e.benutzer else None
+            )
+            # explizit sortiert: direkt nach dem Anlegen ist die Liste noch in Einfügereihenfolge
+            for e in sorted(a.ereignisse, key=lambda e: e.zeitpunkt, reverse=True)
+        ],
+        erlaubte_aktionen=erlaubte_aktionen(a.status),
+    )
+
+
+def _zeile(a: Auftrag) -> AuftragZeile:
+    gueltig = next(
+        (r for r in reversed(a.rechnungen) if r.status != RechnungStatus.STORNIERT), None
+    )
+    empf = _empfaenger(a)
+    return AuftragZeile(
+        id=a.id,
+        nummer=a.nummer,
+        datum=a.datum,
+        status=a.status,
+        verstorbene=f"{a.verstorbene_nachname}, {a.verstorbene_vorname}",
+        empfaenger=empf.bezeichnung if empf else None,
+        rechnungsnummer=gueltig.nummer if gueltig else None,
+        summe=gueltig.summe if gueltig else None,
+    )
+
+
+# --- Hilfen --------------------------------------------------------------------------------
+
+
+def lade_auftrag(db: DbSession, aid: uuid.UUID) -> Auftrag:
+    auftrag = db.get(Auftrag, aid)
+    if auftrag is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Auftrag nicht gefunden")
+    return auftrag
+
+
+def _fachlich(e: FachlicherFehler) -> HTTPException:
+    return HTTPException(status.HTTP_409_CONFLICT, str(e))
+
+
+def _uebernehmen(db: DbSession, auftrag: Auftrag, e: AuftragEingabe) -> None:
+    """Überträgt die Eingabe auf den Auftrag inkl. Angehörige und Empfänger."""
+    alter_ort = (auftrag.einsatzort_strasse, auftrag.einsatzort_hausnummer, auftrag.einsatzort_plz)
+    if e.nummer is not None:
+        auftrag.nummer = e.nummer
+    auftrag.datum, auftrag.uhrzeit = e.datum, e.uhrzeit
+    auftrag.besondere_umstaende, auftrag.bemerkung = e.besondere_umstaende, e.bemerkung
+    v = e.verstorbene
+    auftrag.verstorbene_nachname, auftrag.verstorbene_vorname = v.nachname, v.vorname
+    auftrag.verstorbene_geburtsdatum = v.geburtsdatum
+    auftrag.verstorbene_geschlecht = v.geschlecht
+    o = e.einsatzort
+    auftrag.einsatzort_strasse, auftrag.einsatzort_hausnummer = o.strasse, o.hausnummer
+    auftrag.einsatzort_plz, auftrag.einsatzort_ort = o.plz, o.ort
+    auftrag.meldeadresse_art = e.meldeadresse_art
+    m = e.meldeadresse
+    auftrag.melde_strasse = m.strasse if m else None
+    auftrag.melde_hausnummer = m.hausnummer if m else None
+    auftrag.melde_plz = m.plz if m else None
+    auftrag.melde_ort = m.ort if m else None
+
+    ort_geaendert = alter_ort != (o.strasse, o.hausnummer, o.plz)
+    if e.fahrstrecke_km is not None and e.fahrstrecke_km != auftrag.fahrstrecke_km:
+        auftrag.fahrstrecke_km, auftrag.fahrstrecke_quelle = (
+            e.fahrstrecke_km,
+            FahrstreckeQuelle.MANUELL,
+        )
+    elif ort_geaendert and auftrag.fahrstrecke_quelle == FahrstreckeQuelle.BERECHNET:
+        # Eine berechnete Strecke zum alten Einsatzort wäre falsch – lieber neu berechnen.
+        auftrag.fahrstrecke_km = auftrag.fahrstrecke_quelle = None
+    elif e.fahrstrecke_km is None and auftrag.fahrstrecke_quelle == FahrstreckeQuelle.MANUELL:
+        auftrag.fahrstrecke_km = auftrag.fahrstrecke_quelle = None
+
+    if e.bestattungsinstitut_id is not None:
+        inst = lade_organisation(db, e.bestattungsinstitut_id)
+        if inst.typ != OrganisationTyp.BESTATTUNGSINSTITUT:
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Kein Bestattungsinstitut")
+        auftrag.bestattungsinstitut = inst
+    else:
+        auftrag.bestattungsinstitut = None
+
+    # Angehörige abgleichen: mit id = ändern, ohne id = neu, fehlend = löschen
+    vorhanden = {a.id: a for a in auftrag.angehoerige}
+    neue_liste: list[Angehoeriger] = []
+    for eingabe in e.angehoerige:
+        werte = eingabe.model_dump(exclude={"id"})
+        if eingabe.id is not None:
+            if eingabe.id not in vorhanden:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, "Unbekannter Angehöriger"
+                )
+            ang = vorhanden[eingabe.id]
+            for feld, wert in werte.items():
+                setattr(ang, feld, wert)
+        else:
+            ang = Angehoeriger(**werte)
+        ang.reihenfolge = len(neue_liste)
+        neue_liste.append(ang)
+    for ang in auftrag.angehoerige:
+        ang.ist_rechnungsempfaenger = False
+    db.flush()  # Empfänger-Markierung erst lösen, dann neu setzen (eindeutiger Index)
+    auftrag.angehoerige = neue_liste
+
+    _empfaenger_uebernehmen(db, auftrag, e.empfaenger, neue_liste)
+
+
+def _ungueltig(meldung: str) -> HTTPException:
+    return HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, meldung)
+
+
+def _empfaenger_uebernehmen(
+    db: DbSession, auftrag: Auftrag, wahl: EmpfaengerWahl, angehoerige: list[Angehoeriger]
+) -> None:
+    # Erst prüfen und laden, dann Art und Behörde gemeinsam setzen: Das Laden kann ein
+    # Zwischenspeichern auslösen, und dabei muss „Art = Behörde ⇔ Behörde gesetzt“ stimmen.
+    behoerde = None
+    match wahl:
+        case EmpfaengerAngehoeriger(index=i):
+            if i >= len(angehoerige):
+                raise _ungueltig("Empfänger existiert nicht")
+            angehoerige[i].ist_rechnungsempfaenger = True
+        case EmpfaengerBehoerde(organisation_id=oid):
+            behoerde = lade_organisation(db, oid)
+            if behoerde.typ != OrganisationTyp.BEHOERDE:
+                raise _ungueltig("Als Behörde kann nur eine Behörde gewählt werden")
+        case EmpfaengerInstitut():
+            inst = auftrag.bestattungsinstitut
+            if inst is None:
+                raise _ungueltig("Es ist kein Bestattungsinstitut zugeordnet")
+            if not inst.rechnungsmodus.nimmt_an:
+                raise _ungueltig(f"{inst.name} nimmt keine Rechnungen an")
+    auftrag.empfaenger_art = EmpfaengerArt(wahl.art)
+    auftrag.empfaenger_behoerde = behoerde
+
+
+_NUMMER_VERGEBEN = "Diese Auftragsnummer ist schon vergeben."
+
+
+def _pruefe_nummer_frei(db: DbSession, nummer: int, auftrag_id: uuid.UUID | None) -> None:
+    vorhanden = db.scalar(select(Auftrag.id).where(Auftrag.nummer == nummer))
+    if vorhanden is not None and vorhanden != auftrag_id:
+        raise HTTPException(status.HTTP_409_CONFLICT, _NUMMER_VERGEBEN)
+
+
+@contextmanager
+def _nummernkonflikt_abfangen(db: DbSession) -> Iterator[None]:
+    """Fängt den seltenen Fall ab, dass zwei Anfragen gleichzeitig dieselbe Nummer vergeben."""
+    try:
+        yield
+    except IntegrityError as e:
+        db.rollback()
+        if "auftrag_mandant_id_nummer_key" in str(e.orig):
+            raise HTTPException(status.HTTP_409_CONFLICT, _NUMMER_VERGEBEN) from e
+        raise
+
+
+# --- Endpunkte -----------------------------------------------------------------------------
+
+
+@router.get("")
+def liste(
+    _b: AktuellerBenutzer,
+    db: DbSession,
+    status_filter: Annotated[AuftragStatus | None, Query(alias="status")] = None,
+    suche: str | None = None,
+) -> list[AuftragZeile]:
+    abfrage = select(Auftrag).order_by(Auftrag.nummer.desc())
+    if status_filter:
+        abfrage = abfrage.where(Auftrag.status == status_filter)
+    if suche and (s := suche.strip()):
+        bedingungen: list[ColumnElement[bool]] = [
+            Auftrag.verstorbene_nachname.ilike(f"%{s}%"),
+            Auftrag.verstorbene_vorname.ilike(f"%{s}%"),
+        ]
+        if s.isdigit():
+            bedingungen.append(Auftrag.nummer == int(s))
+        abfrage = abfrage.where(or_(*bedingungen))
+    return [_zeile(a) for a in db.scalars(abfrage).unique()]
+
+
+@router.get("/naechste-nummer")
+def naechste_nummer(_b: AktuellerBenutzer, db: DbSession) -> Nummer:
+    return Nummer(nummer=naechste_auftragsnummer(db))
+
+
+@router.post("", status_code=status.HTTP_201_CREATED)
+def anlegen(
+    eingabe: AuftragEingabe, benutzer: AktuellerBenutzer, db: DbSession, dienst: Entfernung
+) -> AuftragDaten:
+    nummer = eingabe.nummer or naechste_auftragsnummer(db)
+    _pruefe_nummer_frei(db, nummer, None)
+    with _nummernkonflikt_abfangen(db):
+        auftrag = Auftrag(nummer=nummer, angehoerige=[])
+        db.add(auftrag)
+        _uebernehmen(db, auftrag, eingabe)
+        protokolliere(auftrag, benutzer, f"Auftrag {auftrag.nummer} angelegt")
+        if auftrag.fahrstrecke_km is None and dienst is not None:
+            try:
+                stammdaten = db.get(Stammdaten, benutzer.mandant_id)
+                ermittle_fahrstrecke(auftrag, stammdaten, dienst, benutzer)
+            except FachlicherFehler as e:
+                protokolliere(auftrag, None, f"Fahrstrecke nicht automatisch ermittelt: {e}")
+        db.commit()
+    return _daten(auftrag)
+
+
+@router.get("/{aid}")
+def lesen(aid: uuid.UUID, _b: AktuellerBenutzer, db: DbSession) -> AuftragDaten:
+    return _daten(lade_auftrag(db, aid))
+
+
+@router.put("/{aid}")
+def aendern(
+    aid: uuid.UUID, eingabe: AuftragEingabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    auftrag = lade_auftrag(db, aid)
+    if eingabe.nummer is not None:
+        _pruefe_nummer_frei(db, eingabe.nummer, auftrag.id)
+    with _nummernkonflikt_abfangen(db):
+        _uebernehmen(db, auftrag, eingabe)
+        protokolliere(auftrag, benutzer, "Auftrag geändert")
+        db.commit()
+    return _daten(auftrag)
+
+
+@router.post("/{aid}/fahrstrecke", responses={409: {"model": Meldung}})
+def fahrstrecke_berechnen(
+    aid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession, dienst: Entfernung
+) -> AuftragDaten:
+    auftrag = lade_auftrag(db, aid)
+    try:
+        ermittle_fahrstrecke(auftrag, db.get(Stammdaten, benutzer.mandant_id), dienst, benutzer)
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    db.commit()
+    return _daten(auftrag)
+
+
+@router.get("/{aid}/rechnungsvorschau", responses={409: {"model": Meldung}})
+def rechnungsvorschau(
+    aid: uuid.UUID,
+    benutzer: AktuellerBenutzer,
+    db: DbSession,
+    fahrtkosten_abweichend: Annotated[Decimal | None, Query(ge=0)] = None,
+) -> Rechnungsvorschau:
+    auftrag = lade_auftrag(db, aid)
+    stammdaten = db.get(Stammdaten, benutzer.mandant_id)
+    try:
+        if stammdaten is None:
+            raise FachlicherFehler("Bitte zuerst die Praxisdaten hinterlegen.")
+        ordnung, positionen = rechnungslogik.berechne(auftrag, stammdaten, fahrtkosten_abweichend)
+        zeilen, _ = rechnungslogik.empfaenger(auftrag)
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    return Rechnungsvorschau(
+        gebuehrenordnung=ordnung.kennung,
+        positionen=[Vorschauposition.model_validate(p) for p in positionen],
+        summe=summe(positionen),
+        empfaenger=zeilen,
+    )
+
+
+@router.post(
+    "/{aid}/rechnungen", status_code=status.HTTP_201_CREATED, responses={409: {"model": Meldung}}
+)
+def rechnung_erstellen(
+    aid: uuid.UUID, eingabe: RechnungAnlegen, benutzer: AktuellerBenutzer, db: DbSession
+) -> RechnungDaten:
+    auftrag = lade_auftrag(db, aid)
+    try:
+        rechnung = rechnungslogik.erstelle_rechnung(
+            auftrag,
+            db.get(Stammdaten, benutzer.mandant_id),
+            benutzer,
+            eingabe.rechnungsdatum,
+            eingabe.fahrtkosten_abweichend,
+        )
+        db.commit()
+    except FachlicherFehler as e:
+        db.rollback()
+        raise _fachlich(e) from e
+    except IntegrityError as e:  # gleichzeitig erstellte zweite Rechnung
+        db.rollback()
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Für diesen Auftrag gibt es bereits eine Rechnung."
+        ) from e
+    return RechnungDaten.model_validate(rechnung)

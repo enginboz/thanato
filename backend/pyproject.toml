@@ -11,10 +11,13 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     "email-validator>=2.4.0",
     "fastapi>=0.165.0",
+    "holidays>=0.109",
+    "httpx>=0.28.1",
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
     "sqlalchemy>=2",
     "typer>=0.29.2",
+    "typst>=0.15.2",
     "uvicorn[standard]>=0.54.0",
 ]
 
@@ -28,7 +31,9 @@ build-backend = "uv_build"
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "hypothesis>=6.170.17",
     "mypy>=2.4.1",
+    "pypdf>=7.1.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
@@ -39,11 +44,15 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "N"]
-ignore = ["RUF001", "RUF002", "RUF003"]  # deutsche Umlaute/Typografie in Strings sind gewollt
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # deutsche Umlaute/Typografie in Strings sind gewollt
+    "N818",  # deutsche Exception-Namen enden nicht auf „Error“
+]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
 "migrations/**" = ["N999"]
+"src/thanato/demo.py" = ["S311"]  # Zufall nur für erfundene Demodaten
 
 [tool.mypy]
 strict = true

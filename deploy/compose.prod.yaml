@@ -23,6 +23,9 @@ services:
         condition: service_healthy
     environment:
       THANATO_DATABASE_URL: postgresql://thanato:${THANATO_DB_PASSWORD:?fehlt}@db:5432/thanato
+      THANATO_ENTFERNUNG: ${THANATO_ENTFERNUNG:-aus}
+      THANATO_ORS_API_KEY: ${THANATO_ORS_API_KEY:-}
+      THANATO_NOMINATIM_USER_AGENT: ${THANATO_NOMINATIM_USER_AGENT:-}
     ports:
       - "127.0.0.1:8000:8000"
 

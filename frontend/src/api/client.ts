@@ -1,8 +1,20 @@
 import createClient from 'openapi-fetch'
 import type { components, paths } from './schema'
 
-export type Ich = components['schemas']['Ich']
-export type Stammdaten = components['schemas']['StammdatenDaten']
+type S = components['schemas']
+export type Ich = S['Ich']
+export type Stammdaten = S['StammdatenDaten']
+export type Organisation = S['OrganisationDaten']
+export type OrganisationEingabe = S['OrganisationEingabe']
+export type OrganisationTyp = S['OrganisationTyp']
+export type Auftrag = S['AuftragDaten']
+export type AuftragEingabe = S['AuftragEingabe']
+export type AuftragZeile = S['AuftragZeile']
+export type AuftragStatus = S['AuftragStatus']
+export type AngehoerigerEingabe = S['AngehoerigerEingabe']
+export type Geschlecht = S['Geschlecht']
+export type Rechnung = S['RechnungDaten']
+export type Rechnungsvorschau = S['Rechnungsvorschau']
 
 export const api = createClient<paths>({ baseUrl: '' })
 

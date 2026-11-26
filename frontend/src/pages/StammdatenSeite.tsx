@@ -1,12 +1,21 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import type { Stammdaten } from '../api/client'
 import { useStammdaten, useStammdatenSpeichern } from '../api/hooks'
-import { feldfehlerAus, meldungAus } from '../lib/fehler'
-import { Button, Feld, Hinweis, Karte } from '../components/ui'
+import { meldungAus, useFeldfehler } from '../lib/fehler'
+import { AdressBlock, AdressWarnung } from '../components/AdressBlock'
+import { Auswahl, Button, Feld, Hinweis, Karte } from '../components/ui'
+import { useAdressBestaetigung } from '../lib/adressen'
+
+const BUNDESLAENDER = {
+  BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg',
+  HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen',
+  RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein',
+  TH: 'Thüringen',
+}
 
 const LEER: Stammdaten = {
   praxisname: '', berufsbezeichnung: '', zusatz: '', strasse: '', hausnummer: '', plz: '', ort: '',
-  telefon: '', email: '', iban: '', bic: '', steuernummer: '',
+  telefon: '', email: '', iban: '', bic: '', steuernummer: '', bundesland: 'BY',
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -28,17 +37,23 @@ export function StammdatenSeite() {
 function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
   const speichern = useStammdatenSpeichern()
   const [werte, setWerte] = useState<Stammdaten>(anfangswerte)
+  const bestaetigung = useAdressBestaetigung()
 
-  const fehler = speichern.isError ? feldfehlerAus(speichern.error) : {}
+  const { fehler, gesamt, bearbeitet } = useFeldfehler(speichern.error)
   const feld = (name: keyof Stammdaten) => ({
     name,
     value: werte[name] ?? '',
     fehler: fehler[name],
-    onChange: (e: ChangeEvent<HTMLInputElement>) => setWerte({ ...werte, [name]: e.target.value }),
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      bearbeitet(name)
+      bestaetigung.zuruecksetzen()
+      setWerte({ ...werte, [name]: e.target.value })
+    },
   })
 
-  function absenden(e: FormEvent) {
+  async function absenden(e: FormEvent) {
     e.preventDefault()
+    if (!(await bestaetigung.darfSpeichern([{ name: 'Praxisanschrift', adresse: werte }]))) return
     speichern.mutate(bereinigt(werte))
   }
 
@@ -50,7 +65,7 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
       </div>
 
       {speichern.isSuccess && <Hinweis art="erfolg">Praxisdaten gespeichert.</Hinweis>}
-      {speichern.isError && Object.keys(fehler).length === 0 && (
+      {speichern.isError && gesamt === 0 && (
         <Hinweis art="fehler">{meldungAus(speichern.error, 'Speichern fehlgeschlagen')}</Hinweis>
       )}
 
@@ -64,12 +79,21 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
 
       <Karte titel="Anschrift" beschreibung="Gleichzeitig Ausgangspunkt für die Berechnung von Wegegeld und Reiseentschädigung.">
         <div className="grid gap-4 sm:grid-cols-6">
-          <Feld label="Straße" required className="sm:col-span-4" {...feld('strasse')} />
-          <Feld label="Hausnummer" required className="sm:col-span-2" {...feld('hausnummer')} />
-          <Feld label="PLZ" required inputMode="numeric" className="sm:col-span-2" {...feld('plz')} />
-          <Feld label="Ort" required className="sm:col-span-4" {...feld('ort')} />
+          <AdressBlock adresse={werte} onVorschlag={(v) => setWerte({ ...werte, ...v })}>
+            <Feld label="Straße" required className="sm:col-span-4" {...feld('strasse')} />
+            <Feld label="Hausnummer" required className="sm:col-span-2" {...feld('hausnummer')} />
+            <Feld label="PLZ" required inputMode="numeric" className="sm:col-span-2" {...feld('plz')} />
+            <Feld label="Ort" required className="sm:col-span-4" {...feld('ort')} />
+          </AdressBlock>
           <Feld label="Telefon" type="tel" className="sm:col-span-3" {...feld('telefon')} />
           <Feld label="E-Mail" type="email" className="sm:col-span-3" {...feld('email')} />
+          <Auswahl label="Bundesland" className="sm:col-span-3" hinweis="Bestimmt die Feiertage für Zuschlag H" {...feld('bundesland')}>
+            {Object.entries(BUNDESLAENDER).map(([kuerzel, name]) => (
+              <option key={kuerzel} value={kuerzel}>
+                {name}
+              </option>
+            ))}
+          </Auswahl>
         </div>
       </Karte>
 
@@ -81,9 +105,10 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
         </div>
       </Karte>
 
+      <AdressWarnung offen={bestaetigung.offen} />
       <div className="flex justify-end">
         <Button type="submit" disabled={speichern.isPending}>
-          {speichern.isPending ? 'Speichern …' : 'Speichern'}
+          {speichern.isPending ? 'Speichern …' : bestaetigung.offen.length ? 'Trotzdem speichern' : 'Speichern'}
         </Button>
       </div>
     </form>

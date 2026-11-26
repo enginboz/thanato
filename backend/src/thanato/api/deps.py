@@ -5,6 +5,9 @@ from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from thanato.db import bind_mandant, get_session
+from thanato.integrationen.adresspruefung import Adresspruefer
+from thanato.integrationen.entfernung import Entfernungsdienst
+from thanato.integrationen.geodienste import geodienste
 from thanato.models import Benutzer, Sitzung
 from thanato.security import token_hash
 
@@ -28,3 +31,15 @@ def aktueller_benutzer(
 
 
 AktuellerBenutzer = Annotated[Benutzer, Depends(aktueller_benutzer)]
+
+
+def get_entfernungsdienst() -> Entfernungsdienst | None:
+    return geodienste().entfernung
+
+
+def get_adresspruefer() -> Adresspruefer | None:
+    return geodienste().adresspruefung
+
+
+Entfernung = Annotated[Entfernungsdienst | None, Depends(get_entfernungsdienst)]
+Pruefer = Annotated[Adresspruefer | None, Depends(get_adresspruefer)]

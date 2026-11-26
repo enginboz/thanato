@@ -1,0 +1,160 @@
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import type { Organisation, OrganisationEingabe } from '../api/client'
+import { useOrganisationSpeichern } from '../api/hooks'
+import { useAdressBestaetigung } from '../lib/adressen'
+import { RECHNUNGSMODUS } from '../lib/empfaenger'
+import { meldungAus, useFeldfehler } from '../lib/fehler'
+import { AdressBlock, AdressWarnung } from './AdressBlock'
+import { StrassenFeld } from './StrassenFeld'
+import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen, Textbereich } from './ui'
+
+type Formular = Record<'name' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon' | 'bemerkung', string> & {
+  typ: OrganisationEingabe['typ']
+  rechnungsmodus: NonNullable<OrganisationEingabe['rechnungsmodus']>
+  aktiv: boolean
+}
+
+const LEER: Formular = {
+  typ: 'bestattungsinstitut',
+  name: '',
+  strasse: '',
+  hausnummer: '',
+  plz: '',
+  ort: '',
+  email: '',
+  telefon: '',
+  bemerkung: '',
+  rechnungsmodus: 'direkt',
+  aktiv: true,
+}
+
+function ausOrganisation(o: Organisation): Formular {
+  return Object.fromEntries(Object.entries({ ...LEER, ...o }).map(([k, v]) => [k, v ?? ''])) as unknown as Formular
+}
+
+function zuEingabe(f: Formular): OrganisationEingabe {
+  const n = (v: string) => (v.trim() ? v.trim() : null)
+  return {
+    ...f,
+    strasse: n(f.strasse),
+    hausnummer: n(f.hausnummer),
+    plz: n(f.plz),
+    ort: n(f.ort),
+    email: n(f.email),
+    telefon: n(f.telefon),
+    bemerkung: n(f.bemerkung),
+  }
+}
+
+/** Formular für Institute und Behörden – auf der Verwaltungsseite und im Dialog beim Auftrag. */
+export function OrganisationFormular({
+  organisation,
+  vorgaben,
+  typFest = false,
+  titel,
+  onFertig,
+}: {
+  organisation?: Organisation
+  vorgaben?: Partial<Formular>
+  /** Art ist vorgegeben (z. B. beim Anlegen eines Instituts aus dem Auftrag heraus) */
+  typFest?: boolean
+  titel?: string
+  onFertig: (gespeichert?: Organisation) => void
+}) {
+  const [f, setF] = useState<Formular>(organisation ? ausOrganisation(organisation) : { ...LEER, ...vorgaben })
+  const speichern = useOrganisationSpeichern()
+  const { fehler, gesamt, bearbeitet } = useFeldfehler(speichern.error)
+  const bestaetigung = useAdressBestaetigung()
+  const institut = f.typ === 'bestattungsinstitut'
+  const feld = (k: keyof Formular & string) => ({
+    name: k,
+    value: String(f[k]),
+    fehler: fehler[k],
+    onChange: (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+      bearbeitet(k)
+      bestaetigung.zuruecksetzen()
+      setF({ ...f, [k]: e.target.value })
+    },
+  })
+
+  async function absenden(e: FormEvent) {
+    e.preventDefault()
+    e.stopPropagation() // im Dialog: nicht zusätzlich das Auftragsformular absenden
+    if (!(await bestaetigung.darfSpeichern([{ name: 'Adresse', adresse: f }]))) return
+    speichern.mutate({ id: organisation?.id, eingabe: zuEingabe(f) }, { onSuccess: (o) => onFertig(o) })
+  }
+
+  return (
+    <form onSubmit={absenden} noValidate>
+      <Karte titel={titel ?? (organisation ? `${organisation.name} bearbeiten` : 'Neues Institut / neue Behörde')}>
+        <div className="grid gap-4 sm:grid-cols-6">
+          {speichern.isError && gesamt === 0 && (
+            <div className="sm:col-span-6">
+              <Hinweis art="fehler">{meldungAus(speichern.error, 'Speichern fehlgeschlagen')}</Hinweis>
+            </div>
+          )}
+          {!typFest && (
+            <Auswahl label="Art" className="sm:col-span-2" {...feld('typ')}>
+              <option value="bestattungsinstitut">Bestattungsinstitut</option>
+              <option value="behoerde">Behörde</option>
+            </Auswahl>
+          )}
+          <Feld label="Name" required className={typFest ? 'sm:col-span-6' : 'sm:col-span-4'} {...feld('name')} />
+          <AdressBlock adresse={f} onVorschlag={(v) => setF({ ...f, ...v })}>
+            <StrassenFeld
+              label="Straße"
+              className="sm:col-span-4"
+              {...feld('strasse')}
+              onAuswahl={(a) => {
+                for (const k of ['strasse', 'hausnummer', 'plz', 'ort'] as const) bearbeitet(k)
+                bestaetigung.zuruecksetzen()
+                setF({ ...f, ...a })
+              }}
+            />
+            <Feld label="Hausnummer" className="sm:col-span-2" {...feld('hausnummer')} />
+            <Feld label="PLZ" inputMode="numeric" className="sm:col-span-2" {...feld('plz')} />
+            <Feld label="Ort" className="sm:col-span-4" {...feld('ort')} />
+          </AdressBlock>
+          <Feld label="E-Mail" type="email" required={institut} className="sm:col-span-3" {...feld('email')} />
+          <Feld label="Telefon" type="tel" className="sm:col-span-3" {...feld('telefon')} />
+          {institut && (
+            <Auswahl
+              label="Rechnungen an dieses Institut"
+              className="sm:col-span-6"
+              hinweis="Bestimmt, wer bei „Automatisch“ die Rechnung bekommt."
+              {...feld('rechnungsmodus')}
+            >
+              {Object.entries(RECHNUNGSMODUS).map(([wert, text]) => (
+                <option key={wert} value={wert}>
+                  {text}
+                </option>
+              ))}
+            </Auswahl>
+          )}
+          <Textbereich label="Bemerkung" className="sm:col-span-6" {...feld('bemerkung')} />
+          {organisation && (
+            <div className="sm:col-span-6">
+              <Kontrollkaestchen
+                label="Aktiv"
+                hinweis="Deaktivierte erscheinen nicht mehr in der Auswahl."
+                checked={f.aktiv}
+                onChange={(e) => setF({ ...f, aktiv: e.target.checked })}
+              />
+            </div>
+          )}
+          <div className="sm:col-span-6">
+            <AdressWarnung offen={bestaetigung.offen} />
+          </div>
+          <div className="flex justify-end gap-3 sm:col-span-6">
+            <Button variante="leise" onClick={() => onFertig()}>
+              Abbrechen
+            </Button>
+            <Button type="submit" disabled={speichern.isPending}>
+              {bestaetigung.offen.length ? 'Trotzdem speichern' : 'Speichern'}
+            </Button>
+          </div>
+        </div>
+      </Karte>
+    </form>
+  )
+}

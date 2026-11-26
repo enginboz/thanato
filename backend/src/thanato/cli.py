@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 from sqlalchemy import select
 
-from thanato.db import bind_mandant, get_sessionmaker
-from thanato.models import Benutzer, Mandant, Stammdaten
+from thanato.db import get_sessionmaker
+from thanato.models import Benutzer, Mandant
 from thanato.security import hash_passwort
 
 app = typer.Typer(no_args_is_help=True, help="Thanato-Verwaltung")
@@ -51,43 +51,19 @@ def benutzer_anlegen(
 
 
 @app.command("demo-anlegen")
-def demo_anlegen(
+def demo_anlegen_befehl(
     passwort: Annotated[
         str, typer.Option(help="Passwort für demo@thanato.example")
     ] = "demo-passwort-123",
 ) -> None:
-    """Legt einen Demo-Mandanten mit erfundenen Daten an (für lokale Entwicklung und Demo)."""
+    """Legt die Demo-Praxis mit erfundenen Beispielaufträgen an (Entwicklung und Demo)."""
+    from thanato.demo import DEMO_EMAIL, demo_anlegen
+
     with get_sessionmaker()() as db:
-        if db.scalar(select(Benutzer).where(Benutzer.email == "demo@thanato.example")):
-            typer.echo("Demo-Mandant existiert bereits.")
+        if demo_anlegen(db, passwort) is None:
+            typer.echo("Demo-Praxis existiert bereits. Neu aufsetzen: make reset")
             return
-        mandant = Mandant(name="Demo-Praxis")
-        db.add(mandant)
-        db.flush()
-        db.add(
-            Benutzer(
-                mandant_id=mandant.id,
-                email="demo@thanato.example",
-                name="Dr. Demo",
-                passwort_hash=hash_passwort(passwort),
-            )
-        )
-        bind_mandant(db, mandant.id)
-        db.add(
-            Stammdaten(
-                mandant_id=mandant.id,
-                praxisname="Dr. med. Erika Musterfrau",
-                berufsbezeichnung="Ärztin für Allgemeinmedizin",
-                strasse="Musterstraße",
-                hausnummer="1",
-                plz="80331",
-                ort="München",
-                email="praxis@thanato.example",
-                iban="DE89370400440532013000",
-            )
-        )
-        db.commit()
-    typer.echo(f"Demo-Mandant angelegt. Login: demo@thanato.example / {passwort}")
+    typer.echo(f"Demo-Praxis angelegt. Login: {DEMO_EMAIL} / {passwort}")
 
 
 @app.command("openapi")

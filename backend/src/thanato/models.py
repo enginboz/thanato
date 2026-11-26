@@ -1,10 +1,47 @@
 import uuid
-from datetime import datetime
+from datetime import date, datetime, time
+from decimal import Decimal
+from enum import StrEnum
+from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, String, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    Numeric,
+    String,
+    Text,
+    Time,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
 from thanato.db import Base
+from thanato.domain.anschrift import Geschlecht
+from thanato.domain.empfaenger import EmpfaengerArt, InstitutRechnungen
+from thanato.domain.status import AuftragStatus
+
+# Füllt mandant_id beim INSERT aus dem Transaktionskontext (ADR 0002). Fehlt der Kontext, ist der
+# Wert NULL und das INSERT scheitert an NOT NULL – es kann also nie ein Datensatz ohne Mandant
+# entstehen.
+_MANDANT_AUS_KONTEXT = text("nullif(current_setting('app.mandant_id', true), '')::uuid")
+
+
+def _enum(e: type[StrEnum]) -> Enum:
+    return Enum(
+        e,
+        native_enum=False,
+        create_constraint=True,
+        length=20,
+        values_callable=lambda x: [m.value for m in x],
+    )
 
 
 class Zeitstempel:
@@ -77,3 +114,300 @@ class Stammdaten(Zeitstempel, Base):
     iban: Mapped[str] = mapped_column(String(34))
     bic: Mapped[str | None] = mapped_column(String(11))
     steuernummer: Mapped[str | None] = mapped_column(String(30))
+    bundesland: Mapped[str] = mapped_column(String(2), server_default="BY")
+
+
+class MandantBezogen:
+    """Basis aller mandantenbezogenen Tabellen.
+
+    `UNIQUE (mandant_id, id)` erlaubt zusammengesetzte Fremdschlüssel: Verweise zwischen Tabellen
+    müssen innerhalb desselben Mandanten bleiben. Normale Fremdschlüssel würden an
+    Row-Level-Security vorbei auch auf Zeilen fremder Mandanten zeigen dürfen.
+    """
+
+    __mapper_args__ = {"eager_defaults": True}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+
+    @declared_attr
+    def mandant_id(cls) -> Mapped[uuid.UUID]:  # noqa: N805
+        return mapped_column(
+            ForeignKey("mandant.id", ondelete="CASCADE"),
+            server_default=_MANDANT_AUS_KONTEXT,
+            index=True,
+        )
+
+
+def _mandant_fk(spalte: str, ziel: str, ondelete: str | None = None) -> ForeignKeyConstraint:
+    return ForeignKeyConstraint(
+        ["mandant_id", spalte], [f"{ziel}.mandant_id", f"{ziel}.id"], ondelete=ondelete
+    )
+
+
+class OrganisationTyp(StrEnum):
+    BESTATTUNGSINSTITUT = "bestattungsinstitut"
+    BEHOERDE = "behoerde"
+
+
+class Organisation(MandantBezogen, Zeitstempel, Base):
+    """Bestattungsinstitut oder Behörde. Wird über viele Aufträge hinweg wiederverwendet."""
+
+    __tablename__ = "organisation"
+    __table_args__ = (UniqueConstraint("mandant_id", "id"),)
+
+    typ: Mapped[OrganisationTyp] = mapped_column(_enum(OrganisationTyp))
+    name: Mapped[str] = mapped_column(String(200))
+    strasse: Mapped[str | None] = mapped_column(String(120))
+    hausnummer: Mapped[str | None] = mapped_column(String(20))
+    plz: Mapped[str | None] = mapped_column(String(10))
+    ort: Mapped[str | None] = mapped_column(String(120))
+    email: Mapped[str | None] = mapped_column(String(254))
+    telefon: Mapped[str | None] = mapped_column(String(50))
+    rechnungsmodus: Mapped[InstitutRechnungen] = mapped_column(
+        _enum(InstitutRechnungen),
+        default=InstitutRechnungen.DIREKT,
+        server_default=InstitutRechnungen.DIREKT.value,
+    )
+    """Nur für Bestattungsinstitute: ob und wie sie Rechnungen annehmen."""
+    bemerkung: Mapped[str | None] = mapped_column(Text)
+    aktiv: Mapped[bool] = mapped_column(default=True)
+
+
+class MeldeadresseArt(StrEnum):
+    WIE_EINSATZORT = "wie_einsatzort"
+    ABWEICHEND = "abweichend"
+    UNBEKANNT = "unbekannt"
+
+
+class FahrstreckeQuelle(StrEnum):
+    BERECHNET = "berechnet"
+    MANUELL = "manuell"
+
+
+class Auftrag(MandantBezogen, Zeitstempel, Base):
+    __tablename__ = "auftrag"
+    __table_args__ = (
+        UniqueConstraint("mandant_id", "id"),
+        UniqueConstraint("mandant_id", "nummer"),
+        _mandant_fk("bestattungsinstitut_id", "organisation"),
+        _mandant_fk("empfaenger_behoerde_id", "organisation"),
+        CheckConstraint(
+            "fahrstrecke_km IS NULL OR fahrstrecke_km >= 0", name="fahrstrecke_positiv"
+        ),
+        CheckConstraint(
+            "(empfaenger_art = 'behoerde') = (empfaenger_behoerde_id IS NOT NULL)",
+            name="empfaenger_behoerde_passend",
+        ),
+        # Meldeadresse ist genau dann gespeichert, wenn sie vom Einsatzort abweicht
+        CheckConstraint(
+            "CASE WHEN meldeadresse_art = 'abweichend' "
+            "THEN melde_strasse IS NOT NULL AND melde_hausnummer IS NOT NULL "
+            "AND melde_plz IS NOT NULL AND melde_ort IS NOT NULL "
+            "ELSE melde_strasse IS NULL AND melde_hausnummer IS NULL "
+            "AND melde_plz IS NULL AND melde_ort IS NULL END",
+            name="meldeadresse_vollstaendig",
+        ),
+    )
+
+    nummer: Mapped[int]
+    datum: Mapped[date] = mapped_column(Date)
+    uhrzeit: Mapped[time] = mapped_column(Time)
+    status: Mapped[AuftragStatus] = mapped_column(
+        _enum(AuftragStatus), default=AuftragStatus.ERFASST, index=True
+    )
+    besondere_umstaende: Mapped[bool] = mapped_column(default=False)
+    bemerkung: Mapped[str | None] = mapped_column(Text)
+
+    verstorbene_nachname: Mapped[str] = mapped_column(String(120))
+    verstorbene_vorname: Mapped[str] = mapped_column(String(120))
+    verstorbene_geburtsdatum: Mapped[date] = mapped_column(Date)
+    verstorbene_geschlecht: Mapped[Geschlecht] = mapped_column(_enum(Geschlecht))
+
+    einsatzort_strasse: Mapped[str] = mapped_column(String(120))
+    einsatzort_hausnummer: Mapped[str] = mapped_column(String(20))
+    einsatzort_plz: Mapped[str] = mapped_column(String(10))
+    einsatzort_ort: Mapped[str] = mapped_column(String(120))
+
+    meldeadresse_art: Mapped[MeldeadresseArt] = mapped_column(
+        _enum(MeldeadresseArt),
+        default=MeldeadresseArt.WIE_EINSATZORT,
+        server_default=MeldeadresseArt.WIE_EINSATZORT.value,
+    )
+    melde_strasse: Mapped[str | None] = mapped_column(String(120))
+    melde_hausnummer: Mapped[str | None] = mapped_column(String(20))
+    melde_plz: Mapped[str | None] = mapped_column(String(10))
+    melde_ort: Mapped[str | None] = mapped_column(String(120))
+
+    fahrstrecke_km: Mapped[int | None]
+    fahrstrecke_quelle: Mapped[FahrstreckeQuelle | None] = mapped_column(_enum(FahrstreckeQuelle))
+
+    bestattungsinstitut_id: Mapped[uuid.UUID | None] = mapped_column()
+    empfaenger_art: Mapped[EmpfaengerArt] = mapped_column(
+        _enum(EmpfaengerArt),
+        default=EmpfaengerArt.AUTOMATISCH,
+        server_default=EmpfaengerArt.AUTOMATISCH.value,
+    )
+    """Gewählter Rechnungsempfänger. Bei „angehoeriger“ ist die Angehörige markiert, bei
+    „bestattungsinstitut“ ist es immer das zugeordnete Institut (siehe domain/empfaenger.py)."""
+    empfaenger_behoerde_id: Mapped[uuid.UUID | None] = mapped_column()
+
+    bestattungsinstitut: Mapped[Organisation | None] = relationship(
+        foreign_keys=[bestattungsinstitut_id],
+        primaryjoin="Auftrag.bestattungsinstitut_id == Organisation.id",
+        lazy="joined",
+    )
+    empfaenger_behoerde: Mapped[Organisation | None] = relationship(
+        foreign_keys=[empfaenger_behoerde_id],
+        primaryjoin="Auftrag.empfaenger_behoerde_id == Organisation.id",
+        lazy="joined",
+    )
+    angehoerige: Mapped[list["Angehoeriger"]] = relationship(
+        back_populates="auftrag",
+        primaryjoin="Auftrag.id == Angehoeriger.auftrag_id",
+        foreign_keys="Angehoeriger.auftrag_id",
+        cascade="all, delete-orphan",
+        order_by="Angehoeriger.reihenfolge",
+        lazy="selectin",
+    )
+    rechnungen: Mapped[list["Rechnung"]] = relationship(
+        back_populates="auftrag",
+        primaryjoin="Auftrag.id == Rechnung.auftrag_id",
+        foreign_keys="Rechnung.auftrag_id",
+        order_by="Rechnung.version",
+        lazy="selectin",
+    )
+    ereignisse: Mapped[list["Ereignis"]] = relationship(
+        back_populates="auftrag",
+        primaryjoin="Auftrag.id == Ereignis.auftrag_id",
+        foreign_keys="Ereignis.auftrag_id",
+        cascade="all, delete-orphan",
+        order_by="Ereignis.zeitpunkt.desc()",
+        lazy="selectin",
+    )
+
+
+class Angehoeriger(MandantBezogen, Zeitstempel, Base):
+    __tablename__ = "angehoeriger"
+    __table_args__ = (
+        _mandant_fk("auftrag_id", "auftrag", ondelete="CASCADE"),
+        # Höchstens ein Rechnungsempfänger pro Auftrag
+        Index(
+            "ux_angehoeriger_ein_empfaenger",
+            "auftrag_id",
+            unique=True,
+            postgresql_where=text("ist_rechnungsempfaenger"),
+        ),
+    )
+
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    reihenfolge: Mapped[int] = mapped_column(server_default="0")
+    """Position in der Liste – „die erste Angehörige“ der Empfängerregel."""
+    vorname: Mapped[str | None] = mapped_column(String(120))
+    nachname: Mapped[str] = mapped_column(String(120))
+    verwandtschaft: Mapped[str | None] = mapped_column(String(80))
+    telefon: Mapped[str | None] = mapped_column(String(50))
+    email: Mapped[str | None] = mapped_column(String(254))
+    strasse: Mapped[str | None] = mapped_column(String(120))
+    hausnummer: Mapped[str | None] = mapped_column(String(20))
+    plz: Mapped[str | None] = mapped_column(String(10))
+    ort: Mapped[str | None] = mapped_column(String(120))
+    ist_rechnungsempfaenger: Mapped[bool] = mapped_column(default=False)
+
+    auftrag: Mapped[Auftrag] = relationship(
+        back_populates="angehoerige",
+        foreign_keys=[auftrag_id],
+        primaryjoin="Angehoeriger.auftrag_id == Auftrag.id",
+    )
+
+
+class RechnungStatus(StrEnum):
+    OFFEN = "offen"
+    BEZAHLT = "bezahlt"
+    STORNIERT = "storniert"
+
+
+class Rechnung(MandantBezogen, Zeitstempel, Base):
+    """Unveränderliche Rechnung. Empfänger, Praxisdaten und Leistungsdaten sind beim Erstellen als
+    Schnappschuss gespeichert – spätere Änderungen am Auftrag oder an den Stammdaten wirken sich
+    nicht auf bestehende Rechnungen aus."""
+
+    __tablename__ = "rechnung"
+    __table_args__ = (
+        UniqueConstraint("mandant_id", "id"),
+        UniqueConstraint("mandant_id", "nummer"),
+        UniqueConstraint("auftrag_id", "version"),
+        _mandant_fk("auftrag_id", "auftrag"),
+        # Höchstens eine nicht stornierte Rechnung pro Auftrag
+        Index(
+            "ux_rechnung_eine_gueltige",
+            "auftrag_id",
+            unique=True,
+            postgresql_where=text("status <> 'storniert'"),
+        ),
+    )
+
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    version: Mapped[int]
+    nummer: Mapped[str] = mapped_column(String(30))
+    rechnungsdatum: Mapped[date] = mapped_column(Date)
+    gebuehrenordnung: Mapped[str] = mapped_column(String(30))
+    summe: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    status: Mapped[RechnungStatus] = mapped_column(
+        _enum(RechnungStatus), default=RechnungStatus.OFFEN
+    )
+    empfaenger_zeilen: Mapped[list[str]] = mapped_column(JSONB)
+    empfaenger_email: Mapped[str | None] = mapped_column(String(254))
+    praxis: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    leistung: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    bezahlt_am: Mapped[date | None] = mapped_column(Date)
+    storniert_am: Mapped[date | None] = mapped_column(Date)
+    storno_grund: Mapped[str | None] = mapped_column(Text)
+
+    auftrag: Mapped[Auftrag] = relationship(
+        back_populates="rechnungen",
+        foreign_keys=[auftrag_id],
+        primaryjoin="Rechnung.auftrag_id == Auftrag.id",
+    )
+    positionen: Mapped[list["Rechnungsposition"]] = relationship(
+        primaryjoin="Rechnung.id == Rechnungsposition.rechnung_id",
+        foreign_keys="Rechnungsposition.rechnung_id",
+        cascade="all, delete-orphan",
+        order_by="Rechnungsposition.reihenfolge",
+        lazy="selectin",
+    )
+
+
+class Rechnungsposition(MandantBezogen, Base):
+    __tablename__ = "rechnungsposition"
+    __table_args__ = (_mandant_fk("rechnung_id", "rechnung", ondelete="CASCADE"),)
+
+    rechnung_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    reihenfolge: Mapped[int]
+    kurz: Mapped[str] = mapped_column(String(60))
+    beschreibung: Mapped[str] = mapped_column(Text)
+    betrag: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+
+
+class Ereignis(MandantBezogen, Base):
+    """Verlauf eines Auftrags: wer hat wann was getan."""
+
+    __tablename__ = "ereignis"
+    __table_args__ = (_mandant_fk("auftrag_id", "auftrag", ondelete="CASCADE"),)
+
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    # clock_timestamp statt now(): now() ist die Startzeit der Transaktion, mehrere Ereignisse
+    # einer Anfrage hätten sonst denselben Zeitpunkt und keine verlässliche Reihenfolge.
+    zeitpunkt: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )
+    benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("benutzer.id", ondelete="SET NULL")
+    )
+    text: Mapped[str] = mapped_column(Text)
+
+    auftrag: Mapped[Auftrag] = relationship(
+        back_populates="ereignisse",
+        foreign_keys=[auftrag_id],
+        primaryjoin="Ereignis.auftrag_id == Auftrag.id",
+    )
+    benutzer: Mapped[Benutzer | None] = relationship(lazy="joined")

@@ -1,10 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Stammdaten } from './client'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  api,
+  type AuftragEingabe,
+  type AuftragStatus,
+  type OrganisationEingabe,
+  type OrganisationTyp,
+  type Stammdaten,
+} from './client'
 
 export const schluessel = {
   ich: ['ich'] as const,
   stammdaten: ['stammdaten'] as const,
+  organisationen: ['organisationen'] as const,
+  auftraege: ['auftraege'] as const,
+  auftrag: (id: string) => ['auftraege', id] as const,
+  vorschau: (id: string) => ['auftraege', id, 'vorschau'] as const,
 }
+
+// --- Anmeldung -----------------------------------------------------------------------------
 
 export function useIch() {
   return useQuery({
@@ -44,6 +57,8 @@ export function useLogout() {
   })
 }
 
+// --- Stammdaten ----------------------------------------------------------------------------
+
 export function useStammdaten() {
   return useQuery({
     queryKey: schluessel.stammdaten,
@@ -63,6 +78,177 @@ export function useStammdatenSpeichern() {
       if (error) throw error
       return data
     },
-    onSuccess: (gespeichert) => client.setQueryData(schluessel.stammdaten, gespeichert),
+    onSuccess: (gespeichert) => {
+      client.setQueryData(schluessel.stammdaten, gespeichert)
+      void client.invalidateQueries({ queryKey: schluessel.auftraege })
+    },
+  })
+}
+
+// --- Organisationen ------------------------------------------------------------------------
+
+export function useOrganisationen(typ?: OrganisationTyp, alle = false) {
+  return useQuery({
+    queryKey: [...schluessel.organisationen, typ ?? 'alle', alle],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/organisationen', { params: { query: { typ, alle } } })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useOrganisationSpeichern() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, eingabe }: { id?: string; eingabe: OrganisationEingabe }) => {
+      const { data, error } = id
+        ? await api.PUT('/api/organisationen/{oid}', { params: { path: { oid: id } }, body: eingabe })
+        : await api.POST('/api/organisationen', { body: eingabe })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => client.invalidateQueries({ queryKey: schluessel.organisationen }),
+  })
+}
+
+// --- Aufträge ------------------------------------------------------------------------------
+
+export function useAuftraege(status?: AuftragStatus, suche?: string) {
+  return useQuery({
+    queryKey: [...schluessel.auftraege, 'liste', status ?? 'alle', suche ?? ''],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/auftraege', {
+        params: { query: { status, suche: suche || undefined } },
+      })
+      if (error) throw error
+      return data
+    },
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useNaechsteNummer(aktiv: boolean) {
+  return useQuery({
+    queryKey: [...schluessel.auftraege, 'naechste-nummer'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/auftraege/naechste-nummer')
+      if (error) throw error
+      return data.nummer
+    },
+    enabled: aktiv,
+    gcTime: 0,
+  })
+}
+
+export function useAuftrag(id: string | undefined) {
+  return useQuery({
+    queryKey: schluessel.auftrag(id ?? ''),
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/auftraege/{aid}', { params: { path: { aid: id! } } })
+      if (error) throw error
+      return data
+    },
+    enabled: !!id,
+  })
+}
+
+export function useAuftragSpeichern() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, eingabe }: { id?: string; eingabe: AuftragEingabe }) => {
+      const { data, error } = id
+        ? await api.PUT('/api/auftraege/{aid}', { params: { path: { aid: id } }, body: eingabe })
+        : await api.POST('/api/auftraege', { body: eingabe })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (auftrag) => {
+      client.setQueryData(schluessel.auftrag(auftrag.id), auftrag)
+      void client.invalidateQueries({ queryKey: schluessel.auftraege })
+    },
+  })
+}
+
+/** Aktualisiert nach einer Aktion den Auftrag (inkl. Rechnungen, Verlauf) und die Liste. */
+function useAuftragNeuLaden() {
+  const client = useQueryClient()
+  return (auftragId: string) => client.invalidateQueries({ queryKey: schluessel.auftrag(auftragId) }).then(() =>
+    client.invalidateQueries({ queryKey: schluessel.auftraege }),
+  )
+}
+
+export function useFahrstreckeBerechnen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/fahrstrecke', { params: { path: { aid: id } } })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (auftrag) => {
+      client.setQueryData(schluessel.auftrag(auftrag.id), auftrag)
+      void client.invalidateQueries({ queryKey: schluessel.vorschau(auftrag.id) })
+    },
+  })
+}
+
+export function useRechnungsvorschau(id: string, fahrtkosten: string | undefined, aktiv: boolean) {
+  return useQuery({
+    queryKey: [...schluessel.vorschau(id), fahrtkosten ?? ''],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/auftraege/{aid}/rechnungsvorschau', {
+        params: { path: { aid: id }, query: { fahrtkosten_abweichend: fahrtkosten || undefined } },
+      })
+      if (error) throw error
+      return data
+    },
+    enabled: aktiv,
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useRechnungErstellen() {
+  const neuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; rechnungsdatum: string; fahrtkosten?: string }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/rechnungen', {
+        params: { path: { aid: v.auftragId } },
+        body: { rechnungsdatum: v.rechnungsdatum, fahrtkosten_abweichend: v.fahrtkosten || null },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => neuLaden(v.auftragId),
+  })
+}
+
+export function useRechnungBezahlt() {
+  const neuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; rechnungId: string; am: string }) => {
+      const { data, error } = await api.POST('/api/rechnungen/{rid}/bezahlt', {
+        params: { path: { rid: v.rechnungId } },
+        body: { am: v.am },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => neuLaden(v.auftragId),
+  })
+}
+
+export function useRechnungStornieren() {
+  const neuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; rechnungId: string; grund: string }) => {
+      const { data, error } = await api.POST('/api/rechnungen/{rid}/storno', {
+        params: { path: { rid: v.rechnungId } },
+        body: { grund: v.grund },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => neuLaden(v.auftragId),
   })
 }

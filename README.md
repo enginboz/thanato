@@ -3,8 +3,9 @@
 **Abrechnung ärztlicher Leichenschauen**: von der Erfassung über GOÄ-konforme Rechnungen bis zum
 Zahlungseingang. Mandantenfähig, mit Datenschutz als Grundeigenschaft statt als Nachtrag.
 
-> **Status: Stufe 0 – Fundament.** Login, Mandantentrennung, Praxisdaten, CI und Deployment stehen.
-> Die Fachfunktionen folgen stufenweise, siehe [Roadmap](docs/roadmap.md).
+> **Status: Stufe 1 – Erfassen und Abrechnen.** Aufträge erfassen, Rechnungen nach GOÄ berechnen,
+> als PDF erzeugen, stornieren und als bezahlt markieren. E-Mail-Versand folgt in Stufe 2, siehe
+> [Roadmap](docs/roadmap.md).
 
 ## Warum dieses Projekt
 
@@ -36,9 +37,30 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0002 – Mandantentrennung per Row-Level-Security](docs/adr/0002-mandantentrennung-rls.md)
 - [0003 – Server-Sessions statt JWT](docs/adr/0003-sessions-statt-jwt.md)
 - [0004 – Ein Container für API und Frontend](docs/adr/0004-ein-container.md)
+- [0005 – Gebührenberechnung und unveränderliche Rechnungen](docs/adr/0005-gebuehrenberechnung.md)
 
 ## Was schon da ist
 
+- **GOÄ-Berechnung als reiner Fachkern:** versionierte Gebührenordnung, Zeitzuschläge mit klar
+  definierten Grenzen, Feiertage je Bundesland, Wegegeld bzw. Reiseentschädigung. Abgesichert durch
+  Grenzfalltests und Property-Tests (hypothesis) über zufällige Fälle.
+- **Unveränderliche Rechnungen:** Positionen und Schnappschüsse von Empfänger und Praxisdaten werden
+  gespeichert. Korrekturen laufen über Storno und Neuausstellung. Das PDF ist archivtaugliches
+  PDF/A, erzeugt mit Typst aus fertig formatierten Daten (keine Template-Injection).
+- **Rechnungsempfänger nach Regel:** automatisch das Bestattungsinstitut, sofern es Rechnungen
+  annimmt, sonst die erste Angehörige mit E-Mail, dann mit Postanschrift. Jederzeit übersteuerbar;
+  festgelegt wird erst beim Erstellen der Rechnung. Institute lassen sich direkt aus dem Auftrag
+  heraus anlegen.
+- **Statusmaschine** für Aufträge (erfasst → abgerechnet → bezahlt) mit Verlauf: wer hat wann was getan.
+- **Adressvorschläge beim Tippen** aus den bereits bekannten Adressen der Praxis (ab Wortanfang,
+  PLZ oder Institutsname, sortiert nach Häufigkeit). Die Suche läuft serverseitig; kein Tastendruck
+  verlässt die eigene Infrastruktur.
+- **Adressprüfung beim Ausfüllen:** warnt bei unbekannten oder abweichenden Adressen und bietet
+  Korrekturen per Klick an, sperrt aber nie (OpenStreetMap kennt nicht jede Hausnummer).
+- **Fahrstrecke automatisch** über Nominatim und openrouteservice, als austauschbarer Adapter mit
+  Fake für Tests und Demo. Ändert sich der Einsatzort, wird eine berechnete Strecke verworfen.
+- **Mandantentrennung bis in die Fremdschlüssel:** Verweise zwischen Tabellen enthalten die
+  `mandant_id`, denn Postgres prüft Fremdschlüssel an Row-Level-Security vorbei.
 - **Mandantentrennung in der Datenbank:** Selbst eine Abfrage ohne `WHERE mandant_id = …` sieht nur
   eigene Daten. Tests belegen das, und die App verweigert den Start mit einer DB-Rolle, die RLS umgehen könnte.
 - **Login** mit Argon2-Passwort-Hashes, serverseitigen Sitzungen (nur Token-Hashes in der DB) und
