@@ -6,6 +6,7 @@ import { StammdatenSeite } from './pages/StammdatenSeite'
 import { AuftraegeSeite } from './pages/AuftraegeSeite'
 import { AuftragDetailSeite } from './pages/AuftragDetailSeite'
 import { AuftragFormularSeite } from './pages/AuftragFormularSeite'
+import { OffenePostenSeite } from './pages/OffenePostenSeite'
 import { OrganisationenSeite } from './pages/OrganisationenSeite'
 import { VersandSeite } from './pages/VersandSeite'
 
@@ -28,6 +29,7 @@ export function App() {
             <Route path="auftraege/:id/bearbeiten" element={<AuftragFormularSeite />} />
             <Route path="organisationen" element={<OrganisationenSeite />} />
             <Route path="versand" element={<VersandSeite />} />
+            <Route path="offene-posten" element={<OffenePostenSeite />} />
             <Route path="einstellungen/praxis" element={<StammdatenSeite />} />
           </Route>
         </Route>

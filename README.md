@@ -42,6 +42,8 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 
 ## Was schon da ist
 
+- **Offene Posten:** versendete, unbezahlte Rechnungen mit Tagen seit Versand und Verzug
+  (30 Tage nach Zugang, bei Post mit Laufzeit) – berechnet, nie gespeichert.
 - **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist
   (Werktage, 9 Uhr) automatisch hinaus – per E-Mail über einen Worker mit Wiederholungen und
   „höchstens einmal“-Garantie, per Brief mit Begleitschreiben über eine Druckliste. Das tatsächlich

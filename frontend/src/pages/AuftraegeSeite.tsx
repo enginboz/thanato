@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { AuftragStatus } from '../api/client'
-import { useAuftraege, useStammdaten } from '../api/hooks'
+import { useAuftraege, useOffenePosten, useStammdaten } from '../api/hooks'
 import { Button, Hinweis, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
 import { datum, euro } from '../lib/format'
 
@@ -18,6 +18,7 @@ export function AuftraegeSeite() {
   const [suche, setSuche] = useState('')
   const { data: auftraege, isLoading, isFetching } = useAuftraege(status, suche.trim())
   const { data: stammdaten, isLoading: stammdatenLaden } = useStammdaten()
+  const { data: offen } = useOffenePosten()
   const navigate = useNavigate()
 
   return (
@@ -36,6 +37,18 @@ export function AuftraegeSeite() {
           </Link>
           .
         </Hinweis>
+      )}
+
+      {!!offen?.anzahl_ueberfaellig && (
+        <Link
+          to="/offene-posten"
+          className="block rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 hover:bg-red-100"
+        >
+          <strong>
+            {offen.anzahl_ueberfaellig === 1 ? '1 Rechnung ist' : `${offen.anzahl_ueberfaellig} Rechnungen sind`} überfällig
+          </strong>{' '}
+          ({euro(offen.summe_ueberfaellig)}) – zu den offenen Posten →
+        </Link>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
@@ -102,6 +115,9 @@ export function AuftraegeSeite() {
                   <td className="px-4 py-3 text-slate-600">{a.empfaenger ?? <span className="text-amber-700">offen</span>}</td>
                   <td className="px-4 py-3">
                     <StatusAbzeichen status={a.status} />
+                    {!!a.tage_ueberfaellig && (
+                      <span className="block text-xs font-medium text-red-700">{a.tage_ueberfaellig} Tage überfällig</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{a.summe ? euro(a.summe) : '–'}</td>
                 </tr>

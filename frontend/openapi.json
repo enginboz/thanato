@@ -2213,6 +2213,56 @@
           }
         }
       }
+    },
+    "/api/offene-posten": {
+      "get": {
+        "tags": [
+          "offene-posten"
+        ],
+        "summary": "Offene Posten",
+        "description": "Versendete, noch nicht bezahlte Rechnungen – älteste zuerst.",
+        "operationId": "offene_posten_api_offene_posten_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OffenePosten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2931,6 +2981,18 @@
               }
             ],
             "title": "Summe"
+          },
+          "tage_ueberfaellig": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tage Ueberfaellig",
+            "description": "Nur bei versendeten, unbezahlten Rechnungen"
           }
         },
         "type": "object",
@@ -2942,7 +3004,8 @@
           "verstorbene",
           "empfaenger",
           "rechnungsnummer",
-          "summe"
+          "summe",
+          "tage_ueberfaellig"
         ],
         "title": "AuftragZeile"
       },
@@ -3585,6 +3648,42 @@
         ],
         "title": "Nummer"
       },
+      "OffenePosten": {
+        "properties": {
+          "anzahl": {
+            "type": "integer",
+            "title": "Anzahl"
+          },
+          "summe": {
+            "type": "string",
+            "title": "Summe"
+          },
+          "anzahl_ueberfaellig": {
+            "type": "integer",
+            "title": "Anzahl Ueberfaellig"
+          },
+          "summe_ueberfaellig": {
+            "type": "string",
+            "title": "Summe Ueberfaellig"
+          },
+          "posten": {
+            "items": {
+              "$ref": "#/components/schemas/Posten"
+            },
+            "type": "array",
+            "title": "Posten"
+          }
+        },
+        "type": "object",
+        "required": [
+          "anzahl",
+          "summe",
+          "anzahl_ueberfaellig",
+          "summe_ueberfaellig",
+          "posten"
+        ],
+        "title": "OffenePosten"
+      },
       "OrganisationDaten": {
         "properties": {
           "strasse": {
@@ -3872,6 +3971,89 @@
           "betrag"
         ],
         "title": "PositionDaten"
+      },
+      "Posten": {
+        "properties": {
+          "rechnung_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rechnung Id"
+          },
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "auftragsnummer": {
+            "type": "integer",
+            "title": "Auftragsnummer"
+          },
+          "rechnungsnummer": {
+            "type": "string",
+            "title": "Rechnungsnummer"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          },
+          "empfaenger": {
+            "type": "string",
+            "title": "Empfaenger"
+          },
+          "empfaenger_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger Email"
+          },
+          "weg": {
+            "$ref": "#/components/schemas/Versandweg"
+          },
+          "versendet_am": {
+            "type": "string",
+            "format": "date",
+            "title": "Versendet Am"
+          },
+          "faellig_am": {
+            "type": "string",
+            "format": "date",
+            "title": "Faellig Am"
+          },
+          "tage_seit_versand": {
+            "type": "integer",
+            "title": "Tage Seit Versand"
+          },
+          "tage_ueberfaellig": {
+            "type": "integer",
+            "title": "Tage Ueberfaellig"
+          },
+          "summe": {
+            "type": "string",
+            "title": "Summe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rechnung_id",
+          "auftrag_id",
+          "auftragsnummer",
+          "rechnungsnummer",
+          "verstorbene",
+          "empfaenger",
+          "empfaenger_email",
+          "weg",
+          "versendet_am",
+          "faellig_am",
+          "tage_seit_versand",
+          "tage_ueberfaellig",
+          "summe"
+        ],
+        "title": "Posten"
       },
       "PruefStatus": {
         "type": "string",

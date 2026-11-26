@@ -20,6 +20,8 @@ export type Bereit = S['Bereit']
 export type VersandUebersicht = S['Uebersicht']
 export type MailDaten = S['MailDaten']
 export type MailEingabe = S['MailEingabe']
+export type OffenePosten = S['OffenePosten']
+export type Posten = S['Posten']
 
 export const api = createClient<paths>({ baseUrl: '' })
 

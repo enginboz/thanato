@@ -545,6 +545,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/offene-posten": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Offene Posten
+         * @description Versendete, noch nicht bezahlte Rechnungen – älteste zuerst.
+         */
+        get: operations["offene_posten_api_offene_posten_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -744,6 +764,11 @@ export interface components {
             rechnungsnummer: string | null;
             /** Summe */
             summe: string | null;
+            /**
+             * Tage Ueberfaellig
+             * @description Nur bei versendeten, unbezahlten Rechnungen
+             */
+            tage_ueberfaellig: number | null;
         };
         /** Auswahl */
         Auswahl: {
@@ -1025,6 +1050,19 @@ export interface components {
             /** Nummer */
             nummer: number;
         };
+        /** OffenePosten */
+        OffenePosten: {
+            /** Anzahl */
+            anzahl: number;
+            /** Summe */
+            summe: string;
+            /** Anzahl Ueberfaellig */
+            anzahl_ueberfaellig: number;
+            /** Summe Ueberfaellig */
+            summe_ueberfaellig: string;
+            /** Posten */
+            posten: components["schemas"]["Posten"][];
+        };
         /** OrganisationDaten */
         OrganisationDaten: {
             /** Strasse */
@@ -1115,6 +1153,46 @@ export interface components {
             beschreibung: string;
             /** Betrag */
             betrag: string;
+        };
+        /** Posten */
+        Posten: {
+            /**
+             * Rechnung Id
+             * Format: uuid
+             */
+            rechnung_id: string;
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Auftragsnummer */
+            auftragsnummer: number;
+            /** Rechnungsnummer */
+            rechnungsnummer: string;
+            /** Verstorbene */
+            verstorbene: string;
+            /** Empfaenger */
+            empfaenger: string;
+            /** Empfaenger Email */
+            empfaenger_email: string | null;
+            weg: components["schemas"]["Versandweg"];
+            /**
+             * Versendet Am
+             * Format: date
+             */
+            versendet_am: string;
+            /**
+             * Faellig Am
+             * Format: date
+             */
+            faellig_am: string;
+            /** Tage Seit Versand */
+            tage_seit_versand: number;
+            /** Tage Ueberfaellig */
+            tage_ueberfaellig: number;
+            /** Summe */
+            summe: string;
         };
         /**
          * PruefStatus
@@ -2666,6 +2744,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    offene_posten_api_offene_posten_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffenePosten"];
                 };
             };
             /** @description Validation Error */

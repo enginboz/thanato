@@ -11,6 +11,7 @@ from thanato.api import (
     auftraege,
     auth,
     einstellungen,
+    offene_posten,
     organisationen,
     rechnungen,
     stammdaten,
@@ -61,6 +62,7 @@ def create_app(*, pruefe_db_rolle: bool = True) -> FastAPI:
     api.include_router(adressen.router)
     api.include_router(versand.router)
     api.include_router(einstellungen.router)
+    api.include_router(offene_posten.router)
     app.include_router(api)
 
     static_dir = get_settings().static_dir

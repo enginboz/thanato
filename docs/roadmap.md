@@ -7,7 +7,7 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 | 0 | Fundament: Login, Mandanten, Praxisdaten, CI, Deployment | ✅ |
 | 1 | Aufträge mit Angehörigen erfassen, Institute & Behörden, Empfänger, automatische Fahrstrecke, GOÄ-Berechnung (versionierte Gebührenordnung), Rechnungs-PDF (PDF/A), Storno, „bezahlt“ markieren | ✅ |
 | 2a | Versand: Freigabe mit geplantem Termin (Werktage, 9 Uhr), E-Mail über Outbox und Worker, Post mit Begleitschreiben, Archiv, SMTP je Praxis | ✅ |
-| 2b | Offene Posten: Übersicht offen / überfällig | |
+| 2b | Offene Posten: offen / überfällig (30 Tage nach Zugang, Post +3 Tage), Zahlung aus der Liste, Hinweis in der Auftragsliste | ✅ |
 | 2c | Mahnungen (Ablauf wird gemeinsam erarbeitet) | |
 | 2d | Betrieb auf dem Pi (HTTPS, Backups) und Datenmigration aus der Altanwendung → **Umstieg** | |
 | 3 | Zahlungen erfassen, optional nach Actual Budget buchen, Sammelzahlungen | |

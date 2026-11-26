@@ -16,6 +16,7 @@ from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.auftraege import ermittle_fahrstrecke, naechste_auftragsnummer, protokolliere
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
+from thanato.api.offene_posten import posten as offene_posten_von
 from thanato.api.organisationen import OrganisationKurz, lade_organisation
 from thanato.api.rechnungen import RechnungDaten
 from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
@@ -185,6 +186,7 @@ class AuftragZeile(Modell):
     empfaenger: str | None
     rechnungsnummer: str | None
     summe: Decimal | None
+    tage_ueberfaellig: int | None = Field(description="Nur bei versendeten, unbezahlten Rechnungen")
 
 
 class Nummer(Modell):
@@ -321,6 +323,11 @@ def _zeile(a: Auftrag) -> AuftragZeile:
         empfaenger=empf.bezeichnung if empf else None,
         rechnungsnummer=gueltig.nummer if gueltig else None,
         summe=gueltig.summe if gueltig else None,
+        tage_ueberfaellig=(
+            offene_posten_von(gueltig, date.today()).tage_ueberfaellig
+            if gueltig and gueltig.versendet_am and gueltig.status == RechnungStatus.OFFEN
+            else None
+        ),
     )
 
 

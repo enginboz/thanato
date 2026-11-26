@@ -171,12 +171,32 @@ export function useAuftragSpeichern() {
   })
 }
 
-/** Aktualisiert nach einer Aktion den Auftrag (inkl. Rechnungen, Verlauf) und die Liste. */
+/** Aktualisiert nach einer Aktion den Auftrag (inkl. Rechnungen, Verlauf), die Liste und die
+ *  offenen Posten. */
 function useAuftragNeuLaden() {
   const client = useQueryClient()
-  return (auftragId: string) => client.invalidateQueries({ queryKey: schluessel.auftrag(auftragId) }).then(() =>
-    client.invalidateQueries({ queryKey: schluessel.auftraege }),
-  )
+  return (auftragId: string) =>
+    client
+      .invalidateQueries({ queryKey: schluessel.auftrag(auftragId) })
+      .then(() =>
+        Promise.all([
+          client.invalidateQueries({ queryKey: schluessel.auftraege }),
+          client.invalidateQueries({ queryKey: offenePostenSchluessel }),
+        ]),
+      )
+}
+
+export const offenePostenSchluessel = ['offene-posten'] as const
+
+export function useOffenePosten() {
+  return useQuery({
+    queryKey: offenePostenSchluessel,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/offene-posten')
+      if (error) throw error
+      return data
+    },
+  })
 }
 
 export function useFahrstreckeBerechnen() {
