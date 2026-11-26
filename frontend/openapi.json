@@ -863,6 +863,171 @@
         }
       }
     },
+    "/api/auftraege/{aid}/freigabe": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Freigeben",
+        "operationId": "freigeben_api_auftraege__aid__freigabe_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EinzelFreigabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/rechnungsvorschau.pdf": {
+      "get": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Rechnungsvorschau Pdf",
+        "description": "PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert.",
+        "operationId": "rechnungsvorschau_pdf_api_auftraege__aid__rechnungsvorschau_pdf_get",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "fahrtkosten_abweichend",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fahrtkosten Abweichend"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/rechnungsvorschau": {
       "get": {
         "tags": [
@@ -1439,6 +1604,615 @@
           }
         }
       }
+    },
+    "/api/versand": {
+      "get": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Uebersicht",
+        "operationId": "uebersicht_api_versand_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Uebersicht"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versand/freigeben": {
+      "post": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Freigeben",
+        "description": "Gibt mehrere Aufträge frei. Jeder für sich: Ein Fehler hält die anderen nicht auf.",
+        "operationId": "freigeben_api_versand_freigeben_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Freigabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FreigabeErgebnis"
+                  },
+                  "title": "Response Freigeben Api Versand Freigeben Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versand/{vid}/abbrechen": {
+      "post": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Abbrechen",
+        "operationId": "abbrechen_api_versand__vid__abbrechen_post",
+        "parameters": [
+          {
+            "name": "vid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Versand"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versand/{vid}/erneut": {
+      "post": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Erneut",
+        "operationId": "erneut_api_versand__vid__erneut_post",
+        "parameters": [
+          {
+            "name": "vid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Versand"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versand/{vid}/als-versendet": {
+      "post": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Als Versendet",
+        "description": "Von Hand abschließen – für gedruckte Briefe oder geklärte unklare Fälle.",
+        "operationId": "als_versendet_api_versand__vid__als_versendet_post",
+        "parameters": [
+          {
+            "name": "vid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Versand"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versand/druck": {
+      "post": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Druck",
+        "description": "Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Markiert nichts –\nerst nach dem Drucken werden die Briefe als versendet erfasst.",
+        "operationId": "druck_api_versand_druck_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Auswahl"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/versand/{vid}/pdf": {
+      "get": {
+        "tags": [
+          "versand"
+        ],
+        "summary": "Versand Pdf",
+        "description": "Das versendete PDF aus dem Archiv – bzw. vor dem Versand so, wie es hinausgehen wird.",
+        "operationId": "versand_pdf_api_versand__vid__pdf_get",
+        "parameters": [
+          {
+            "name": "vid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Vid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/einstellungen/mail": {
+      "get": {
+        "tags": [
+          "einstellungen"
+        ],
+        "summary": "Mail Lesen",
+        "operationId": "mail_lesen_api_einstellungen_mail_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "einstellungen"
+        ],
+        "summary": "Mail Speichern",
+        "operationId": "mail_speichern_api_einstellungen_mail_put",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/einstellungen/mail/test": {
+      "post": {
+        "tags": [
+          "einstellungen"
+        ],
+        "summary": "Mail Testen",
+        "description": "Schickt eine Testmail an die eigene Absenderadresse.",
+        "operationId": "mail_testen_api_einstellungen_mail_test_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1482,6 +2256,10 @@
         "type": "string",
         "enum": [
           "Rechnung erstellen",
+          "Rechnung freigeben",
+          "Versand abbrechen",
+          "Versand abbrechen und Rechnung stornieren",
+          "Als versendet erfassen",
           "Rechnung stornieren",
           "Zahlung erfassen"
         ],
@@ -1541,6 +2319,16 @@
             "type": "string",
             "format": "uuid",
             "title": "Id"
+          },
+          "anrede": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Anrede"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "vorname": {
             "anyOf": [
@@ -1671,6 +2459,16 @@
             ],
             "title": "Id"
           },
+          "anrede": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Anrede"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "vorname": {
             "anyOf": [
               {
@@ -1731,6 +2529,14 @@
           "nachname"
         ],
         "title": "AngehoerigerEingabe"
+      },
+      "Anrede": {
+        "type": "string",
+        "enum": [
+          "frau",
+          "herr"
+        ],
+        "title": "Anrede"
       },
       "AuftragDaten": {
         "properties": {
@@ -1875,6 +2681,30 @@
             },
             "type": "array",
             "title": "Erlaubte Aktionen"
+          },
+          "versand": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VersandKurz"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Laufender bzw. letzter Versand der Rechnung"
+          },
+          "versandtermin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versandtermin",
+            "description": "Wann eine Freigabe jetzt versenden würde (nur wenn freigebbar)"
           }
         },
         "type": "object",
@@ -1899,7 +2729,9 @@
           "empfaenger",
           "rechnungen",
           "verlauf",
-          "erlaubte_aktionen"
+          "erlaubte_aktionen",
+          "versand",
+          "versandtermin"
         ],
         "title": "AuftragDaten"
       },
@@ -2038,6 +2870,8 @@
         "enum": [
           "erfasst",
           "abgerechnet",
+          "freigegeben",
+          "versendet",
           "bezahlt"
         ],
         "title": "AuftragStatus"
@@ -2112,6 +2946,123 @@
         ],
         "title": "AuftragZeile"
       },
+      "Auswahl": {
+        "properties": {
+          "versand_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Versand Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versand_ids"
+        ],
+        "title": "Auswahl"
+      },
+      "Bereit": {
+        "properties": {
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "auftragsnummer": {
+            "type": "integer",
+            "title": "Auftragsnummer"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          },
+          "empfaenger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger"
+          },
+          "weg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Versandweg"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "summe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summe"
+          },
+          "termin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Termin"
+          },
+          "warnungen": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnungen"
+          },
+          "hindernis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hindernis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag_id",
+          "auftragsnummer",
+          "datum",
+          "verstorbene",
+          "empfaenger",
+          "weg",
+          "summe",
+          "termin",
+          "warnungen",
+          "hindernis"
+        ],
+        "title": "Bereit",
+        "description": "Ein Auftrag, der freigegeben werden kann – oder der Grund, warum (noch) nicht."
+      },
       "Bezahlt": {
         "properties": {
           "am": {
@@ -2125,6 +3076,17 @@
           "am"
         ],
         "title": "Bezahlt"
+      },
+      "EinzelFreigabe": {
+        "properties": {
+          "sofort": {
+            "type": "boolean",
+            "title": "Sofort",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "EinzelFreigabe"
       },
       "Empfaenger": {
         "properties": {
@@ -2284,6 +3246,53 @@
         ],
         "title": "FahrstreckeQuelle"
       },
+      "Freigabe": {
+        "properties": {
+          "auftrag_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Auftrag Ids"
+          },
+          "sofort": {
+            "type": "boolean",
+            "title": "Sofort",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag_ids"
+        ],
+        "title": "Freigabe"
+      },
+      "FreigabeErgebnis": {
+        "properties": {
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "meldung": {
+            "type": "string",
+            "title": "Meldung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag_id",
+          "ok",
+          "meldung"
+        ],
+        "title": "FreigabeErgebnis"
+      },
       "Geschlecht": {
         "type": "string",
         "enum": [
@@ -2381,6 +3390,146 @@
           "passwort"
         ],
         "title": "LoginAnfrage"
+      },
+      "MailDaten": {
+        "properties": {
+          "modus": {
+            "type": "string",
+            "title": "Modus",
+            "description": "fake = es wird nichts verschickt; smtp = echter Versand"
+          },
+          "smtp_host": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Smtp Port"
+          },
+          "tls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TlsModus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "zertifikat_pruefen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zertifikat Pruefen"
+          },
+          "benutzer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benutzer"
+          },
+          "absender": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absender"
+          },
+          "passwort_gesetzt": {
+            "type": "boolean",
+            "title": "Passwort Gesetzt",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "modus"
+        ],
+        "title": "MailDaten"
+      },
+      "MailEingabe": {
+        "properties": {
+          "smtp_host": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Smtp Host"
+          },
+          "smtp_port": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Smtp Port"
+          },
+          "tls": {
+            "$ref": "#/components/schemas/TlsModus",
+            "default": "starttls"
+          },
+          "zertifikat_pruefen": {
+            "type": "boolean",
+            "title": "Zertifikat Pruefen",
+            "default": true
+          },
+          "benutzer": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Benutzer"
+          },
+          "passwort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passwort",
+            "description": "Leer lassen, um das gespeicherte Passwort zu behalten"
+          },
+          "absender": {
+            "type": "string",
+            "format": "email",
+            "title": "Absender"
+          }
+        },
+        "type": "object",
+        "required": [
+          "smtp_host",
+          "smtp_port",
+          "benutzer",
+          "absender"
+        ],
+        "title": "MailEingabe"
       },
       "MandantInfo": {
         "properties": {
@@ -3061,6 +4210,14 @@
             "title": "Bundesland",
             "description": "Für Feiertage (Zuschlag H)",
             "default": "BY"
+          },
+          "versand_wartezeit_werktage": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Versand Wartezeit Werktage",
+            "description": "Versand frühestens so viele Werktage nach der Leichenschau",
+            "default": 2
           }
         },
         "type": "object",
@@ -3101,6 +4258,62 @@
         ],
         "title": "Storno"
       },
+      "TlsModus": {
+        "type": "string",
+        "enum": [
+          "starttls",
+          "ssl"
+        ],
+        "title": "TlsModus"
+      },
+      "Uebersicht": {
+        "properties": {
+          "bereit": {
+            "items": {
+              "$ref": "#/components/schemas/Bereit"
+            },
+            "type": "array",
+            "title": "Bereit"
+          },
+          "geplant": {
+            "items": {
+              "$ref": "#/components/schemas/Versand"
+            },
+            "type": "array",
+            "title": "Geplant"
+          },
+          "zu_drucken": {
+            "items": {
+              "$ref": "#/components/schemas/Versand"
+            },
+            "type": "array",
+            "title": "Zu Drucken"
+          },
+          "probleme": {
+            "items": {
+              "$ref": "#/components/schemas/Versand"
+            },
+            "type": "array",
+            "title": "Probleme"
+          },
+          "versendet": {
+            "items": {
+              "$ref": "#/components/schemas/Versand"
+            },
+            "type": "array",
+            "title": "Versendet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bereit",
+          "geplant",
+          "zu_drucken",
+          "probleme",
+          "versendet"
+        ],
+        "title": "Uebersicht"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -3140,6 +4353,210 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "Versand": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "auftragsnummer": {
+            "type": "integer",
+            "title": "Auftragsnummer"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          },
+          "rechnungsnummer": {
+            "type": "string",
+            "title": "Rechnungsnummer"
+          },
+          "summe": {
+            "type": "string",
+            "title": "Summe"
+          },
+          "weg": {
+            "$ref": "#/components/schemas/Versandweg"
+          },
+          "empfaenger": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Empfaenger"
+          },
+          "empfaenger_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger Email"
+          },
+          "geplant_fuer": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geplant Fuer"
+          },
+          "faellig": {
+            "type": "boolean",
+            "title": "Faellig"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VersandStatus"
+          },
+          "versuche": {
+            "type": "integer",
+            "title": "Versuche"
+          },
+          "letzter_fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letzter Fehler"
+          },
+          "gesendet_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gesendet Am"
+          },
+          "betreff": {
+            "type": "string",
+            "title": "Betreff"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "auftrag_id",
+          "auftragsnummer",
+          "verstorbene",
+          "rechnungsnummer",
+          "summe",
+          "weg",
+          "empfaenger",
+          "empfaenger_email",
+          "geplant_fuer",
+          "faellig",
+          "status",
+          "versuche",
+          "letzter_fehler",
+          "gesendet_am",
+          "betreff",
+          "text"
+        ],
+        "title": "Versand"
+      },
+      "VersandKurz": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VersandStatus"
+          },
+          "weg": {
+            "$ref": "#/components/schemas/Versandweg"
+          },
+          "empfaenger_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger Email"
+          },
+          "geplant_fuer": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geplant Fuer"
+          },
+          "gesendet_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gesendet Am"
+          },
+          "letzter_fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Letzter Fehler"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "weg",
+          "empfaenger_email",
+          "geplant_fuer",
+          "gesendet_am",
+          "letzter_fehler"
+        ],
+        "title": "VersandKurz"
+      },
+      "VersandStatus": {
+        "type": "string",
+        "enum": [
+          "geplant",
+          "in_arbeit",
+          "gesendet",
+          "fehlgeschlagen",
+          "unklar",
+          "abgebrochen"
+        ],
+        "title": "VersandStatus"
+      },
+      "Versandweg": {
+        "type": "string",
+        "enum": [
+          "email",
+          "post"
+        ],
+        "title": "Versandweg"
       },
       "Verstorbene": {
         "properties": {

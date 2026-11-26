@@ -20,6 +20,7 @@ type Adresse = typeof ADRESSE
 
 type AngehoerigerFormular = Adresse & {
   id?: string
+  anrede: '' | 'frau' | 'herr'
   vorname: string
   nachname: string
   verwandtschaft: string
@@ -46,6 +47,7 @@ type Formular = {
 
 const NEUER_ANGEHOERIGER: AngehoerigerFormular = {
   ...ADRESSE,
+  anrede: '',
   vorname: '',
   nachname: '',
   verwandtschaft: '',
@@ -93,6 +95,7 @@ function ausAuftrag(a: Auftrag): Formular {
     bestattungsinstitut_id: a.bestattungsinstitut?.id ?? '',
     angehoerige: a.angehoerige.map((x) => ({
       id: x.id,
+      anrede: x.anrede ?? '',
       vorname: text(x.vorname),
       nachname: x.nachname,
       verwandtschaft: text(x.verwandtschaft),
@@ -132,6 +135,7 @@ function zuEingabe(f: Formular): AuftragEingabe {
     bestattungsinstitut_id: f.bestattungsinstitut_id || null,
     angehoerige: f.angehoerige.map((x) => ({
       id: x.id ?? null,
+      anrede: x.anrede || null,
       vorname: leerZuNull(x.vorname),
       nachname: x.nachname,
       verwandtschaft: leerZuNull(x.verwandtschaft),
@@ -259,6 +263,12 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
         titel={auftrag ? `Auftrag ${auftrag.nummer} bearbeiten` : 'Neuer Auftrag'}
         unterzeile={auftrag && auftrag.rechnungen.length > 0 ? 'Bereits erstellte Rechnungen bleiben unverändert.' : undefined}
       />
+      {auftrag?.status === 'freigegeben' && (
+        <Hinweis art="info">
+          Der Versand dieser Rechnung ist schon geplant. Änderungen hier fließen nicht mehr in Rechnung oder Mail ein – dafür
+          den Versand abbrechen und neu freigeben.
+        </Hinweis>
+      )}
       {allgemeinerFehler && <Hinweis art="fehler">{allgemeinerFehler}</Hinweis>}
       {Object.keys(fehler).length > 0 && <Hinweis art="fehler">Bitte die markierten Felder prüfen.</Hinweis>}
 
@@ -403,9 +413,14 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
                 </div>
                 {fehler[`angehoerige.${i}`] && <p className="mb-3 text-sm text-red-600">{fehler[`angehoerige.${i}`]}</p>}
                 <div className="grid gap-4 sm:grid-cols-6">
+                  <Auswahl label="Anrede" className="sm:col-span-1" hinweis="für Mail und Brief" {...ang(i, 'anrede')}>
+                    <option value="">–</option>
+                    <option value="frau">Frau</option>
+                    <option value="herr">Herr</option>
+                  </Auswahl>
                   <Feld label="Vorname" className="sm:col-span-2" {...ang(i, 'vorname')} />
                   <Feld label="Nachname" required className="sm:col-span-2" {...ang(i, 'nachname')} />
-                  <Feld label="Verwandtschaft" className="sm:col-span-2" {...ang(i, 'verwandtschaft')} />
+                  <Feld label="Verwandtschaft" className="sm:col-span-1" {...ang(i, 'verwandtschaft')} />
                   <Feld label="Telefon" type="tel" className="sm:col-span-3" {...ang(i, 'telefon')} />
                   <Feld label="E-Mail" type="email" className="sm:col-span-3" {...ang(i, 'email')} />
                   <AdressBlock

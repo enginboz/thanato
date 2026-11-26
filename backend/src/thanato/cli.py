@@ -74,3 +74,33 @@ def openapi_exportieren(ziel: Path) -> None:
     schema = create_app(pruefe_db_rolle=False).openapi()
     ziel.write_text(json.dumps(schema, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     typer.echo(f"OpenAPI-Schema geschrieben: {ziel}")
+
+
+@app.command("worker")
+def worker(
+    intervall: Annotated[float, typer.Option(help="Sekunden zwischen zwei Prüfungen")] = 15.0,
+) -> None:
+    """Startet den Versand-Worker (verschickt fällige E-Mails). Beenden mit Strg+C / SIGTERM."""
+    import logging
+    import signal
+    import threading
+
+    from thanato.anwendung.worker import laufen
+    from thanato.db import assert_role_respects_rls, get_engine
+
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    assert_role_respects_rls(get_engine())
+    stopp = threading.Event()
+    signal.signal(signal.SIGTERM, lambda *_: stopp.set())
+    signal.signal(signal.SIGINT, lambda *_: stopp.set())
+    laufen(get_sessionmaker(), stopp, intervall)
+
+
+@app.command("schluessel-erzeugen")
+def schluessel_erzeugen() -> None:
+    """Erzeugt einen Wert für THANATO_GEHEIMSCHLUESSEL (verschlüsselt gespeicherte Zugangsdaten)."""
+    from thanato.security import neuer_geheimschluessel
+
+    typer.echo(neuer_geheimschluessel())

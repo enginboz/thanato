@@ -3,6 +3,7 @@ import type { Stammdaten } from '../api/client'
 import { useStammdaten, useStammdatenSpeichern } from '../api/hooks'
 import { meldungAus, useFeldfehler } from '../lib/fehler'
 import { AdressBlock, AdressWarnung } from '../components/AdressBlock'
+import { MailEinstellungen } from '../components/MailEinstellungen'
 import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen } from '../components/ui'
 import { useAdressBestaetigung } from '../lib/adressen'
 
@@ -16,6 +17,7 @@ const BUNDESLAENDER = {
 const LEER: Stammdaten = {
   praxisname: '', berufsbezeichnung: '', zusatz: '', strasse: '', hausnummer: '', plz: '', ort: '',
   telefon: '', email: '', iban: '', kontoinhaber: '', bic: '', steuernummer: '', bundesland: 'BY',
+  versand_wartezeit_werktage: 2,
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -31,7 +33,13 @@ function alsFormularwerte(daten: Stammdaten | null): Stammdaten {
 export function StammdatenSeite() {
   const { data, isLoading } = useStammdaten()
   if (isLoading || data === undefined) return <p className="text-sm text-slate-500">Lädt …</p>
-  return <StammdatenFormular anfangswerte={alsFormularwerte(data)} />
+  return (
+    <div className="space-y-6">
+      <StammdatenFormular anfangswerte={alsFormularwerte(data)} />
+      {/* Eigenes Formular – nicht verschachtelt im Praxisdaten-Formular */}
+      {data && <MailEinstellungen />}
+    </div>
+  )
 }
 
 function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
@@ -130,6 +138,23 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
             )}
           </div>
           <Feld label="Steuernummer" className="sm:col-span-3" {...feld('steuernummer')} />
+        </div>
+      </Karte>
+
+      <Karte titel="Versand">
+        <div className="grid gap-4 sm:grid-cols-6">
+          <Feld
+            label="Wartefrist in Werktagen"
+            type="number"
+            min={0}
+            max={10}
+            className="sm:col-span-2"
+            {...feld('versand_wartezeit_werktage')}
+          />
+          <p className="self-center text-sm text-slate-500 sm:col-span-4">
+            Freigegebene Rechnungen gehen frühestens so viele Werktage nach der Leichenschau hinaus – immer um 9 Uhr,
+            nie am Wochenende oder an Feiertagen.
+          </p>
         </div>
       </Karte>
 

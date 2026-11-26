@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     nominatim_user_agent: str | None = None
     """Pflicht laut Nominatim-Nutzungsrichtlinie: Anwendungsname und Kontaktadresse."""
 
+    mailversand: Literal["fake", "smtp"] = "fake"
+    """`fake` verschickt nichts (Entwicklung, Tests, Demo). Echte E-Mails nur mit `smtp` – dann
+    gelten die SMTP-Einstellungen der jeweiligen Praxis."""
+    geheimschluessel: SecretStr | None = None
+    """Fernet-Schlüssel für Zugangsdaten in der Datenbank (SMTP-Passwort).
+    Erzeugen mit `thanato schluessel-erzeugen`."""
+
     adresspruefung: Literal["aus", "nominatim", "fake"] | None = None
     """Adressprüfung beim Ausfüllen. Ohne Angabe folgt sie `entfernung`
     (`ors` → `nominatim`, `fake` → `fake`, `aus` → `aus`)."""
@@ -46,6 +53,8 @@ class Settings(BaseSettings):
                 "THANATO_ENTFERNUNG=ors braucht THANATO_ORS_API_KEY "
                 "und THANATO_NOMINATIM_USER_AGENT"
             )
+        if self.mailversand == "smtp" and not self.geheimschluessel:
+            raise ValueError("THANATO_MAILVERSAND=smtp braucht THANATO_GEHEIMSCHLUESSEL")
         if self.adresspruefung_wirksam == "nominatim" and not self.nominatim_user_agent:
             raise ValueError(
                 "Die Adressprüfung über Nominatim braucht THANATO_NOMINATIM_USER_AGENT"

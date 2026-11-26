@@ -2,25 +2,37 @@
 keine Template-Injection und keine Formatierungslogik in der Vorlage."""
 
 import json
+from collections.abc import Sequence
 from datetime import date
 from importlib.resources import files
+from io import BytesIO
 from typing import Any
 
 import segno
 import typst
+from pypdf import PdfWriter
 
 from thanato.domain.geld import formatiere_euro
 from thanato.domain.girocode import girocode_inhalt
 from thanato.models import Rechnung, RechnungStatus
 
 _VORLAGE = files("thanato.pdf") / "rechnung.typ"
+_ANSCHREIBEN = files("thanato.pdf") / "anschreiben.typ"
 
 
 def _datum(iso: str) -> str:
     return date.fromisoformat(iso).strftime("%d.%m.%Y")
 
 
-def rechnungsdaten(rechnung: Rechnung) -> dict[str, Any]:
+def _praxis(rechnung: Rechnung) -> dict[str, str]:
+    return {
+        **{k: v or "" for k, v in rechnung.praxis.items()},
+        # Ältere Schnappschüsse kennen den Kontoinhaber noch nicht: dann der Praxisname
+        "kontoinhaber": rechnung.praxis.get("kontoinhaber") or rechnung.praxis["praxisname"],
+    }
+
+
+def rechnungsdaten(rechnung: Rechnung, *, entwurf: bool = False) -> dict[str, Any]:
     leistung = rechnung.leistung
     return {
         "nummer": rechnung.nummer,
@@ -30,17 +42,14 @@ def rechnungsdaten(rechnung: Rechnung) -> dict[str, Any]:
         "verstorbene": f"{leistung['verstorbene_name']} "
         f"(* {_datum(leistung['verstorbene_geburtsdatum'])})",
         "empfaenger": rechnung.empfaenger_zeilen,
-        "praxis": {
-            **{k: v or "" for k, v in rechnung.praxis.items()},
-            # Ältere Schnappschüsse kennen den Kontoinhaber noch nicht: dann der Praxisname
-            "kontoinhaber": rechnung.praxis.get("kontoinhaber") or rechnung.praxis["praxisname"],
-        },
+        "praxis": _praxis(rechnung),
         "positionen": [
             {"kurz": p.kurz, "beschreibung": p.beschreibung, "betrag": formatiere_euro(p.betrag)}
             for p in rechnung.positionen
         ],
         "summe": formatiere_euro(rechnung.summe),
         "storniert": rechnung.status == RechnungStatus.STORNIERT,
+        "entwurf": entwurf,
     }
 
 
@@ -65,13 +74,9 @@ def _qr_svg(inhalt: str) -> str:
     return str(qr.svg_inline(scale=1, border=0, dark="#000"))
 
 
-def rechnung_pdf(rechnung: Rechnung) -> bytes:
-    daten = json.dumps(rechnungsdaten(rechnung), ensure_ascii=False)
-    eingaben = {"daten": daten}
-    if (inhalt := girocode(rechnung)) is not None:
-        eingaben["girocode"] = _qr_svg(inhalt)
+def _kompilieren(vorlage: Any, eingaben: dict[str, str]) -> bytes:
     ergebnis = typst.compile(
-        str(_VORLAGE),
+        str(vorlage),
         sys_inputs=eingaben,
         ignore_system_fonts=True,  # gleiche Ausgabe lokal und im Container
         pdf_standards=["a-2b"],  # archivtauglich
@@ -79,3 +84,38 @@ def rechnung_pdf(rechnung: Rechnung) -> bytes:
     if not isinstance(ergebnis, bytes):
         raise TypeError("Typst hat kein PDF geliefert")
     return ergebnis
+
+
+def rechnung_pdf(rechnung: Rechnung, *, entwurf: bool = False) -> bytes:
+    """Rechnungs-PDF. Entwürfe (Vorschau vor der Freigabe) tragen ein Wasserzeichen und keinen
+    GiroCode – ein Entwurf soll nicht versehentlich bezahlt werden."""
+    eingaben = {"daten": json.dumps(rechnungsdaten(rechnung, entwurf=entwurf), ensure_ascii=False)}
+    if not entwurf and (inhalt := girocode(rechnung)) is not None:
+        eingaben["girocode"] = _qr_svg(inhalt)
+    return _kompilieren(_VORLAGE, eingaben)
+
+
+def anschreiben_pdf(rechnung: Rechnung, text: str) -> bytes:
+    """Begleitschreiben für den Postversand. Absätze sind durch Leerzeilen getrennt."""
+    daten = {
+        "nummer": rechnung.nummer,
+        "datum": rechnung.rechnungsdatum.strftime("%d.%m.%Y"),
+        "praxis": _praxis(rechnung),
+        "empfaenger": rechnung.empfaenger_zeilen,
+        "absaetze": [absatz.split("\n") for absatz in text.split("\n\n")],
+    }
+    return _kompilieren(_ANSCHREIBEN, {"daten": json.dumps(daten, ensure_ascii=False)})
+
+
+def zusammenfuegen(pdfs: Sequence[bytes]) -> bytes:
+    schreiber = PdfWriter()
+    for pdf in pdfs:
+        schreiber.append(BytesIO(pdf))
+    ausgabe = BytesIO()
+    schreiber.write(ausgabe)
+    return ausgabe.getvalue()
+
+
+def brief_pdf(rechnung: Rechnung, text: str) -> bytes:
+    """Postsendung: Begleitschreiben (Anschrift im Fenster) und dahinter die Rechnung."""
+    return zusammenfuegen([anschreiben_pdf(rechnung, text), rechnung_pdf(rechnung)])

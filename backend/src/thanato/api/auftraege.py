@@ -1,16 +1,18 @@
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from pydantic import EmailStr, Field, model_validator
 from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import object_session
 
 from thanato.anwendung import rechnungen as rechnungslogik
+from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.auftraege import ermittle_fahrstrecke, naechste_auftragsnummer, protokolliere
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
@@ -22,15 +24,20 @@ from thanato.domain.empfaenger import EmpfaengerArt
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.gebuehren import summe
 from thanato.domain.status import Aktion, AuftragStatus, erlaubte_aktionen
+from thanato.domain.versandtermin import ZEITZONE
 from thanato.models import (
     Angehoeriger,
+    Anrede,
     Auftrag,
     FahrstreckeQuelle,
     MeldeadresseArt,
     OrganisationTyp,
     RechnungStatus,
     Stammdaten,
+    VersandStatus,
+    Versandweg,
 )
+from thanato.pdf import rechnung_pdf
 
 router = APIRouter(prefix="/auftraege", tags=["auftraege"])
 
@@ -47,6 +54,7 @@ class Verstorbene(Modell):
 
 class AngehoerigerEingabe(OptionaleAdresse):
     id: uuid.UUID | None = None
+    anrede: Anrede | None = None
     vorname: OptText = Field(default=None, max_length=120)
     nachname: Text = Field(max_length=120)
     verwandtschaft: OptText = Field(default=None, max_length=80)
@@ -127,6 +135,16 @@ class EreignisDaten(Modell):
     benutzer: str | None
 
 
+class VersandKurz(Modell):
+    id: uuid.UUID
+    status: VersandStatus
+    weg: Versandweg
+    empfaenger_email: str | None
+    geplant_fuer: datetime
+    gesendet_am: datetime | None
+    letzter_fehler: str | None
+
+
 class AuftragDaten(Modell):
     id: uuid.UUID
     nummer: int
@@ -152,6 +170,10 @@ class AuftragDaten(Modell):
     rechnungen: list[RechnungDaten]
     verlauf: list[EreignisDaten]
     erlaubte_aktionen: list[Aktion]
+    versand: VersandKurz | None = Field(description="Laufender bzw. letzter Versand der Rechnung")
+    versandtermin: datetime | None = Field(
+        description="Wann eine Freigabe jetzt versenden würde (nur wenn freigebbar)"
+    )
 
 
 class AuftragZeile(Modell):
@@ -217,6 +239,26 @@ def _meldeadresse(a: Auftrag) -> Adresse | None:
     return None
 
 
+def _versand(a: Auftrag) -> VersandKurz | None:
+    alle = [
+        v for r in a.rechnungen for v in r.versandauftraege if v.status != VersandStatus.ABGEBROCHEN
+    ]
+    if not alle:
+        return None
+    v = max(alle, key=lambda v: v.erstellt_am)
+    return VersandKurz.model_validate(v)
+
+
+def _versandtermin(a: Auftrag) -> datetime | None:
+    if a.status not in (AuftragStatus.ERFASST, AuftragStatus.ABGERECHNET):
+        return None
+    db = object_session(a)
+    stammdaten = db.get(Stammdaten, a.mandant_id) if db else None
+    if stammdaten is None:
+        return None
+    return versandlogik.geplanter_termin(a, stammdaten, datetime.now(UTC))
+
+
 def _daten(a: Auftrag) -> AuftragDaten:
     return AuftragDaten(
         id=a.id,
@@ -260,6 +302,8 @@ def _daten(a: Auftrag) -> AuftragDaten:
             for e in sorted(a.ereignisse, key=lambda e: e.zeitpunkt, reverse=True)
         ],
         erlaubte_aktionen=erlaubte_aktionen(a.status),
+        versand=_versand(a),
+        versandtermin=_versandtermin(a),
     )
 
 
@@ -490,6 +534,61 @@ def fahrstrecke_berechnen(
         raise _fachlich(e) from e
     db.commit()
     return _daten(auftrag)
+
+
+class EinzelFreigabe(Modell):
+    sofort: bool = False
+
+
+@router.post("/{aid}/freigabe", responses={409: {"model": Meldung}})
+def freigeben(
+    aid: uuid.UUID, eingabe: EinzelFreigabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    auftrag = lade_auftrag(db, aid)
+    try:
+        versandlogik.freigeben(
+            db,
+            auftrag,
+            db.get(Stammdaten, benutzer.mandant_id),
+            benutzer,
+            datetime.now(UTC),
+            sofort=eingabe.sofort,
+        )
+        db.commit()
+    except FachlicherFehler as e:
+        db.rollback()
+        raise _fachlich(e) from e
+    return _daten(auftrag)
+
+
+@router.get(
+    "/{aid}/rechnungsvorschau.pdf",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}, 409: {"model": Meldung}},
+)
+def rechnungsvorschau_pdf(
+    aid: uuid.UUID,
+    benutzer: AktuellerBenutzer,
+    db: DbSession,
+    fahrtkosten_abweichend: Annotated[Decimal | None, Query(ge=0)] = None,
+) -> Response:
+    """PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert."""
+    auftrag = lade_auftrag(db, aid)
+    stammdaten = db.get(Stammdaten, benutzer.mandant_id)
+    try:
+        if stammdaten is None:
+            raise FachlicherFehler("Bitte zuerst die Praxisdaten hinterlegen.")
+        termin = versandlogik.geplanter_termin(auftrag, stammdaten, datetime.now(UTC))
+        entwurf = rechnungslogik.rechnung_entwurf(
+            auftrag, stammdaten, termin.astimezone(ZEITZONE).date(), fahrtkosten_abweichend
+        )
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    return Response(
+        rechnung_pdf(entwurf, entwurf=True),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="Entwurf_{entwurf.nummer}.pdf"'},
+    )
 
 
 @router.get("/{aid}/rechnungsvorschau", responses={409: {"model": Meldung}})

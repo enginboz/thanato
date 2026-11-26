@@ -174,7 +174,9 @@ export function Hinweis({ art, children }: { art: 'fehler' | 'erfolg' | 'info'; 
 
 const STATUS: Record<AuftragStatus, { text: string; stil: string }> = {
   erfasst: { text: 'Erfasst', stil: 'bg-slate-100 text-slate-700' },
-  abgerechnet: { text: 'Abgerechnet', stil: 'bg-amber-100 text-amber-800' },
+  abgerechnet: { text: 'Abgerechnet', stil: 'bg-violet-100 text-violet-800' },
+  freigegeben: { text: 'Freigegeben', stil: 'bg-sky-100 text-sky-800' },
+  versendet: { text: 'Versendet', stil: 'bg-amber-100 text-amber-800' },
   bezahlt: { text: 'Bezahlt', stil: 'bg-emerald-100 text-emerald-800' },
 }
 

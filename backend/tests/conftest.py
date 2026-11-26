@@ -5,6 +5,9 @@ os.environ.setdefault(
     "THANATO_DATABASE_URL", "postgresql://thanato:thanato@127.0.0.1:5433/thanato_test"
 )
 os.environ["THANATO_SESSION_COOKIE_SECURE"] = "false"
+os.environ["THANATO_MAILVERSAND"] = "fake"
+# Fester Testschlüssel (nur für Tests): verschlüsselte Zugangsdaten
+os.environ["THANATO_GEHEIMSCHLUESSEL"] = "bmVyZ2VuZC1ub2NoLWVpbi10ZXN0c2NobHVlc3NlbCE="
 
 import pytest
 from alembic import command

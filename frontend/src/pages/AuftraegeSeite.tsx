@@ -8,7 +8,8 @@ import { datum, euro } from '../lib/format'
 const FILTER: { wert?: AuftragStatus; text: string }[] = [
   { text: 'Alle' },
   { wert: 'erfasst', text: 'Erfasst' },
-  { wert: 'abgerechnet', text: 'Offen' },
+  { wert: 'freigegeben', text: 'Freigegeben' },
+  { wert: 'versendet', text: 'Versendet' },
   { wert: 'bezahlt', text: 'Bezahlt' },
 ]
 

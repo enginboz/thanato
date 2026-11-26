@@ -16,7 +16,7 @@ def test_auftrag_anlegen(client: TestClient, db: Session, entfernung: StubEntfer
     assert auftrag["fahrstrecke_quelle"] == "berechnet"
     assert auftrag["empfaenger"]["bezeichnung"] == "Anna Beispiel"
     assert auftrag["angehoerige"][0]["ist_rechnungsempfaenger"] is True
-    assert auftrag["erlaubte_aktionen"] == ["Rechnung erstellen"]
+    assert auftrag["erlaubte_aktionen"] == ["Rechnung erstellen", "Rechnung freigeben"]
     # Neueste zuerst
     assert [e["text"] for e in auftrag["verlauf"]] == [
         "Fahrstrecke berechnet: 7 km",

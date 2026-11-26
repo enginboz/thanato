@@ -6,7 +6,10 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 |---|---|---|
 | 0 | Fundament: Login, Mandanten, Praxisdaten, CI, Deployment | ✅ |
 | 1 | Aufträge mit Angehörigen erfassen, Institute & Behörden, Empfänger, automatische Fahrstrecke, GOÄ-Berechnung (versionierte Gebührenordnung), Rechnungs-PDF (PDF/A), Storno, „bezahlt“ markieren | ✅ |
-| 2 | E-Mail-Versand mit Prüfliste und Freigabe (Outbox), Übersicht offen/überfällig, Datenmigration aus der Altanwendung → **Umstieg** | |
+| 2a | Versand: Freigabe mit geplantem Termin (Werktage, 9 Uhr), E-Mail über Outbox und Worker, Post mit Begleitschreiben, Archiv, SMTP je Praxis | ✅ |
+| 2b | Offene Posten: Übersicht offen / überfällig | |
+| 2c | Mahnungen (Ablauf wird gemeinsam erarbeitet) | |
+| 2d | Betrieb auf dem Pi (HTTPS, Backups) und Datenmigration aus der Altanwendung → **Umstieg** | |
 | 3 | Zahlungen erfassen, optional nach Actual Budget buchen, Sammelzahlungen | |
 | 4 | Anfragen an Institute, Postversand, Mahnungen, Anlagen | |
 | 5 | Öffentliche Demo, Fallstudie, Screencast | |
@@ -14,7 +17,8 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 
 ## Bewusst später
 
-- Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt)
+- Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt), inkl. Postversand an
+  Behörden (Begleitschreiben ja/nein)
 - Wiederkehrende Adressen (Bestattungsinstitute, Pflegeheime mit mehreren Bewohnern) als
   auswählbare Orte für Einsatzort und Meldeadresse
 - Passkeys (WebAuthn) als Login-Alternative

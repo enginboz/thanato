@@ -19,17 +19,31 @@ from thanato.domain.status import Aktion, AuftragStatus, erlaubte_aktionen, naec
 ADRESSE = Adresse("Hauptstraße", "4a", "80331", "München")
 
 
-def test_statusmaschine_normaler_ablauf() -> None:
+def test_statusmaschine_normaler_ablauf_mit_versand() -> None:
+    status = AuftragStatus.ERFASST
+    for aktion, erwartet in [
+        (Aktion.RECHNUNG_FREIGEBEN, AuftragStatus.FREIGEGEBEN),
+        (Aktion.ALS_VERSENDET_ERFASSEN, AuftragStatus.VERSENDET),
+        (Aktion.ZAHLUNG_ERFASSEN, AuftragStatus.BEZAHLT),
+    ]:
+        status = naechster_status(status, aktion)
+        assert status == erwartet
+
+
+def test_manuelle_rechnung_ohne_versand_bleibt_moeglich() -> None:
     status = naechster_status(AuftragStatus.ERFASST, Aktion.RECHNUNG_ERSTELLEN)
-    assert status == AuftragStatus.ABGERECHNET
     assert naechster_status(status, Aktion.ZAHLUNG_ERFASSEN) == AuftragStatus.BEZAHLT
 
 
-def test_storno_fuehrt_zurueck_zu_erfasst() -> None:
-    assert (
-        naechster_status(AuftragStatus.ABGERECHNET, Aktion.RECHNUNG_STORNIEREN)
-        == AuftragStatus.ERFASST
-    )
+@pytest.mark.parametrize(
+    ("aktion", "ziel"),
+    [
+        (Aktion.VERSAND_ABBRECHEN, AuftragStatus.ABGERECHNET),
+        (Aktion.VERSAND_ABBRECHEN_MIT_STORNO, AuftragStatus.ERFASST),
+    ],
+)
+def test_versand_abbrechen(aktion: Aktion, ziel: AuftragStatus) -> None:
+    assert naechster_status(AuftragStatus.FREIGEGEBEN, aktion) == ziel
 
 
 @pytest.mark.parametrize(
@@ -37,6 +51,8 @@ def test_storno_fuehrt_zurueck_zu_erfasst() -> None:
     [
         (AuftragStatus.ERFASST, Aktion.ZAHLUNG_ERFASSEN),
         (AuftragStatus.ABGERECHNET, Aktion.RECHNUNG_ERSTELLEN),
+        (AuftragStatus.FREIGEGEBEN, Aktion.ZAHLUNG_ERFASSEN),  # erst versenden oder abbrechen
+        (AuftragStatus.FREIGEGEBEN, Aktion.RECHNUNG_STORNIEREN),  # dafür gibt es „abbrechen“
         (AuftragStatus.BEZAHLT, Aktion.RECHNUNG_STORNIEREN),
     ],
 )
@@ -47,9 +63,9 @@ def test_unerlaubte_uebergaenge(status: AuftragStatus, aktion: Aktion) -> None:
 
 def test_erlaubte_aktionen() -> None:
     assert erlaubte_aktionen(AuftragStatus.BEZAHLT) == []
-    assert set(erlaubte_aktionen(AuftragStatus.ABGERECHNET)) == {
-        Aktion.RECHNUNG_STORNIEREN,
-        Aktion.ZAHLUNG_ERFASSEN,
+    assert set(erlaubte_aktionen(AuftragStatus.ERFASST)) == {
+        Aktion.RECHNUNG_ERSTELLEN,
+        Aktion.RECHNUNG_FREIGEBEN,
     }
 
 

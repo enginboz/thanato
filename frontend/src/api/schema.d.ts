@@ -195,6 +195,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/freigabe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Freigeben */
+        post: operations["freigeben_api_auftraege__aid__freigabe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}/rechnungsvorschau.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rechnungsvorschau Pdf
+         * @description PDF-Entwurf (Wasserzeichen, ohne GiroCode) – wird nicht gespeichert.
+         */
+        get: operations["rechnungsvorschau_pdf_api_auftraege__aid__rechnungsvorschau_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/rechnungsvorschau": {
         parameters: {
             query?: never;
@@ -338,6 +375,176 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/versand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uebersicht */
+        get: operations["uebersicht_api_versand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versand/freigeben": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Freigeben
+         * @description Gibt mehrere Aufträge frei. Jeder für sich: Ein Fehler hält die anderen nicht auf.
+         */
+        post: operations["freigeben_api_versand_freigeben_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versand/{vid}/abbrechen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abbrechen */
+        post: operations["abbrechen_api_versand__vid__abbrechen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versand/{vid}/erneut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Erneut */
+        post: operations["erneut_api_versand__vid__erneut_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versand/{vid}/als-versendet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Als Versendet
+         * @description Von Hand abschließen – für gedruckte Briefe oder geklärte unklare Fälle.
+         */
+        post: operations["als_versendet_api_versand__vid__als_versendet_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versand/druck": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Druck
+         * @description Sammel-PDF der ausgewählten Briefe (Begleitschreiben + Rechnung je Fall). Markiert nichts –
+         *     erst nach dem Drucken werden die Briefe als versendet erfasst.
+         */
+        post: operations["druck_api_versand_druck_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/versand/{vid}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Versand Pdf
+         * @description Das versendete PDF aus dem Archiv – bzw. vor dem Versand so, wie es hinausgehen wird.
+         */
+        get: operations["versand_pdf_api_versand__vid__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/einstellungen/mail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mail Lesen */
+        get: operations["mail_lesen_api_einstellungen_mail_get"];
+        /** Mail Speichern */
+        put: operations["mail_speichern_api_einstellungen_mail_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/einstellungen/mail/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mail Testen
+         * @description Schickt eine Testmail an die eigene Absenderadresse.
+         */
+        post: operations["mail_testen_api_einstellungen_mail_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -357,7 +564,7 @@ export interface components {
          * Aktion
          * @enum {string}
          */
-        Aktion: "Rechnung erstellen" | "Rechnung stornieren" | "Zahlung erfassen";
+        Aktion: "Rechnung erstellen" | "Rechnung freigeben" | "Versand abbrechen" | "Versand abbrechen und Rechnung stornieren" | "Als versendet erfassen" | "Rechnung stornieren" | "Zahlung erfassen";
         /** AngehoerigerDaten */
         AngehoerigerDaten: {
             /** Strasse */
@@ -373,6 +580,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            anrede?: components["schemas"]["Anrede"] | null;
             /** Vorname */
             vorname?: string | null;
             /** Nachname */
@@ -398,6 +606,7 @@ export interface components {
             ort?: string | null;
             /** Id */
             id?: string | null;
+            anrede?: components["schemas"]["Anrede"] | null;
             /** Vorname */
             vorname?: string | null;
             /** Nachname */
@@ -409,6 +618,11 @@ export interface components {
             /** Email */
             email?: string | null;
         };
+        /**
+         * Anrede
+         * @enum {string}
+         */
+        Anrede: "frau" | "herr";
         /** AuftragDaten */
         AuftragDaten: {
             /**
@@ -455,6 +669,13 @@ export interface components {
             verlauf: components["schemas"]["EreignisDaten"][];
             /** Erlaubte Aktionen */
             erlaubte_aktionen: components["schemas"]["Aktion"][];
+            /** @description Laufender bzw. letzter Versand der Rechnung */
+            versand: components["schemas"]["VersandKurz"] | null;
+            /**
+             * Versandtermin
+             * @description Wann eine Freigabe jetzt versenden würde (nur wenn freigebbar)
+             */
+            versandtermin: string | null;
         };
         /** AuftragEingabe */
         AuftragEingabe: {
@@ -499,7 +720,7 @@ export interface components {
          * AuftragStatus
          * @enum {string}
          */
-        AuftragStatus: "erfasst" | "abgerechnet" | "bezahlt";
+        AuftragStatus: "erfasst" | "abgerechnet" | "freigegeben" | "versendet" | "bezahlt";
         /** AuftragZeile */
         AuftragZeile: {
             /**
@@ -524,6 +745,42 @@ export interface components {
             /** Summe */
             summe: string | null;
         };
+        /** Auswahl */
+        Auswahl: {
+            /** Versand Ids */
+            versand_ids: string[];
+        };
+        /**
+         * Bereit
+         * @description Ein Auftrag, der freigegeben werden kann – oder der Grund, warum (noch) nicht.
+         */
+        Bereit: {
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Auftragsnummer */
+            auftragsnummer: number;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Verstorbene */
+            verstorbene: string;
+            /** Empfaenger */
+            empfaenger: string | null;
+            weg: components["schemas"]["Versandweg"] | null;
+            /** Summe */
+            summe: string | null;
+            /** Termin */
+            termin: string | null;
+            /** Warnungen */
+            warnungen: string[];
+            /** Hindernis */
+            hindernis: string | null;
+        };
         /** Bezahlt */
         Bezahlt: {
             /**
@@ -531,6 +788,14 @@ export interface components {
              * Format: date
              */
             am: string;
+        };
+        /** EinzelFreigabe */
+        EinzelFreigabe: {
+            /**
+             * Sofort
+             * @default false
+             */
+            sofort: boolean;
         };
         /**
          * Empfaenger
@@ -617,6 +882,28 @@ export interface components {
          * @enum {string}
          */
         FahrstreckeQuelle: "berechnet" | "manuell";
+        /** Freigabe */
+        Freigabe: {
+            /** Auftrag Ids */
+            auftrag_ids: string[];
+            /**
+             * Sofort
+             * @default false
+             */
+            sofort: boolean;
+        };
+        /** FreigabeErgebnis */
+        FreigabeErgebnis: {
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Ok */
+            ok: boolean;
+            /** Meldung */
+            meldung: string;
+        };
         /**
          * Geschlecht
          * @enum {string}
@@ -662,6 +949,56 @@ export interface components {
             email: string;
             /** Passwort */
             passwort: string;
+        };
+        /** MailDaten */
+        MailDaten: {
+            /**
+             * Modus
+             * @description fake = es wird nichts verschickt; smtp = echter Versand
+             */
+            modus: string;
+            /** Smtp Host */
+            smtp_host?: string | null;
+            /** Smtp Port */
+            smtp_port?: number | null;
+            tls?: components["schemas"]["TlsModus"] | null;
+            /** Zertifikat Pruefen */
+            zertifikat_pruefen?: boolean | null;
+            /** Benutzer */
+            benutzer?: string | null;
+            /** Absender */
+            absender?: string | null;
+            /**
+             * Passwort Gesetzt
+             * @default false
+             */
+            passwort_gesetzt: boolean;
+        };
+        /** MailEingabe */
+        MailEingabe: {
+            /** Smtp Host */
+            smtp_host: string;
+            /** Smtp Port */
+            smtp_port: number;
+            /** @default starttls */
+            tls: components["schemas"]["TlsModus"];
+            /**
+             * Zertifikat Pruefen
+             * @default true
+             */
+            zertifikat_pruefen: boolean;
+            /** Benutzer */
+            benutzer: string;
+            /**
+             * Passwort
+             * @description Leer lassen, um das gespeicherte Passwort zu behalten
+             */
+            passwort?: string | null;
+            /**
+             * Absender
+             * Format: email
+             */
+            absender: string;
         };
         /** MandantInfo */
         MandantInfo: {
@@ -886,6 +1223,12 @@ export interface components {
              * @default BY
              */
             bundesland: string;
+            /**
+             * Versand Wartezeit Werktage
+             * @description Versand frühestens so viele Werktage nach der Leichenschau
+             * @default 2
+             */
+            versand_wartezeit_werktage: number;
         };
         /** Storno */
         Storno: {
@@ -893,6 +1236,24 @@ export interface components {
             grund: string;
             /** Am */
             am?: string | null;
+        };
+        /**
+         * TlsModus
+         * @enum {string}
+         */
+        TlsModus: "starttls" | "ssl";
+        /** Uebersicht */
+        Uebersicht: {
+            /** Bereit */
+            bereit: components["schemas"]["Bereit"][];
+            /** Geplant */
+            geplant: components["schemas"]["Versand"][];
+            /** Zu Drucken */
+            zu_drucken: components["schemas"]["Versand"][];
+            /** Probleme */
+            probleme: components["schemas"]["Versand"][];
+            /** Versendet */
+            versendet: components["schemas"]["Versand"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -907,6 +1268,81 @@ export interface components {
             /** Context */
             ctx?: Record<string, never>;
         };
+        /** Versand */
+        Versand: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Auftragsnummer */
+            auftragsnummer: number;
+            /** Verstorbene */
+            verstorbene: string;
+            /** Rechnungsnummer */
+            rechnungsnummer: string;
+            /** Summe */
+            summe: string;
+            weg: components["schemas"]["Versandweg"];
+            /** Empfaenger */
+            empfaenger: string[];
+            /** Empfaenger Email */
+            empfaenger_email: string | null;
+            /**
+             * Geplant Fuer
+             * Format: date-time
+             */
+            geplant_fuer: string;
+            /** Faellig */
+            faellig: boolean;
+            status: components["schemas"]["VersandStatus"];
+            /** Versuche */
+            versuche: number;
+            /** Letzter Fehler */
+            letzter_fehler: string | null;
+            /** Gesendet Am */
+            gesendet_am: string | null;
+            /** Betreff */
+            betreff: string;
+            /** Text */
+            text: string;
+        };
+        /** VersandKurz */
+        VersandKurz: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["VersandStatus"];
+            weg: components["schemas"]["Versandweg"];
+            /** Empfaenger Email */
+            empfaenger_email: string | null;
+            /**
+             * Geplant Fuer
+             * Format: date-time
+             */
+            geplant_fuer: string;
+            /** Gesendet Am */
+            gesendet_am: string | null;
+            /** Letzter Fehler */
+            letzter_fehler: string | null;
+        };
+        /**
+         * VersandStatus
+         * @enum {string}
+         */
+        VersandStatus: "geplant" | "in_arbeit" | "gesendet" | "fehlgeschlagen" | "unklar" | "abgebrochen";
+        /**
+         * Versandweg
+         * @enum {string}
+         */
+        Versandweg: "email" | "post";
         /** Verstorbene */
         Verstorbene: {
             /** Nachname */
@@ -1461,6 +1897,96 @@ export interface operations {
             };
         };
     };
+    freigeben_api_auftraege__aid__freigabe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EinzelFreigabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rechnungsvorschau_pdf_api_auftraege__aid__rechnungsvorschau_pdf_get: {
+        parameters: {
+            query?: {
+                fahrtkosten_abweichend?: number | string | null;
+            };
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     rechnungsvorschau_api_auftraege__aid__rechnungsvorschau_get: {
         parameters: {
             query?: {
@@ -1765,6 +2291,381 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Vorschlag"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uebersicht_api_versand_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Uebersicht"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    freigeben_api_versand_freigeben_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Freigabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreigabeErgebnis"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abbrechen_api_versand__vid__abbrechen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Versand"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erneut_api_versand__vid__erneut_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Versand"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    als_versendet_api_versand__vid__als_versendet_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Versand"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    druck_api_versand_druck_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Auswahl"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    versand_pdf_api_versand__vid__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mail_lesen_api_einstellungen_mail_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mail_speichern_api_einstellungen_mail_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mail_testen_api_einstellungen_mail_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
                 };
             };
             /** @description Validation Error */

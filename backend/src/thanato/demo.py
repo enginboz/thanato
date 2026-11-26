@@ -17,8 +17,14 @@ import holidays
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.auftraege import protokolliere
-from thanato.anwendung.rechnungen import erstelle_rechnung, markiere_bezahlt, storniere
+from thanato.anwendung.rechnungen import (
+    erstelle_rechnung,
+    gueltige_rechnung,
+    markiere_bezahlt,
+    storniere,
+)
 from thanato.db import bind_mandant
 from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt, InstitutRechnungen
@@ -31,6 +37,7 @@ from thanato.models import (
     MeldeadresseArt,
     Organisation,
     OrganisationTyp,
+    Rechnung,
     Stammdaten,
 )
 from thanato.security import hash_passwort
@@ -58,7 +65,7 @@ class Fall:
     empfaenger: (
         str  # "angehoeriger", "angehoeriger_email", "institut", "weiterleitung", "behoerde", ""
     )
-    ziel: str  # "erfasst", "abgerechnet", "bezahlt", "storno_neu"
+    ziel: str  # erfasst | abgerechnet | freigegeben | versendet | bezahlt | storno_neu
     besondere_umstaende: bool = False
     manuell: bool = False
     fahrtkosten_anteilig: Decimal | None = None
@@ -78,16 +85,16 @@ def _letzter_samstag(heute: date, mindestens_vor: int) -> date:
 
 def _faelle(heute: date) -> list[tuple[date, Fall]]:
     feste = [
-        (2, Fall(2, time(14, 10), 4, "angehoeriger", "erfasst")),
+        (2, Fall(2, time(14, 10), 4, "angehoeriger", "freigegeben")),
         (1, Fall(1, time(3, 40), 9, "", "erfasst")),
         (3, Fall(3, time(16, 45), 14, "angehoeriger", "erfasst", manuell=True)),
-        (5, Fall(5, time(21, 15), 12, "institut", "abgerechnet", melde="abweichend")),
-        (12, Fall(12, time(23, 50), 31, "angehoeriger", "abgerechnet", melde="abweichend")),
+        (5, Fall(5, time(21, 15), 12, "institut", "versendet", melde="abweichend")),
+        (12, Fall(12, time(23, 50), 31, "angehoeriger", "versendet", melde="abweichend")),
         (20, Fall(20, time(7, 20), 1, "behoerde", "bezahlt", besondere_umstaende=True,
                   melde="unbekannt")),
         (25, Fall(25, time(16, 0), 18, "angehoeriger_email", "bezahlt")),
         (30, Fall(30, time(5, 30), 8, "angehoeriger", "storno_neu")),
-        (33, Fall(33, time(10, 5), 6, "angehoeriger", "abgerechnet",
+        (33, Fall(33, time(10, 5), 6, "angehoeriger", "versendet",
                   fahrtkosten_anteilig=Decimal("5.12"), haushalt=1)),
         (33, Fall(33, time(10, 5), 6, "angehoeriger", "abgerechnet",
                   fahrtkosten_anteilig=Decimal("5.11"), haushalt=1)),
@@ -95,7 +102,7 @@ def _faelle(heute: date) -> list[tuple[date, Fall]]:
     ergebnis = [(heute - timedelta(days=t), f) for t, f in feste]
     samstag = _letzter_samstag(heute, 8)
     ergebnis.append(
-        (samstag, Fall((heute - samstag).days, time(10, 30), 2, "angehoeriger", "abgerechnet"))
+        (samstag, Fall((heute - samstag).days, time(10, 30), 2, "angehoeriger", "versendet"))
     )
     feiertag = _letzter_feiertag(heute)
     ergebnis.append(
@@ -127,6 +134,26 @@ def _zeitpunkt(tag: date, uhr: time = time(9)) -> datetime:
 
 def _datiere_letztes_ereignis(auftrag: Auftrag, wann: datetime) -> None:
     auftrag.ereignisse[-1].zeitpunkt = wann
+
+
+def _gueltige(auftrag: Auftrag) -> Rechnung:
+    rechnung = gueltige_rechnung(auftrag)
+    if rechnung is None:
+        raise RuntimeError(f"Demo: Auftrag {auftrag.nummer} hat keine gültige Rechnung")
+    return rechnung
+
+
+def _versenden(
+    db: Session, auftrag: Auftrag, stammdaten: Stammdaten, benutzer: Benutzer, an: date
+) -> None:
+    """Sofort freigeben und als versendet erfassen – datiert auf den Versandtag."""
+    jetzt = _zeitpunkt(an)
+    va = versandlogik.freigeben(db, auftrag, stammdaten, benutzer, jetzt, sofort=True)
+    _datiere_letztes_ereignis(auftrag, jetzt)
+    db.flush()
+    versandlogik.als_versendet_erfassen(db, va, None, jetzt)
+    _datiere_letztes_ereignis(auftrag, jetzt + timedelta(minutes=1))
+    db.flush()
 
 
 def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Mandant | None:
@@ -290,25 +317,37 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
 
         if fall.ziel == "erfasst":
             continue
-        rechnungstag = min(tag + timedelta(days=2), heute)
+        if fall.ziel == "freigegeben":  # Versand nach der Regel geplant
+            versandlogik.freigeben(db, auftrag, stammdaten, benutzer, datetime.now(UTC))
+            db.flush()
+            continue
+
+        versandtag = min(tag + timedelta(days=2), heute)
+
+        # Anteilige Fahrtkosten gibt es nur über die von Hand erstellte Rechnung
+        if fall.fahrtkosten_anteilig is not None or fall.ziel == "abgerechnet":
+            erstelle_rechnung(auftrag, stammdaten, benutzer, versandtag, fall.fahrtkosten_anteilig)
+            _datiere_letztes_ereignis(auftrag, _zeitpunkt(versandtag))
+            db.flush()
+            if fall.ziel == "abgerechnet":
+                continue
+
         if fall.ziel == "storno_neu":
-            erste = erstelle_rechnung(auftrag, stammdaten, benutzer, rechnungstag)
-            _datiere_letztes_ereignis(auftrag, _zeitpunkt(rechnungstag))
-            db.flush()
+            _versenden(db, auftrag, stammdaten, benutzer, versandtag)
             storniere(
-                erste, benutzer, "Falscher Rechnungsempfänger", rechnungstag + timedelta(days=3)
+                _gueltige(auftrag),
+                benutzer,
+                "Falscher Rechnungsempfänger",
+                versandtag + timedelta(days=3),
             )
-            _datiere_letztes_ereignis(auftrag, _zeitpunkt(rechnungstag + timedelta(days=3)))
-            rechnungstag += timedelta(days=3)
+            _datiere_letztes_ereignis(auftrag, _zeitpunkt(versandtag + timedelta(days=3)))
+            versandtag += timedelta(days=3)
             db.flush()
-        rechnung = erstelle_rechnung(
-            auftrag, stammdaten, benutzer, rechnungstag, fall.fahrtkosten_anteilig
-        )
-        _datiere_letztes_ereignis(auftrag, _zeitpunkt(rechnungstag))
-        db.flush()
+        _versenden(db, auftrag, stammdaten, benutzer, versandtag)
+
         if fall.ziel in ("bezahlt", "storno_neu"):
-            bezahlt_am = min(rechnungstag + timedelta(days=rng.randint(6, 20)), heute)
-            markiere_bezahlt(rechnung, benutzer, bezahlt_am)
+            bezahlt_am = min(versandtag + timedelta(days=rng.randint(6, 20)), heute)
+            markiere_bezahlt(_gueltige(auftrag), benutzer, bezahlt_am)
             _datiere_letztes_ereignis(auftrag, _zeitpunkt(bezahlt_am, time(11)))
             db.flush()
 

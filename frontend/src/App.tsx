@@ -7,6 +7,7 @@ import { AuftraegeSeite } from './pages/AuftraegeSeite'
 import { AuftragDetailSeite } from './pages/AuftragDetailSeite'
 import { AuftragFormularSeite } from './pages/AuftragFormularSeite'
 import { OrganisationenSeite } from './pages/OrganisationenSeite'
+import { VersandSeite } from './pages/VersandSeite'
 
 function NurAngemeldet() {
   const { data: ich, isLoading } = useIch()
@@ -26,6 +27,7 @@ export function App() {
             <Route path="auftraege/:id" element={<AuftragDetailSeite />} />
             <Route path="auftraege/:id/bearbeiten" element={<AuftragFormularSeite />} />
             <Route path="organisationen" element={<OrganisationenSeite />} />
+            <Route path="versand" element={<VersandSeite />} />
             <Route path="einstellungen/praxis" element={<StammdatenSeite />} />
           </Route>
         </Route>

@@ -3,9 +3,9 @@
 **Abrechnung ärztlicher Leichenschauen**: von der Erfassung über GOÄ-konforme Rechnungen bis zum
 Zahlungseingang. Mandantenfähig, mit Datenschutz als Grundeigenschaft statt als Nachtrag.
 
-> **Status: Stufe 1 – Erfassen und Abrechnen.** Aufträge erfassen, Rechnungen nach GOÄ berechnen,
-> als PDF erzeugen, stornieren und als bezahlt markieren. E-Mail-Versand folgt in Stufe 2, siehe
-> [Roadmap](docs/roadmap.md).
+> **Status: Stufe 2a – Versand.** Aufträge erfassen, nach GOÄ abrechnen, Rechnungen freigeben und
+> zum geplanten Termin per E-Mail oder Brief versenden. Offene Posten, Mahnungen und Umstieg folgen,
+> siehe [Roadmap](docs/roadmap.md).
 
 ## Warum dieses Projekt
 
@@ -38,9 +38,14 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0003 – Server-Sessions statt JWT](docs/adr/0003-sessions-statt-jwt.md)
 - [0004 – Ein Container für API und Frontend](docs/adr/0004-ein-container.md)
 - [0005 – Gebührenberechnung und unveränderliche Rechnungen](docs/adr/0005-gebuehrenberechnung.md)
+- [0006 – Versand über Outbox, Worker und geplante Termine](docs/adr/0006-versand-outbox.md)
 
 ## Was schon da ist
 
+- **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist
+  (Werktage, 9 Uhr) automatisch hinaus – per E-Mail über einen Worker mit Wiederholungen und
+  „höchstens einmal“-Garantie, per Brief mit Begleitschreiben über eine Druckliste. Das tatsächlich
+  versendete PDF wird archiviert (ADR 0006).
 - **GOÄ-Berechnung als reiner Fachkern:** versionierte Gebührenordnung, Zeitzuschläge mit klar
   definierten Grenzen, Feiertage je Bundesland, Wegegeld bzw. Reiseentschädigung. Abgesichert durch
   Grenzfalltests und Property-Tests (hypothesis) über zufällige Fälle.

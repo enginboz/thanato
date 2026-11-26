@@ -15,6 +15,11 @@ export type AngehoerigerEingabe = S['AngehoerigerEingabe']
 export type Geschlecht = S['Geschlecht']
 export type Rechnung = S['RechnungDaten']
 export type Rechnungsvorschau = S['Rechnungsvorschau']
+export type Versand = S['Versand']
+export type Bereit = S['Bereit']
+export type VersandUebersicht = S['Uebersicht']
+export type MailDaten = S['MailDaten']
+export type MailEingabe = S['MailEingabe']
 
 export const api = createClient<paths>({ baseUrl: '' })
 

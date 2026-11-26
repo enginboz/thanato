@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -117,6 +118,8 @@ class Stammdaten(Zeitstempel, Base):
     bic: Mapped[str | None] = mapped_column(String(11))
     steuernummer: Mapped[str | None] = mapped_column(String(30))
     bundesland: Mapped[str] = mapped_column(String(2), server_default="BY")
+    versand_wartezeit_werktage: Mapped[int] = mapped_column(server_default="2")
+    """Freigegebene Rechnungen gehen frühestens so viele Werktage nach der Leichenschau hinaus."""
 
 
 class MandantBezogen:
@@ -288,6 +291,11 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
     )
 
 
+class Anrede(StrEnum):
+    FRAU = "frau"
+    HERR = "herr"
+
+
 class Angehoeriger(MandantBezogen, Zeitstempel, Base):
     __tablename__ = "angehoeriger"
     __table_args__ = (
@@ -314,6 +322,7 @@ class Angehoeriger(MandantBezogen, Zeitstempel, Base):
     plz: Mapped[str | None] = mapped_column(String(10))
     ort: Mapped[str | None] = mapped_column(String(120))
     ist_rechnungsempfaenger: Mapped[bool] = mapped_column(default=False)
+    anrede: Mapped[Anrede | None] = mapped_column(_enum(Anrede))
 
     auftrag: Mapped[Auftrag] = relationship(
         back_populates="angehoerige",
@@ -326,6 +335,11 @@ class RechnungStatus(StrEnum):
     OFFEN = "offen"
     BEZAHLT = "bezahlt"
     STORNIERT = "storniert"
+
+
+class Versandweg(StrEnum):
+    EMAIL = "email"
+    POST = "post"
 
 
 class Rechnung(MandantBezogen, Zeitstempel, Base):
@@ -364,11 +378,22 @@ class Rechnung(MandantBezogen, Zeitstempel, Base):
     bezahlt_am: Mapped[date | None] = mapped_column(Date)
     storniert_am: Mapped[date | None] = mapped_column(Date)
     storno_grund: Mapped[str | None] = mapped_column(Text)
+    versendet_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    versandweg: Mapped[Versandweg | None] = mapped_column(_enum(Versandweg))
+    pdf_archiv: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    """Das tatsächlich versendete PDF – unveränderlich aufbewahrt (Aufbewahrungspflicht)."""
 
     auftrag: Mapped[Auftrag] = relationship(
         back_populates="rechnungen",
         foreign_keys=[auftrag_id],
         primaryjoin="Rechnung.auftrag_id == Auftrag.id",
+    )
+    versandauftraege: Mapped[list["Versandauftrag"]] = relationship(
+        back_populates="rechnung",
+        primaryjoin="Rechnung.id == Versandauftrag.rechnung_id",
+        foreign_keys="Versandauftrag.rechnung_id",
+        order_by="Versandauftrag.erstellt_am",
+        lazy="selectin",
     )
     positionen: Mapped[list["Rechnungsposition"]] = relationship(
         primaryjoin="Rechnung.id == Rechnungsposition.rechnung_id",
@@ -413,3 +438,99 @@ class Ereignis(MandantBezogen, Base):
         primaryjoin="Ereignis.auftrag_id == Auftrag.id",
     )
     benutzer: Mapped[Benutzer | None] = relationship(lazy="joined")
+
+
+class VersandStatus(StrEnum):
+    GEPLANT = "geplant"
+    IN_ARBEIT = "in_arbeit"
+    GESENDET = "gesendet"
+    FEHLGESCHLAGEN = "fehlgeschlagen"
+    UNKLAR = "unklar"  # Versand begonnen, Ausgang ungewiss – nie automatisch wiederholen
+    ABGEBROCHEN = "abgebrochen"
+
+
+class Versandauftrag(MandantBezogen, Zeitstempel, Base):
+    """Outbox: Die Freigabe legt den Auftrag in derselben Transaktion an wie die Rechnung.
+    E-Mails verschickt der Worker, Briefe landen in der Druckliste (ADR 0006)."""
+
+    __tablename__ = "versandauftrag"
+    __table_args__ = (
+        UniqueConstraint("mandant_id", "id"),
+        _mandant_fk("rechnung_id", "rechnung"),
+        # Höchstens ein laufender Versand je Rechnung
+        Index(
+            "ux_versandauftrag_ein_offener",
+            "rechnung_id",
+            unique=True,
+            postgresql_where=text("status IN ('geplant', 'in_arbeit', 'fehlgeschlagen', 'unklar')"),
+        ),
+    )
+
+    rechnung_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    weg: Mapped[Versandweg] = mapped_column(_enum(Versandweg))
+    empfaenger_email: Mapped[str | None] = mapped_column(String(254))
+    geplant_fuer: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[VersandStatus] = mapped_column(
+        _enum(VersandStatus), default=VersandStatus.GEPLANT, index=True
+    )
+    rechnung_bei_freigabe_erstellt: Mapped[bool]
+    betreff: Mapped[str] = mapped_column(String(255))
+    text: Mapped[str] = mapped_column(Text)
+    """Mailtext bzw. Text des Begleitschreibens – bei der Freigabe festgelegt."""
+    versuche: Mapped[int] = mapped_column(default=0)
+    letzter_fehler: Mapped[str | None] = mapped_column(Text)
+    gesendet_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    message_id: Mapped[str | None] = mapped_column(String(255))
+    benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("benutzer.id", ondelete="SET NULL")
+    )
+
+    rechnung: Mapped[Rechnung] = relationship(
+        back_populates="versandauftraege",
+        foreign_keys=[rechnung_id],
+        primaryjoin="Versandauftrag.rechnung_id == Rechnung.id",
+        lazy="joined",
+    )
+
+
+class VersandFaellig(Base):
+    """Warteschlange für den Worker – bewusst ohne Row-Level-Security und ohne Inhalte.
+
+    Der Worker muss fällige E-Mails aller Praxen finden, ohne RLS auszuhebeln. Deshalb steht
+    hier nur, *welcher* Versandauftrag *wann* fällig ist und zu welchem Mandanten er gehört. Die
+    eigentlichen Daten lädt der Worker anschließend im Kontext dieses Mandanten.
+    """
+
+    __tablename__ = "versand_faellig"
+
+    versandauftrag_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("versandauftrag.id", ondelete="CASCADE"), primary_key=True
+    )
+    mandant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mandant.id", ondelete="CASCADE"))
+    faellig_ab: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    in_arbeit: Mapped[bool] = mapped_column(default=False, server_default="false")
+    """Gesetzt, während der Worker versendet. `faellig_ab` ist dann die Frist, nach der ein
+    abgebrochener Versand als „unklar“ gilt – er wird nie automatisch wiederholt."""
+
+
+class TlsModus(StrEnum):
+    STARTTLS = "starttls"
+    SSL = "ssl"
+
+
+class MailEinstellungen(Zeitstempel, Base):
+    """SMTP-Zugang je Praxis. Das Passwort liegt verschlüsselt in der Datenbank."""
+
+    __tablename__ = "mail_einstellungen"
+
+    mandant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("mandant.id", ondelete="CASCADE"), primary_key=True
+    )
+    smtp_host: Mapped[str] = mapped_column(String(255))
+    smtp_port: Mapped[int]
+    tls: Mapped[TlsModus] = mapped_column(_enum(TlsModus), default=TlsModus.STARTTLS)
+    zertifikat_pruefen: Mapped[bool] = mapped_column(default=True)
+    """Aus nur für lokale Brücken mit selbstsigniertem Zertifikat (z. B. Proton Mail Bridge)."""
+    benutzer: Mapped[str] = mapped_column(String(255))
+    passwort_verschluesselt: Mapped[str] = mapped_column(Text)
+    absender: Mapped[str] = mapped_column(String(254))

@@ -13,6 +13,9 @@ THANATO_DB_PASSWORD=<zufällig, lang>
 THANATO_ENTFERNUNG=ors
 THANATO_ORS_API_KEY=<Schlüssel aus account.heigit.org>
 THANATO_NOMINATIM_USER_AGENT=Thanato/1.0 (<Kontakt-E-Mail>)
+# E-Mail-Versand: ohne diese beiden Zeilen wird nichts verschickt (Fake-Modus)
+THANATO_MAILVERSAND=smtp
+THANATO_GEHEIMSCHLUESSEL=<Ausgabe von: docker run --rm ghcr.io/enginboz/thanato thanato schluessel-erzeugen>
 ENV
 chmod 600 .env
 docker compose -f compose.prod.yaml up -d
@@ -21,6 +24,13 @@ docker compose -f compose.prod.yaml up -d
 docker compose -f compose.prod.yaml exec app thanato mandant-anlegen "Meine Praxis"
 docker compose -f compose.prod.yaml exec app thanato benutzer-anlegen --mandant <ID> --email … --name …
 ```
+
+Neben der App läuft der **Versand-Worker** (`worker` in der Compose-Datei). Er verschickt fällige
+E-Mails und beendet sich bei `docker compose stop` sauber. Die SMTP-Zugangsdaten werden in der App
+unter **Praxisdaten → E-Mail-Versand** hinterlegt (Testmail-Knopf vorhanden).
+
+**Den Geheimschlüssel sicher aufbewahren** (z. B. im Passwortmanager): Ohne ihn lassen sich
+gespeicherte SMTP-Passwörter nicht mehr entschlüsseln und müssen neu eingegeben werden.
 
 Die App lauscht nur auf `127.0.0.1:8000`. Für den Zugriff einen HTTPS-Proxy davorsetzen, z. B.
 `tailscale serve --bg 8000` (nur im eigenen Tailnet erreichbar) oder Caddy.

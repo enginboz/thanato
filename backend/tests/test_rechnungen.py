@@ -45,7 +45,12 @@ def test_vollstaendiger_ablauf(client: TestClient, db: Session) -> None:
 
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
     assert detail["status"] == "abgerechnet"
-    assert set(detail["erlaubte_aktionen"]) == {"Rechnung stornieren", "Zahlung erfassen"}
+    assert set(detail["erlaubte_aktionen"]) == {
+        "Rechnung freigeben",
+        "Als versendet erfassen",
+        "Rechnung stornieren",
+        "Zahlung erfassen",
+    }
 
     pdf = client.get(f"/api/rechnungen/{rechnung['id']}/pdf")
     assert pdf.headers["content-type"] == "application/pdf"

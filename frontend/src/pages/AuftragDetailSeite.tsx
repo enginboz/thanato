@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import type { Auftrag, Rechnung } from '../api/client'
 import {
+  useAuftragFreigeben,
+  useVersandAktion,
   useAuftrag,
   useFahrstreckeBerechnen,
   useRechnungBezahlt,
@@ -174,22 +176,93 @@ function Fahrstrecke({ auftrag }: { auftrag: Auftrag }) {
 
 // --- Rechnungen ----------------------------------------------------------------------------
 
+const termin = (iso: string) => new Date(iso).toLocaleString('de-DE', { dateStyle: 'full', timeStyle: 'short' })
+
+function versandweg(auftrag: Auftrag): string {
+  return auftrag.empfaenger?.email ? `per E-Mail an ${auftrag.empfaenger.email}` : 'per Post mit Begleitschreiben'
+}
+
 function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
-  const kannErstellen = auftrag.erlaubte_aktionen.includes('Rechnung erstellen')
   const rechnungen = [...auftrag.rechnungen].reverse()
+  // Während ein Versand geplant ist, gibt es nur „abbrechen“ – kein Bezahlen oder Stornieren.
+  const aktionenErlaubt = auftrag.status !== 'freigegeben'
   return (
     <Karte titel="Rechnung">
       <div className="space-y-6">
-        {kannErstellen && <RechnungErstellen auftrag={auftrag} />}
+        <VersandStand auftrag={auftrag} />
+        {auftrag.status === 'erfasst' && <RechnungErstellen auftrag={auftrag} />}
+        {auftrag.status === 'abgerechnet' && <FreigabeKnopf auftrag={auftrag} />}
         {rechnungen.length > 0 && (
           <ul className="space-y-3">
             {rechnungen.map((r) => (
-              <RechnungEintrag key={r.id} auftragId={auftrag.id} rechnung={r} />
+              <RechnungEintrag key={r.id} auftragId={auftrag.id} rechnung={r} aktionenErlaubt={aktionenErlaubt} />
             ))}
           </ul>
         )}
       </div>
     </Karte>
+  )
+}
+
+function VersandStand({ auftrag }: { auftrag: Auftrag }) {
+  const aktion = useVersandAktion()
+  const v = auftrag.versand
+  if (!v) return null
+  const weg = v.weg === 'email' ? `per E-Mail an ${v.empfaenger_email}` : 'per Post'
+  if (v.status === 'gesendet') {
+    return (
+      <Hinweis art="erfolg">
+        Versendet {weg} am {termin(v.gesendet_am!)}.{' '}
+        <a href={`/api/versand/${v.id}/pdf`} target="_blank" rel="noreferrer" className="font-medium underline">
+          Versendetes PDF
+        </a>
+      </Hinweis>
+    )
+  }
+  if (v.status === 'fehlgeschlagen' || v.status === 'unklar') {
+    return (
+      <Hinweis art="fehler">
+        Versand {v.status === 'unklar' ? 'unterbrochen – Ausgang unklar' : 'fehlgeschlagen'}: {v.letzter_fehler}{' '}
+        <Link to="/versand" className="font-medium underline">
+          Zum Versand
+        </Link>
+      </Hinweis>
+    )
+  }
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
+      <span>
+        {v.status === 'in_arbeit' ? 'Wird gerade versendet' : `Versand geplant für ${termin(v.geplant_fuer)}`} {weg}.
+      </span>
+      {v.status === 'geplant' && (
+        <Button variante="gefahr" className="px-3 py-1" disabled={aktion.isPending} onClick={() => aktion.mutate({ versandId: v.id, aktion: 'abbrechen' })}>
+          Versand abbrechen
+        </Button>
+      )}
+      {aktion.isError && <p className="w-full text-red-700">{meldungAus(aktion.error)}</p>}
+    </div>
+  )
+}
+
+/** Eine schon (von Hand) erstellte Rechnung nachträglich versenden. */
+function FreigabeKnopf({ auftrag }: { auftrag: Auftrag }) {
+  const freigeben = useAuftragFreigeben()
+  if (!auftrag.versandtermin || !auftrag.empfaenger) return null
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-3">
+        <Button disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: false })}>
+          Rechnung freigeben
+        </Button>
+        <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
+          Sofort senden
+        </Button>
+      </div>
+      <p className="text-sm text-slate-500">
+        Versand {versandweg(auftrag)} am {termin(auftrag.versandtermin)}.
+      </p>
+      {freigeben.isError && <Hinweis art="fehler">{meldungAus(freigeben.error)}</Hinweis>}
+    </div>
   )
 }
 
@@ -200,6 +273,8 @@ function RechnungErstellen({ auftrag }: { auftrag: Auftrag }) {
   const fahrtkostenWert = abweichend && fahrtkosten ? fahrtkosten.replace(',', '.') : undefined
   const vorschau = useRechnungsvorschau(auftrag.id, fahrtkostenWert, true)
   const erstellen = useRechnungErstellen()
+  const freigeben = useAuftragFreigeben()
+  const [nurErstellen, setNurErstellen] = useState(false)
 
   if (vorschau.isError) {
     return <Hinweis art="info">Noch keine Rechnung möglich: {meldungAus(vorschau.error)}</Hinweis>
@@ -239,6 +314,31 @@ function RechnungErstellen({ auftrag }: { auftrag: Auftrag }) {
         </tfoot>
       </table>
 
+      {!nurErstellen && auftrag.versandtermin && (
+        <div className="space-y-3 rounded-lg border border-akzent-50 bg-akzent-50/40 p-4">
+          <p className="text-sm">
+            Versand <strong>{versandweg(auftrag)}</strong> am <strong>{termin(auftrag.versandtermin)}</strong>.
+            <span className="block text-slate-500">Bis dahin lässt sich der Versand abbrechen. Rechnungsdatum ist der Versandtag.</span>
+          </p>
+          {freigeben.isError && <Hinweis art="fehler">{meldungAus(freigeben.error, 'Freigabe fehlgeschlagen')}</Hinweis>}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button disabled={freigeben.isPending || vorschau.isFetching} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: false })}>
+              Rechnung über {euro(v.summe)} freigeben
+            </Button>
+            <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
+              Sofort senden
+            </Button>
+            <a href={`/api/auftraege/${auftrag.id}/rechnungsvorschau.pdf`} target="_blank" rel="noreferrer" className="text-sm text-akzent-700 hover:underline">
+              PDF-Vorschau
+            </a>
+          </div>
+          <button className="text-sm text-slate-500 hover:underline" onClick={() => setNurErstellen(true)}>
+            Ohne Versand nur erstellen, z. B. für anteilige Fahrtkosten …
+          </button>
+        </div>
+      )}
+
+      {(nurErstellen || !auftrag.versandtermin) && (
       <div className="grid items-end gap-4 sm:grid-cols-2">
         <Feld label="Rechnungsdatum" type="date" name="rechnungsdatum" value={rechnungsdatum} onChange={(e) => setRechnungsdatum(e.target.value)} />
         {abweichend ? (
@@ -258,13 +358,27 @@ function RechnungErstellen({ auftrag }: { auftrag: Auftrag }) {
         )}
       </div>
 
-      {erstellen.isError && <Hinweis art="fehler">{meldungAus(erstellen.error, 'Rechnung konnte nicht erstellt werden')}</Hinweis>}
-      <Button
-        disabled={erstellen.isPending || vorschau.isFetching}
-        onClick={() => erstellen.mutate({ auftragId: auftrag.id, rechnungsdatum, fahrtkosten: fahrtkostenWert })}
-      >
-        {erstellen.isPending ? 'Erstelle …' : `Rechnung über ${euro(v.summe)} erstellen`}
-      </Button>
+      )}
+
+      {(nurErstellen || !auftrag.versandtermin) && (
+        <>
+          {erstellen.isError && <Hinweis art="fehler">{meldungAus(erstellen.error, 'Rechnung konnte nicht erstellt werden')}</Hinweis>}
+          <div className="flex items-center gap-3">
+            <Button
+              variante="zweitrangig"
+              disabled={erstellen.isPending || vorschau.isFetching}
+              onClick={() => erstellen.mutate({ auftragId: auftrag.id, rechnungsdatum, fahrtkosten: fahrtkostenWert })}
+            >
+              {erstellen.isPending ? 'Erstelle …' : `Rechnung über ${euro(v.summe)} erstellen (ohne Versand)`}
+            </Button>
+            {auftrag.versandtermin && (
+              <button className="text-sm text-slate-500 hover:underline" onClick={() => setNurErstellen(false)}>
+                zurück zur Freigabe
+              </button>
+            )}
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -275,7 +389,15 @@ const RECHNUNG_STATUS = {
   storniert: 'bg-slate-100 text-slate-500 line-through',
 }
 
-function RechnungEintrag({ auftragId, rechnung: r }: { auftragId: string; rechnung: Rechnung }) {
+function RechnungEintrag({
+  auftragId,
+  rechnung: r,
+  aktionenErlaubt,
+}: {
+  auftragId: string
+  rechnung: Rechnung
+  aktionenErlaubt: boolean
+}) {
   const [modus, setModus] = useState<'bezahlt' | 'storno' | null>(null)
   const [am, setAm] = useState(heuteIso())
   const [grund, setGrund] = useState('')
@@ -305,7 +427,7 @@ function RechnungEintrag({ auftragId, rechnung: r }: { auftragId: string; rechnu
           >
             PDF
           </a>
-          {r.status === 'offen' && !modus && (
+          {r.status === 'offen' && aktionenErlaubt && !modus && (
             <>
               <Button className="px-3 py-1.5" onClick={() => setModus('bezahlt')}>
                 Bezahlt

@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api,
+  type MailEingabe,
   type AuftragEingabe,
   type AuftragStatus,
   type OrganisationEingabe,
@@ -250,5 +251,132 @@ export function useRechnungStornieren() {
       return data
     },
     onSuccess: (_r, v) => neuLaden(v.auftragId),
+  })
+}
+
+// --- Versand -------------------------------------------------------------------------------
+
+export const versandSchluessel = ['versand'] as const
+
+/** Nach Versand-Aktionen ändern sich Aufträge, Liste und Versandübersicht. */
+function useVersandNeuLaden() {
+  const client = useQueryClient()
+  return () =>
+    Promise.all([
+      client.invalidateQueries({ queryKey: versandSchluessel }),
+      client.invalidateQueries({ queryKey: schluessel.auftraege }),
+    ])
+}
+
+export function useVersandUebersicht() {
+  return useQuery({
+    queryKey: versandSchluessel,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/versand')
+      if (error) throw error
+      return data
+    },
+    refetchInterval: 30_000, // geplante Versände werden vom Worker im Hintergrund erledigt
+  })
+}
+
+export function useSammelFreigabe() {
+  const neuLaden = useVersandNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragIds: string[]; sofort: boolean }) => {
+      const { data, error } = await api.POST('/api/versand/freigeben', {
+        body: { auftrag_ids: v.auftragIds, sofort: v.sofort },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => neuLaden(),
+  })
+}
+
+export function useAuftragFreigeben() {
+  const client = useQueryClient()
+  const neuLaden = useVersandNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; sofort: boolean }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/freigabe', {
+        params: { path: { aid: v.auftragId } },
+        body: { sofort: v.sofort },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (auftrag) => {
+      client.setQueryData(schluessel.auftrag(auftrag.id), auftrag)
+      void neuLaden()
+    },
+  })
+}
+
+export function useVersandAktion() {
+  const neuLaden = useVersandNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { versandId: string; aktion: 'abbrechen' | 'erneut' | 'als-versendet' }) => {
+      const pfad = {
+        abbrechen: '/api/versand/{vid}/abbrechen',
+        erneut: '/api/versand/{vid}/erneut',
+        'als-versendet': '/api/versand/{vid}/als-versendet',
+      } as const
+      const { data, error } = await api.POST(pfad[v.aktion], { params: { path: { vid: v.versandId } } })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => neuLaden(),
+  })
+}
+
+/** Lädt das Sammel-PDF der ausgewählten Briefe und öffnet es zum Drucken. */
+export function useBriefeDrucken() {
+  return useMutation({
+    mutationFn: async (versandIds: string[]) => {
+      const { data, error } = await api.POST('/api/versand/druck', {
+        body: { versand_ids: versandIds },
+        parseAs: 'blob',
+      })
+      if (error) throw error
+      const url = URL.createObjectURL(data as Blob)
+      window.open(url, '_blank', 'noopener')
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    },
+  })
+}
+
+// --- Mail-Einstellungen ------------------------------------------------------------------
+
+export function useMailEinstellungen() {
+  return useQuery({
+    queryKey: ['mail-einstellungen'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/einstellungen/mail')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useMailSpeichern() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (eingabe: MailEingabe) => {
+      const { data, error } = await api.PUT('/api/einstellungen/mail', { body: eingabe })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (daten) => client.setQueryData(['mail-einstellungen'], daten),
+  })
+}
+
+export function useTestmail() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/api/einstellungen/mail/test')
+      if (error) throw error
+      return data.detail
+    },
   })
 }

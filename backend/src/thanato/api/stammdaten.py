@@ -30,6 +30,12 @@ class StammdatenDaten(BaseModel):
     bic: str | None = Field(default=None, pattern=r"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$")
     steuernummer: str | None = Field(default=None, max_length=30)
     bundesland: str = Field(default="BY", description="Für Feiertage (Zuschlag H)")
+    versand_wartezeit_werktage: int = Field(
+        default=2,
+        ge=0,
+        le=10,
+        description="Versand frühestens so viele Werktage nach der Leichenschau",
+    )
 
     @field_validator("bundesland")
     @classmethod

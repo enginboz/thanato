@@ -85,23 +85,21 @@ def _leistung_schnappschuss(a: Auftrag) -> dict[str, Any]:
     }
 
 
-def erstelle_rechnung(
+def rechnung_entwurf(
     auftrag: Auftrag,
     stammdaten: Stammdaten | None,
-    benutzer: Benutzer,
     rechnungsdatum: date,
     fahrtkosten_abweichend: Decimal | None = None,
 ) -> Rechnung:
+    """Baut eine Rechnung, ohne sie dem Auftrag hinzuzufügen – für Vorschau und Erstellung."""
     if stammdaten is None:
         raise FachlicherFehler("Bitte zuerst die Praxisdaten hinterlegen.")
     if rechnungsdatum < auftrag.datum:
         raise FachlicherFehler("Das Rechnungsdatum liegt vor dem Tag der Leichenschau.")
-    neuer_status = naechster_status(auftrag.status, Aktion.RECHNUNG_ERSTELLEN)
     zeilen, email = empfaenger(auftrag)
     ordnung, positionen = berechne(auftrag, stammdaten, fahrtkosten_abweichend)
-
     version = max((r.version for r in auftrag.rechnungen), default=0) + 1
-    rechnung = Rechnung(
+    return Rechnung(
         version=version,
         nummer=rechnungsnummer(auftrag.nummer, version),
         rechnungsdatum=rechnungsdatum,
@@ -119,6 +117,17 @@ def erstelle_rechnung(
             for i, p in enumerate(positionen, start=1)
         ],
     )
+
+
+def erstelle_rechnung(
+    auftrag: Auftrag,
+    stammdaten: Stammdaten | None,
+    benutzer: Benutzer,
+    rechnungsdatum: date,
+    fahrtkosten_abweichend: Decimal | None = None,
+) -> Rechnung:
+    neuer_status = naechster_status(auftrag.status, Aktion.RECHNUNG_ERSTELLEN)
+    rechnung = rechnung_entwurf(auftrag, stammdaten, rechnungsdatum, fahrtkosten_abweichend)
     auftrag.rechnungen.append(rechnung)
     auftrag.status = neuer_status
     protokolliere(
@@ -127,6 +136,12 @@ def erstelle_rechnung(
         f"Rechnung {rechnung.nummer} erstellt ({formatiere_euro(rechnung.summe)} €)",
     )
     return rechnung
+
+
+def gueltige_rechnung(auftrag: Auftrag) -> Rechnung | None:
+    return next(
+        (r for r in reversed(auftrag.rechnungen) if r.status != RechnungStatus.STORNIERT), None
+    )
 
 
 def markiere_bezahlt(rechnung: Rechnung, benutzer: Benutzer, am: date) -> None:
@@ -139,12 +154,18 @@ def markiere_bezahlt(rechnung: Rechnung, benutzer: Benutzer, am: date) -> None:
     protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} bezahlt am {am:%d.%m.%Y}")
 
 
-def storniere(rechnung: Rechnung, benutzer: Benutzer, grund: str, am: date) -> None:
+def rechnung_stornieren(rechnung: Rechnung, grund: str, am: date) -> None:
+    """Nur die Rechnung – den Statuswechsel des Auftrags verantwortet der Aufrufer."""
     if rechnung.status != RechnungStatus.OFFEN:
         raise FachlicherFehler("Nur offene Rechnungen können storniert werden.")
-    auftrag = rechnung.auftrag
-    auftrag.status = naechster_status(auftrag.status, Aktion.RECHNUNG_STORNIEREN)
     rechnung.status = RechnungStatus.STORNIERT
     rechnung.storniert_am = am
     rechnung.storno_grund = grund
+
+
+def storniere(rechnung: Rechnung, benutzer: Benutzer, grund: str, am: date) -> None:
+    auftrag = rechnung.auftrag
+    neuer_status = naechster_status(auftrag.status, Aktion.RECHNUNG_STORNIEREN)
+    rechnung_stornieren(rechnung, grund, am)
+    auftrag.status = neuer_status
     protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} storniert: {grund}")

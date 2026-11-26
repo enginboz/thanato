@@ -1,5 +1,15 @@
 # Produktion (z. B. Raspberry Pi). Davor gehört ein Reverse-Proxy mit HTTPS
 # (z. B. Caddy oder ein Tailscale-Serve), siehe docs/betrieb.md.
+# Gemeinsame Konfiguration für App und Worker
+x-thanato-env: &thanato-env
+  THANATO_DATABASE_URL: postgresql://thanato:${THANATO_DB_PASSWORD:?fehlt}@db:5432/thanato
+  THANATO_ENTFERNUNG: ${THANATO_ENTFERNUNG:-aus}
+  THANATO_ORS_API_KEY: ${THANATO_ORS_API_KEY:-}
+  THANATO_NOMINATIM_USER_AGENT: ${THANATO_NOMINATIM_USER_AGENT:-}
+  # fake = es wird nichts verschickt. Für echten Versand: smtp + Geheimschlüssel
+  THANATO_MAILVERSAND: ${THANATO_MAILVERSAND:-fake}
+  THANATO_GEHEIMSCHLUESSEL: ${THANATO_GEHEIMSCHLUESSEL:-}
+
 services:
   db:
     image: postgres:17
@@ -21,13 +31,19 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    environment:
-      THANATO_DATABASE_URL: postgresql://thanato:${THANATO_DB_PASSWORD:?fehlt}@db:5432/thanato
-      THANATO_ENTFERNUNG: ${THANATO_ENTFERNUNG:-aus}
-      THANATO_ORS_API_KEY: ${THANATO_ORS_API_KEY:-}
-      THANATO_NOMINATIM_USER_AGENT: ${THANATO_NOMINATIM_USER_AGENT:-}
+    environment: *thanato-env
     ports:
       - "127.0.0.1:8000:8000"
+
+  # Verschickt fällige E-Mails (ADR 0006). Gleiches Image, gleiche eingeschränkte DB-Rolle.
+  worker:
+    image: ${THANATO_IMAGE:-ghcr.io/enginboz/thanato:latest}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment: *thanato-env
+    command: ["thanato", "worker"]
 
 volumes:
   db-daten:
