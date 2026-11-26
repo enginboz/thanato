@@ -3019,6 +3019,19 @@
             "type": "string",
             "title": "Iban"
           },
+          "kontoinhaber": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 70
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kontoinhaber",
+            "description": "Nur angeben, wenn das Konto nicht auf den Praxisnamen läuft"
+          },
           "bic": {
             "anyOf": [
               {

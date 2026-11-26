@@ -22,6 +22,11 @@ class StammdatenDaten(BaseModel):
     telefon: str | None = Field(default=None, max_length=50)
     email: EmailStr | None = None
     iban: str
+    kontoinhaber: str | None = Field(
+        default=None,
+        max_length=70,
+        description="Nur angeben, wenn das Konto nicht auf den Praxisnamen läuft",
+    )
     bic: str | None = Field(default=None, pattern=r"^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$")
     steuernummer: str | None = Field(default=None, max_length=30)
     bundesland: str = Field(default="BY", description="Für Feiertage (Zuschlag H)")

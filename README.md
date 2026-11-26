@@ -51,6 +51,9 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
   annimmt, sonst die erste Angehörige mit E-Mail, dann mit Postanschrift. Jederzeit übersteuerbar;
   festgelegt wird erst beim Erstellen der Rechnung. Institute lassen sich direkt aus dem Auftrag
   heraus anlegen.
+- **GiroCode auf jeder Rechnung** (EPC-QR): Banking-Apps übernehmen Empfänger, IBAN, Betrag und
+  Verwendungszweck. Der Kontoinhaber ist einstellbar, damit die Empfängerüberprüfung der Bank
+  nicht warnt. Der Inhalt wird im Test gegen den EPC-Standard geprüft.
 - **Statusmaschine** für Aufträge (erfasst → abgerechnet → bezahlt) mit Verlauf: wer hat wann was getan.
 - **Adressvorschläge beim Tippen** aus den bereits bekannten Adressen der Praxis (ab Wortanfang,
   PLZ oder Institutsname, sortiert nach Häufigkeit). Die Suche läuft serverseitig; kein Tastendruck

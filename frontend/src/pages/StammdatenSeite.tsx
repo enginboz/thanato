@@ -3,7 +3,7 @@ import type { Stammdaten } from '../api/client'
 import { useStammdaten, useStammdatenSpeichern } from '../api/hooks'
 import { meldungAus, useFeldfehler } from '../lib/fehler'
 import { AdressBlock, AdressWarnung } from '../components/AdressBlock'
-import { Auswahl, Button, Feld, Hinweis, Karte } from '../components/ui'
+import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen } from '../components/ui'
 import { useAdressBestaetigung } from '../lib/adressen'
 
 const BUNDESLAENDER = {
@@ -15,7 +15,7 @@ const BUNDESLAENDER = {
 
 const LEER: Stammdaten = {
   praxisname: '', berufsbezeichnung: '', zusatz: '', strasse: '', hausnummer: '', plz: '', ort: '',
-  telefon: '', email: '', iban: '', bic: '', steuernummer: '', bundesland: 'BY',
+  telefon: '', email: '', iban: '', kontoinhaber: '', bic: '', steuernummer: '', bundesland: 'BY',
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -38,6 +38,9 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
   const speichern = useStammdatenSpeichern()
   const [werte, setWerte] = useState<Stammdaten>(anfangswerte)
   const bestaetigung = useAdressBestaetigung()
+  const [kontoAbweichend, setKontoAbweichend] = useState(!!anfangswerte.kontoinhaber)
+  const kontoinhaberFehlt = kontoAbweichend && !werte.kontoinhaber?.trim()
+  const [kontoinhaberPruefen, setKontoinhaberPruefen] = useState(false)
 
   const { fehler, gesamt, bearbeitet } = useFeldfehler(speichern.error)
   const feld = (name: keyof Stammdaten) => ({
@@ -53,12 +56,16 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
 
   async function absenden(e: FormEvent) {
     e.preventDefault()
+    if (kontoinhaberFehlt) {
+      setKontoinhaberPruefen(true)
+      return
+    }
     if (!(await bestaetigung.darfSpeichern([{ name: 'Praxisanschrift', adresse: werte }]))) return
     speichern.mutate(bereinigt(werte))
   }
 
   return (
-    <form onSubmit={absenden} className="space-y-6">
+    <form onSubmit={absenden} className="space-y-6" noValidate>
       <div>
         <h1 className="text-2xl font-semibold">Praxisdaten</h1>
         <p className="mt-1 text-sm text-slate-500">Erscheinen im Briefkopf und in der Fußzeile jeder Rechnung.</p>
@@ -101,6 +108,27 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
         <div className="grid gap-4 sm:grid-cols-6">
           <Feld label="IBAN" required className="sm:col-span-4" hinweis="Wird beim Speichern auf ihre Prüfziffer geprüft." {...feld('iban')} />
           <Feld label="BIC" className="sm:col-span-2" {...feld('bic')} />
+          <div className="space-y-3 sm:col-span-6">
+            <Kontrollkaestchen
+              label="Kontoinhaber weicht vom Praxisnamen ab"
+              hinweis="Banken gleichen bei Überweisungen den Namen mit der IBAN ab und warnen bei Abweichungen. Rechnung und GiroCode verwenden deshalb den Kontoinhaber."
+              checked={kontoAbweichend}
+              onChange={(e) => {
+                setKontoAbweichend(e.target.checked)
+                if (!e.target.checked) setWerte({ ...werte, kontoinhaber: '' })
+              }}
+            />
+            {kontoAbweichend && (
+              <Feld
+                label="Kontoinhaber"
+                required
+                maxLength={70}
+                hinweis="Genau so, wie der Name bei der Bank geführt wird."
+                {...feld('kontoinhaber')}
+                fehler={kontoinhaberPruefen && kontoinhaberFehlt ? 'Pflichtfeld' : fehler.kontoinhaber}
+              />
+            )}
+          </div>
           <Feld label="Steuernummer" className="sm:col-span-3" {...feld('steuernummer')} />
         </div>
       </Karte>

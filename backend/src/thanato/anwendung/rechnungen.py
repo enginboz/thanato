@@ -67,6 +67,7 @@ def _praxis_schnappschuss(s: Stammdaten) -> dict[str, Any]:
         "telefon": s.telefon,
         "email": s.email,
         "iban": formatiere_iban(s.iban),
+        "kontoinhaber": s.kontoinhaber or s.praxisname,
         "bic": s.bic,
         "steuernummer": s.steuernummer,
     }

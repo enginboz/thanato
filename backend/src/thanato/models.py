@@ -112,6 +112,8 @@ class Stammdaten(Zeitstempel, Base):
     telefon: Mapped[str | None] = mapped_column(String(50))
     email: Mapped[str | None] = mapped_column(String(254))
     iban: Mapped[str] = mapped_column(String(34))
+    kontoinhaber: Mapped[str | None] = mapped_column(String(70))
+    """Nur wenn abweichend vom Praxisnamen – muss dem Namen bei der Bank entsprechen."""
     bic: Mapped[str | None] = mapped_column(String(11))
     steuernummer: Mapped[str | None] = mapped_column(String(30))
     bundesland: Mapped[str] = mapped_column(String(2), server_default="BY")

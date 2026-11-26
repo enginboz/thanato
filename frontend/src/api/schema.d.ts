@@ -871,6 +871,11 @@ export interface components {
             email?: string | null;
             /** Iban */
             iban: string;
+            /**
+             * Kontoinhaber
+             * @description Nur angeben, wenn das Konto nicht auf den Praxisnamen läuft
+             */
+            kontoinhaber?: string | null;
             /** Bic */
             bic?: string | null;
             /** Steuernummer */

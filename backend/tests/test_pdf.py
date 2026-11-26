@@ -102,3 +102,32 @@ def test_laengste_anschrift_bleibt_im_fenster() -> None:
     ]
     zeilen = _zeilen(_pdf(empfaenger))
     assert zeilen["80331 Musterstadt"][0] < FENSTER_UNTEN_CM
+
+
+def test_girocode_nur_fuer_gueltige_rechnungen() -> None:
+    from thanato.pdf import girocode
+
+    rechnung = Rechnung(
+        nummer="LS-0042",
+        summe=Decimal("179.50"),
+        status=RechnungStatus.OFFEN,
+        praxis={**PRAXIS, "bic": "COBADEFFXXX"},  # alter Schnappschuss ohne Kontoinhaber
+    )
+    inhalt = girocode(rechnung)
+    assert inhalt is not None
+    zeilen = inhalt.split("\n")
+    assert zeilen[5] == "Dr. med. Erika Musterfrau"  # Rückfall auf den Praxisnamen
+    assert zeilen[6:8] == ["DE89370400440532013000", "EUR179.50"]
+    assert zeilen[-1] == "Rechnung LS-0042"
+
+    rechnung.praxis = {**PRAXIS, "kontoinhaber": "Gemeinschaftspraxis Musterfrau & Beispiel"}
+    assert girocode(rechnung).split("\n")[5] == "Gemeinschaftspraxis Musterfrau & Beispiel"  # type: ignore[union-attr]
+
+    rechnung.status = RechnungStatus.STORNIERT
+    assert girocode(rechnung) is None
+
+
+def test_pdf_mit_girocode_und_kontoinhaber() -> None:
+    zeilen = _zeilen(_pdf(["Anna Beispiel", "Ahornweg 3", "80335 München"]))
+    assert "Kontoinhaber:" in zeilen
+    assert "Mit der Banking-App" in zeilen

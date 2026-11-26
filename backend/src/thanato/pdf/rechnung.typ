@@ -77,17 +77,32 @@
 )
 
 #v(14pt)
-Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer auf folgendes Konto:
+#grid(
+  columns: (1fr, auto),
+  column-gutter: 1cm,
+  [
+    Bitte überweisen Sie den Betrag unter Angabe der Rechnungsnummer auf folgendes Konto:
 
-#pad(left: 1em, table(
-  columns: 2,
-  stroke: none,
-  inset: (x: 0pt, y: 2pt),
-  column-gutter: 10pt,
-  [IBAN:], [#p.iban],
-  ..if p.bic != "" { ([BIC:], [#p.bic]) },
-  [Verwendungszweck:], [Rechnung #d.nummer],
-))
+    #pad(left: 1em, table(
+      columns: 2,
+      stroke: none,
+      inset: (x: 0pt, y: 2pt),
+      column-gutter: 10pt,
+      [Kontoinhaber:], [#p.kontoinhaber],
+      [IBAN:], [#p.iban],
+      ..if p.bic != "" { ([BIC:], [#p.bic]) },
+      [Verwendungszweck:], [Rechnung #d.nummer],
+    ))
+  ],
+  // GiroCode (EPC-QR): Banking-Apps übernehmen Empfänger, IBAN, Betrag und Verwendungszweck.
+  if "girocode" in sys.inputs {
+    align(center, block(width: 2.8cm)[
+      #image(bytes(sys.inputs.girocode), format: "svg", width: 2.6cm)
+      #v(2pt, weak: true)
+      #text(size: 7pt, fill: grau)[Mit der Banking-App \ scannen (GiroCode)]
+    ])
+  },
+)
 
 #v(4pt)
 #text(size: 9pt, fill: grau)[
