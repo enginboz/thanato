@@ -141,11 +141,12 @@ def freigeben(
 
 
 def briefe_drucken(
-    db: Session, vas: list[Versandauftrag], benutzer: Benutzer, heute: date
+    db: Session, vas: list[Versandauftrag], benutzer: Benutzer, jetzt: datetime
 ) -> bytes:
     """Sammel-PDF der Briefe. Beim ersten Druck entsteht die Rechnung – mit dem Drucktag als
     Rechnungsdatum und dem aktuellen Stand von Empfänger und Beträgen. Erneutes Drucken (z. B.
     nach einem Papierstau) verwendet dieselbe Rechnung."""
+    heute = jetzt.astimezone(ZEITZONE).date()
     briefe: list[bytes] = []
     for va in vas:
         if va.weg != Versandweg.POST or va.status != VersandStatus.GEPLANT:
@@ -168,6 +169,9 @@ def briefe_drucken(
             va.rechnung = rechnung
             va.betreff, va.text = texte(wirksam, rechnung, weg)
             protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} beim Drucken erstellt")
+        if va.gedruckt_am is None:
+            va.gedruckt_am = jetzt
+            protokolliere(auftrag, benutzer, f"Brief mit Rechnung {va.rechnungsnummer} gedruckt")
         briefe.append(brief_pdf(va.rechnung, va.text))
     return zusammenfuegen(briefe)
 
@@ -245,7 +249,7 @@ def als_versendet_erfassen(
     if va.status not in OFFENE_STATUS:
         raise FachlicherFehler("Dieser Versand ist bereits abgeschlossen.")
     rechnung = va.rechnung
-    if rechnung is None:
+    if rechnung is None or (va.weg == Versandweg.POST and va.gedruckt_am is None):
         raise FachlicherFehler(f"{va.rechnungsnummer}: Bitte den Brief zuerst drucken.")
     auftrag = va.auftrag
     db.execute(delete(VersandFaellig).where(VersandFaellig.versandauftrag_id == va.id))

@@ -140,7 +140,7 @@ class EreignisDaten(Modell):
 class VersandKurz(Modell):
     id: uuid.UUID
     rechnungsnummer: str
-    gedruckt: bool = Field(description="Brief: Rechnung ist beim Drucken bereits entstanden")
+    gedruckt_am: datetime | None = Field(description="Brief: Zeitpunkt des ersten Drucks")
     status: VersandStatus
     weg: Versandweg
     empfaenger_email: str | None
@@ -252,7 +252,7 @@ def _versand(a: Auftrag) -> VersandKurz | None:
     return VersandKurz(
         id=v.id,
         rechnungsnummer=v.rechnungsnummer,
-        gedruckt=v.weg == Versandweg.POST and v.rechnung_id is not None,
+        gedruckt_am=v.gedruckt_am,
         status=v.status,
         weg=v.weg,
         empfaenger_email=v.empfaenger_email,

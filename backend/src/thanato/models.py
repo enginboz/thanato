@@ -495,6 +495,8 @@ class Versandauftrag(MandantBezogen, Zeitstempel, Base):
     versuche: Mapped[int] = mapped_column(default=0)
     letzter_fehler: Mapped[str | None] = mapped_column(Text)
     gesendet_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    gedruckt_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    """Brief: erster Druck. Erst danach lässt er sich als versendet erfassen."""
     message_id: Mapped[str | None] = mapped_column(String(255))
     benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("benutzer.id", ondelete="SET NULL")

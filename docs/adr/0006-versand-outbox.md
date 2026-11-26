@@ -18,7 +18,8 @@ sich abbrechen.
 - **E-Mail:** Die Rechnung entsteht bei der Freigabe, Rechnungsdatum ist der geplante Versandtag.
 - **Brief:** Ohne Wartefrist sofort in die Druckliste – wann gedruckt wird, hängt am Zugang zum
   Drucker. Die Rechnung entsteht erst beim ersten Druck, Rechnungsdatum ist der Drucktag. Ein
-  erneuter Druck erzeugt keine neue Rechnung.
+  erneuter Druck erzeugt keine neue Rechnung. Der erste Druck wird festgehalten (`gedruckt_am`);
+  erst danach lässt sich der Brief als versendet erfassen.
 
 **Abbrechen.** Eine Rechnung, die bei der Freigabe (oder beim Druck) entstanden und nie hinausgegangen
 ist, wird *verworfen* (gelöscht), der Auftrag ist wieder „erfasst“ und die Nummer wieder frei. Sie

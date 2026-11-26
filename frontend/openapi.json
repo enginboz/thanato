@@ -4600,10 +4600,18 @@
             "format": "date",
             "title": "Leichenschau"
           },
-          "gedruckt": {
-            "type": "boolean",
-            "title": "Gedruckt",
-            "description": "Brief: Rechnung ist beim Drucken bereits entstanden"
+          "gedruckt_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gedruckt Am",
+            "description": "Brief: Zeitpunkt des ersten Drucks"
           },
           "status": {
             "$ref": "#/components/schemas/VersandStatus"
@@ -4658,7 +4666,7 @@
           "geplant_fuer",
           "faellig",
           "leichenschau",
-          "gedruckt",
+          "gedruckt_am",
           "status",
           "versuche",
           "letzter_fehler",
@@ -4679,10 +4687,18 @@
             "type": "string",
             "title": "Rechnungsnummer"
           },
-          "gedruckt": {
-            "type": "boolean",
-            "title": "Gedruckt",
-            "description": "Brief: Rechnung ist beim Drucken bereits entstanden"
+          "gedruckt_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gedruckt Am",
+            "description": "Brief: Zeitpunkt des ersten Drucks"
           },
           "status": {
             "$ref": "#/components/schemas/VersandStatus"
@@ -4734,7 +4750,7 @@
         "required": [
           "id",
           "rechnungsnummer",
-          "gedruckt",
+          "gedruckt_am",
           "status",
           "weg",
           "empfaenger_email",

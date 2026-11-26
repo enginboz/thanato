@@ -10,6 +10,7 @@ import {
   useVersandUebersicht,
 } from '../api/hooks'
 import { Button, Hinweis, Karte, Kontrollkaestchen, Laedt, Seitenkopf } from '../components/ui'
+import { druckText } from '../lib/druckliste'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro } from '../lib/format'
 
@@ -261,7 +262,7 @@ function Druckliste({ briefe }: { briefe: Versand[] }) {
   const drucken = useBriefeDrucken()
   const aktion = useVersandAktion()
   const ausgewaehlt = briefe.filter((b) => auswahl.has(b.id))
-  const gedruckt = ausgewaehlt.filter((b) => b.gedruckt)
+  const gedruckt = ausgewaehlt.filter((b) => b.gedruckt_am)
 
   async function alsVersendet() {
     for (const b of gedruckt) await aktion.mutateAsync({ versandId: b.id, aktion: 'als-versendet' })
@@ -270,7 +271,7 @@ function Druckliste({ briefe }: { briefe: Versand[] }) {
   return (
     <Karte
       titel="Zu drucken"
-      beschreibung="Briefe mit Begleitschreiben. Beim ersten Druck entsteht die Rechnung mit dem heutigen Datum. Nach dem Eintüten als versendet erfassen."
+      beschreibung="Briefe mit Begleitschreiben. Gibt es noch keine Rechnung, entsteht sie beim ersten Druck mit dem heutigen Datum. Nach dem Eintüten als versendet erfassen."
     >
       <Tabelle kopf={['', 'Rechnung', 'An', 'Leichenschau', 'Stand', 'Betrag', '']}>
         {briefe.map((b) => (
@@ -297,7 +298,11 @@ function Druckliste({ briefe }: { briefe: Versand[] }) {
             <td className="px-3 py-2">{b.empfaenger.join(', ')}</td>
             <td className="px-3 py-2 whitespace-nowrap">{vorTagen(b.leichenschau)}</td>
             <td className="px-3 py-2 whitespace-nowrap">
-              {b.gedruckt ? <span className="text-amber-700">gedruckt</span> : <span className="text-slate-500">wartet</span>}
+              {b.gedruckt_am ? (
+                <span className="text-amber-700">gedruckt {new Date(b.gedruckt_am).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}</span>
+              ) : (
+                <span className="text-slate-500">wartet</span>
+              )}
             </td>
             <td className="px-3 py-2 text-right tabular-nums">{euro(b.summe)}</td>
             <td className="px-3 py-2 text-right">
@@ -315,7 +320,7 @@ function Druckliste({ briefe }: { briefe: Versand[] }) {
           disabled={ausgewaehlt.length === 0 || drucken.isPending}
           onClick={() => drucken.mutate(ausgewaehlt.map((b) => b.id))}
         >
-          {ausgewaehlt.length === 1 ? '1 Brief drucken' : `${ausgewaehlt.length} Briefe drucken`}
+          {druckText(ausgewaehlt.length, gedruckt.length)}
         </Button>
         <Button disabled={gedruckt.length === 0 || aktion.isPending} onClick={() => void alsVersendet()}>
           {gedruckt.length === 1 ? '1 Brief als versendet erfassen' : `${gedruckt.length} Briefe als versendet erfassen`}

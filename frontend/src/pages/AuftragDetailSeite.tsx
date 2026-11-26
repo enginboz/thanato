@@ -254,7 +254,7 @@ function VersandStand({ auftrag }: { auftrag: Auftrag }) {
         {v.weg === 'post' ? (
           <>
             {v.rechnungsnummer} liegt in der <Link to="/versand" className="font-medium underline">Druckliste</Link>
-            {v.gedruckt ? ' – gedruckt, aber noch nicht als versendet erfasst.' : '.'}{' '}
+            {v.gedruckt_am ? ' – gedruckt, aber noch nicht als versendet erfasst.' : '.'}{' '}
             <a href={`/api/versand/${v.id}/pdf`} target="_blank" rel="noreferrer" className="font-medium underline">
               Brief ansehen
             </a>

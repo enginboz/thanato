@@ -1389,10 +1389,10 @@ export interface components {
              */
             leichenschau: string;
             /**
-             * Gedruckt
-             * @description Brief: Rechnung ist beim Drucken bereits entstanden
+             * Gedruckt Am
+             * @description Brief: Zeitpunkt des ersten Drucks
              */
-            gedruckt: boolean;
+            gedruckt_am: string | null;
             status: components["schemas"]["VersandStatus"];
             /** Versuche */
             versuche: number;
@@ -1415,10 +1415,10 @@ export interface components {
             /** Rechnungsnummer */
             rechnungsnummer: string;
             /**
-             * Gedruckt
-             * @description Brief: Rechnung ist beim Drucken bereits entstanden
+             * Gedruckt Am
+             * @description Brief: Zeitpunkt des ersten Drucks
              */
-            gedruckt: boolean;
+            gedruckt_am: string | null;
             status: components["schemas"]["VersandStatus"];
             weg: components["schemas"]["Versandweg"];
             /** Empfaenger Email */

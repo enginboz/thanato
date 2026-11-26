@@ -65,7 +65,7 @@ class Versand(Modell):
     geplant_fuer: datetime
     faellig: bool
     leichenschau: date
-    gedruckt: bool = Field(description="Brief: Rechnung ist beim Drucken bereits entstanden")
+    gedruckt_am: datetime | None = Field(description="Brief: Zeitpunkt des ersten Drucks")
     status: VersandStatus
     versuche: int
     letzter_fehler: str | None
@@ -134,7 +134,7 @@ def versand_daten(va: Versandauftrag, zeitpunkt: datetime) -> Versand:
         geplant_fuer=va.geplant_fuer,
         faellig=va.geplant_fuer <= zeitpunkt,
         leichenschau=a.datum,
-        gedruckt=va.weg == Versandweg.POST and va.rechnung is not None,
+        gedruckt_am=va.gedruckt_am,
         status=va.status,
         versuche=va.versuche,
         letzter_fehler=va.letzter_fehler,
@@ -325,7 +325,7 @@ def druck(eingabe: Auswahl, benutzer: AktuellerBenutzer, db: DbSession) -> Respo
     entstehen die Rechnungen mit dem heutigen Datum. Als versendet erfasst wird separat."""
     vas = [lade_versand(db, vid) for vid in eingabe.versand_ids]
     try:
-        pdf = versandlogik.briefe_drucken(db, vas, benutzer, date.today())
+        pdf = versandlogik.briefe_drucken(db, vas, benutzer, datetime.now(UTC))
     except FachlicherFehler as e:
         db.rollback()
         raise _fachlich(e) from e

@@ -257,9 +257,9 @@ def test_brief_rechnung_entsteht_erst_beim_druck(client: TestClient, db: Session
     assert auftrag["status"] == "freigegeben"
     assert auftrag["rechnungen"] == []  # noch keine Rechnung …
     assert auftrag["versand"]["rechnungsnummer"] == "LS-0001"  # … aber die Nummer steht fest
-    assert auftrag["versand"]["gedruckt"] is False
+    assert auftrag["versand"]["gedruckt_am"] is None
     assert "Brief liegt in der Druckliste" in auftrag["verlauf"][0]["text"]
-    assert (brief["faellig"], brief["gedruckt"], brief["summe"]) == (True, False, "179.50")
+    assert (brief["faellig"], brief["gedruckt_am"], brief["summe"]) == (True, None, "179.50")
     assert brief["leichenschau"] == auftrag["datum"]
     assert _worker(Mailer()) is False  # Briefe verschickt der Worker nicht
 
@@ -279,7 +279,8 @@ def test_brief_rechnung_entsteht_erst_beim_druck(client: TestClient, db: Session
     [rechnung] = detail["rechnungen"]
     assert rechnung["nummer"] == "LS-0001"
     assert rechnung["rechnungsdatum"] == date.today().isoformat()  # Drucktag
-    assert detail["versand"]["gedruckt"] is True
+    assert detail["versand"]["gedruckt_am"] is not None
+    assert "gedruckt" in detail["verlauf"][0]["text"]
     [brief] = client.get("/api/versand").json()["zu_drucken"]
     assert brief["text"].startswith("Sehr geehrter Herr Post,")
     assert "Beiliegend finden Sie die Rechnung LS-0001." in brief["text"]
@@ -293,6 +294,27 @@ def test_brief_rechnung_entsteht_erst_beim_druck(client: TestClient, db: Session
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
     assert detail["status"] == "versendet"
     assert client.get("/api/versand").json()["zu_drucken"] == []
+
+
+def test_brief_mit_vorhandener_rechnung_muss_trotzdem_gedruckt_werden(
+    client: TestClient, db: Session
+) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag = _auftrag(client, angehoerige=NUR_POST)
+    client.post(
+        f"/api/auftraege/{auftrag['id']}/rechnungen", json={"rechnungsdatum": auftrag["datum"]}
+    )
+    _freigeben(client, auftrag["id"])
+    [brief] = client.get("/api/versand").json()["zu_drucken"]
+    assert brief["gedruckt_am"] is None  # Rechnung gibt es schon, gedruckt ist trotzdem nichts
+    zu_frueh = client.post(f"/api/versand/{brief['id']}/als-versendet")
+    assert zu_frueh.status_code == 409
+
+    client.post("/api/versand/druck", json={"versand_ids": [brief["id"]]})
+    assert client.post(f"/api/versand/{brief['id']}/als-versendet").status_code == 200
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert detail["status"] == "versendet"
+    assert len(detail["rechnungen"]) == 1  # die vorhandene, keine neue
 
 
 def test_brief_abbrechen_vor_und_nach_dem_druck(client: TestClient, db: Session) -> None:
