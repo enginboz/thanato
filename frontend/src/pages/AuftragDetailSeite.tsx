@@ -449,10 +449,22 @@ function BeauftragungBereich({ auftrag }: { auftrag: Auftrag }) {
         ) : (
           <>
             Beauftragung durch <strong>{inst.name}</strong> noch nicht bestätigt –{' '}
-            <Link to="/anfragen" className="underline">
-              anfragen
-            </Link>
-            {auftrag.beauftragung_ab && ` (ab ${datum(auftrag.beauftragung_ab)})`}.
+            {auftrag.anfrage_geplant_fuer ? (
+              <>
+                die{' '}
+                <Link to="/anfragen" className="underline">
+                  Anfrage
+                </Link>{' '}
+                geht {mahnTermin(auftrag.anfrage_geplant_fuer)} automatisch hinaus.
+              </>
+            ) : (
+              <>
+                <Link to="/anfragen" className="underline">
+                  anfragen
+                </Link>
+                {auftrag.beauftragung_ab && ` (ab ${datum(auftrag.beauftragung_ab)})`}.
+              </>
+            )}
           </>
         )}{' '}
         Bis dahin geht keine Rechnung an das Institut.

@@ -1,6 +1,9 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
+from thanato.anwendung.anfragen import alle_planen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.domain.feiertage import BUNDESLAENDER
 from thanato.domain.iban import ist_gueltige_iban, normalisiere_iban
@@ -57,6 +60,9 @@ class StammdatenDaten(BaseModel):
     anfrage_frist_tage: int = Field(
         default=7, ge=1, le=60, description="So lange auf die Antwort des Instituts warten"
     )
+    anfragen_automatisch: bool = Field(
+        default=True, description="Anfragen zur Beauftragung von selbst senden (Werktag, 9 Uhr)"
+    )
 
     @field_validator("bundesland")
     @classmethod
@@ -87,5 +93,6 @@ def speichern(
     for feld, wert in eingabe.model_dump().items():
         setattr(daten, feld, wert)
     db.add(daten)
+    alle_planen(db, daten, datetime.now(UTC))  # Wartezeit oder Automatik kann sich geändert haben
     db.commit()
     return StammdatenDaten.model_validate(daten)

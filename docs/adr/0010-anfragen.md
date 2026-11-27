@@ -23,9 +23,17 @@ wird frühestens nach einer Wartezeit in Werktagen vorgeschlagen, weil Institute
 Tagen davon erfahren. Danach wartet jeder Fall mit einer **Wiedervorlage** (ADR 0008) auf die
 Antwort – kein eigener Wartezustand. Wartezeit und Frist sind Praxiseinstellungen.
 
-**Sofort statt über die Warteschlange.** Anders als Rechnungen und Mahnschreiben (ADR 0006) löst die
-Praxis eine Anfrage selbst aus und sieht das Ergebnis direkt; eine versehentlich doppelte Anfrage wäre
-harmlos.
+**Automatisch geplant.** Sobald „Beauftragung erfragen“ gesetzt ist, plant Thanato die Anfrage für
+den Tag, ab dem der Fall anfragbar ist, um 9 Uhr an einem Werktag – dieselbe Regel wie beim
+Rechnungsversand. Der Worker bündelt jeden Morgen alle fälligen Fälle eines Instituts zu einer Mail.
+Antwort vorher, Haken entfernt oder Institut gewechselt: Die Planung wird angepasst. Die Automatik
+ist eine Praxiseinstellung; von Hand lässt sich jederzeit vorher senden.
+
+**Höchstens einmal – mit bewusster Lücke.** Die Fälle werden vor dem Versand als „angefragt“
+markiert; scheitert der Versand, wird zurückgesetzt und später erneut versucht. Stürzt der Worker
+genau während des Versands ab, gilt ein Fall als angefragt, ohne dass die Mail sicher hinaus ist.
+Anders als bei Rechnungen (Zustand „unklar“, ADR 0006) ist das hier vertretbar: Die Wiedervorlage
+erinnert ohnehin, und eine verlorene Anfrage schadet nicht.
 
 **Antwort am Auftrag:** bestätigt – oder nicht beauftragt. Dann geht die Rechnung nach der Regel an
 die Angehörigen oder an ein anderes Institut, bei dem auf Wunsch ebenfalls angefragt wird.

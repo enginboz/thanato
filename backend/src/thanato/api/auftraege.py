@@ -13,7 +13,12 @@ from sqlalchemy.orm import object_session
 
 from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung import versand as versandlogik
-from thanato.anwendung.anfragen import antwort_erfassen, beauftragung_nach_eingabe
+from thanato.anwendung.anfragen import (
+    antwort_erfassen,
+    beauftragung_nach_eingabe,
+    geplante,
+    planen,
+)
 from thanato.anwendung.auftraege import (
     ermittle_fahrstrecke,
     naechste_auftragsnummer,
@@ -224,6 +229,9 @@ class AuftragDaten(Modell):
     beauftragung_ab: date | None = Field(
         description="Ab wann die Anfrage beim Institut sinnvoll ist (nur solange offen)"
     )
+    anfrage_geplant_fuer: datetime | None = Field(
+        description="Automatische Anfrage zur Beauftragung geht um diese Zeit hinaus"
+    )
     angehoerige: list[AngehoerigerDaten]
     beteiligte: list[OrganisationDaten]
     empfaenger_wahl: EmpfaengerArt
@@ -361,6 +369,14 @@ def _beauftragung_ab(a: Auftrag) -> date | None:
     )
 
 
+def _anfrage_geplant(a: Auftrag) -> datetime | None:
+    db = object_session(a)
+    if db is None or a.beauftragung != Beauftragung.OFFEN:
+        return None
+    e = geplante(db).get(a.id)
+    return e.faellig_ab if e else None
+
+
 def _offener_posten(a: Auftrag) -> Posten | None:
     gueltig = next(
         (
@@ -419,6 +435,7 @@ def _daten(a: Auftrag) -> AuftragDaten:
         ),
         beauftragung=a.beauftragung,
         beauftragung_ab=_beauftragung_ab(a),
+        anfrage_geplant_fuer=_anfrage_geplant(a),
         angehoerige=[AngehoerigerDaten.model_validate(x) for x in a.angehoerige],
         beteiligte=[OrganisationDaten.model_validate(b.organisation) for b in a.beteiligungen],
         empfaenger_wahl=a.empfaenger_art,
@@ -674,6 +691,7 @@ def anlegen(
         db.add(auftrag)
         _uebernehmen(db, auftrag, eingabe)
         protokolliere(auftrag, benutzer, f"Auftrag {auftrag.nummer} angelegt")
+        planen(db, auftrag, db.get(Stammdaten, benutzer.mandant_id), datetime.now(UTC))
         if auftrag.fahrstrecke_km is None and dienst is not None:
             try:
                 stammdaten = db.get(Stammdaten, benutzer.mandant_id)
@@ -699,6 +717,7 @@ def aendern(
     with _nummernkonflikt_abfangen(db):
         _uebernehmen(db, auftrag, eingabe)
         protokolliere(auftrag, benutzer, "Auftrag geändert")
+        planen(db, auftrag, db.get(Stammdaten, benutzer.mandant_id), datetime.now(UTC))
         db.commit()
     return _daten(auftrag)
 
@@ -801,6 +820,7 @@ def beauftragung_antwort(
             notiz=eingabe.notiz or None,
             heute=date.today(),
         )
+        planen(db, auftrag, db.get(Stammdaten, benutzer.mandant_id), datetime.now(UTC))
     except FachlicherFehler as e:
         db.rollback()
         raise _fachlich(e) from e

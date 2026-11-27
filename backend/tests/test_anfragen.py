@@ -1,13 +1,17 @@
 """Anfragen an Institute zur Beauftragung."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from tests.conftest import angemeldet_mit_praxis, auftrag_eingabe
+from tests.conftest import STAMMDATEN, angemeldet_mit_praxis, auftrag_eingabe
+from tests.test_mahnwesen import _sql
+from thanato.anwendung.anfragen import naechste_anfragen
 from thanato.anwendung.worker import _fake_mailer
+from thanato.db import get_sessionmaker
+from thanato.integrationen.mail import FakeMailer
 
 ANGEHOERIGE = [
     {"vorname": "Anna", "nachname": "Beispiel", "anrede": "frau", "email": "anna@example.org"}
@@ -140,3 +144,96 @@ def test_formular_und_ohne_anfrage(client: TestClient, db: Session) -> None:
     assert heute["beauftragung_ab"] > date.today().isoformat()
     faelle = {f["nummer"]: f for g in client.get("/api/anfragen").json() for f in g["faelle"]}
     assert faelle[heute["nummer"]]["faellig"] is False
+
+
+# --- Automatisch -----------------------------------------------------------------------------
+
+
+def _worker(mailer: Any, tage: int = 400) -> bool:
+    """Worker-Durchlauf mit einer Uhr weit in der Zukunft – alles Geplante ist dann fällig."""
+    spaeter = datetime.now(UTC) + timedelta(days=tage)
+    return naechste_anfragen(
+        get_sessionmaker(), lambda db, m: (mailer, "praxis@example.org"), lambda: spaeter
+    )
+
+
+def _geplant(client: TestClient) -> dict[int, dict[str, Any]]:
+    return {f["nummer"]: f for g in client.get("/api/anfragen").json() for f in g["faelle"]}
+
+
+def test_automatisch_gebuendelt(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    lindner = _institut(client, "Lindner", erfragen=True)
+    a, b = _auftrag(client, lindner, erfragen=True), _auftrag(client, lindner, erfragen=True)
+    geplant = _geplant(client)
+    assert geplant[a["nummer"]]["geplant_fuer"] is not None
+    assert client.get(f"/api/auftraege/{a['id']}").json()["anfrage_geplant_fuer"] is not None
+
+    mailer = FakeMailer()
+    assert _worker(mailer) is True
+    assert _worker(mailer) is False  # alles erledigt
+    [mail] = mailer.gesendet  # eine Mail für beide Fälle
+    assert mail.empfaenger == "info@lindner.example" and mail.text.count("Beispiel, Hans") == 2
+    for x in (a, b):
+        detail = client.get(f"/api/auftraege/{x['id']}").json()
+        assert detail["beauftragung"] == "angefragt"
+        assert detail["anfrage_geplant_fuer"] is None
+        assert any("gesendet (automatisch)" in e["text"] for e in detail["verlauf"])
+
+
+def test_geplante_anfrage_entfaellt(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    lindner = _institut(client, "Lindner", erfragen=True)
+    a = _auftrag(client, lindner, erfragen=True)
+    _antwort(client, a["id"], bestaetigt=True)  # Lindner hat vorher angerufen
+    b = _auftrag(client, lindner, erfragen=True)
+    ohne = auftrag_eingabe(
+        bestattungsinstitut_id=lindner, beauftragung_erfragen=False, angehoerige=ANGEHOERIGE
+    )
+    client.put(f"/api/auftraege/{b['id']}", json=ohne)  # Haken heraus
+    mailer = FakeMailer()
+    _worker(mailer)
+    assert mailer.gesendet == []
+
+
+def test_automatik_aus_und_wieder_an(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    client.put("/api/stammdaten", json={**STAMMDATEN, "anfragen_automatisch": False})
+    lindner = _institut(client, "Lindner", erfragen=True)
+    a = _auftrag(client, lindner, erfragen=True)
+    assert _geplant(client)[a["nummer"]]["geplant_fuer"] is None
+    mailer = FakeMailer()
+    _worker(mailer)
+    assert mailer.gesendet == []
+
+    client.put("/api/stammdaten", json={**STAMMDATEN, "anfragen_automatisch": True})
+    assert _geplant(client)[a["nummer"]]["geplant_fuer"] is not None
+
+
+def test_fehlschlag_und_ohne_email(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    lindner = _institut(client, "Lindner", erfragen=True)
+    a = _auftrag(client, lindner, erfragen=True)
+
+    class Kaputt(FakeMailer):
+        def senden(self, nachricht: Any) -> str:
+            raise ConnectionError("Bridge nicht erreichbar")
+
+    _worker(Kaputt())
+    f = _geplant(client)[a["nummer"]]
+    assert (f["beauftragung"], f["fehler"]) == ("offen", "ConnectionError: Bridge nicht erreichbar")
+    assert f["geplant_fuer"] is not None  # wird erneut versucht
+    mailer = FakeMailer()
+    _worker(mailer, tage=401)
+    assert len(mailer.gesendet) == 1
+
+    # Institut ohne E-Mail: nichts senden, Grund anzeigen
+    ohne_mail = client.post(
+        "/api/organisationen",
+        json={"typ": "bestattungsinstitut", "name": "Ohne Mail", "email": "x@example.org"},
+    ).json()
+    _sql(db, "UPDATE organisation SET email = NULL WHERE id = :id", id=ohne_mail["id"])
+    b = _auftrag(client, ohne_mail["id"], erfragen=True)
+    _worker(mailer, tage=402)
+    assert len(mailer.gesendet) == 1
+    assert "keine E-Mail-Adresse" in _geplant(client)[b["nummer"]]["fehler"]

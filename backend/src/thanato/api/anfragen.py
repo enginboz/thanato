@@ -1,10 +1,10 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import Field
 
-from thanato.anwendung.anfragen import anfrage_senden, offene_faelle
+from thanato.anwendung.anfragen import anfrage_senden, geplante, offene_faelle
 from thanato.anwendung.worker import mailer_fuer
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.organisationen import lade_organisation
@@ -25,6 +25,8 @@ class AnfrageFall(Modell):
     ab: date = Field(description="Ab wann die Anfrage sinnvoll ist")
     faellig: bool
     wiedervorlage_am: date | None
+    geplant_fuer: datetime | None = Field(description="Automatische Anfrage um diese Zeit")
+    fehler: str | None = Field(description="Warum die automatische Anfrage noch nicht hinaus ist")
 
 
 class AnfrageInstitut(Modell):
@@ -43,6 +45,7 @@ class AnfrageEingabe(Modell):
 def liste(benutzer: AktuellerBenutzer, db: DbSession) -> list[AnfrageInstitut]:
     """Fälle mit offener oder laufender Anfrage, nach Institut gruppiert."""
     gruppen: dict[uuid.UUID, AnfrageInstitut] = {}
+    plan = geplante(db)
     for f in offene_faelle(db, db.get(Stammdaten, benutzer.mandant_id), date.today()):
         a, inst = f.auftrag, f.auftrag.bestattungsinstitut
         if inst is None:
@@ -62,6 +65,8 @@ def liste(benutzer: AktuellerBenutzer, db: DbSession) -> list[AnfrageInstitut]:
                 ab=f.ab,
                 faellig=f.faellig,
                 wiedervorlage_am=a.wiedervorlage_am,
+                geplant_fuer=plan[a.id].faellig_ab if a.id in plan else None,
+                fehler=plan[a.id].fehler if a.id in plan else None,
             )
         )
     return sorted(gruppen.values(), key=lambda g: g.name)
@@ -80,6 +85,7 @@ def senden(eingabe: AnfrageEingabe, benutzer: AktuellerBenutzer, db: DbSession) 
     try:
         mailer, absender = mailer_fuer(db, benutzer.mandant_id)
         anfrage_senden(
+            db,
             institut,
             auftraege,
             stammdaten=db.get(Stammdaten, benutzer.mandant_id),

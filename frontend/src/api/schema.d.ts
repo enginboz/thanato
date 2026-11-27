@@ -991,6 +991,16 @@ export interface components {
             faellig: boolean;
             /** Wiedervorlage Am */
             wiedervorlage_am: string | null;
+            /**
+             * Geplant Fuer
+             * @description Automatische Anfrage um diese Zeit
+             */
+            geplant_fuer: string | null;
+            /**
+             * Fehler
+             * @description Warum die automatische Anfrage noch nicht hinaus ist
+             */
+            fehler: string | null;
         };
         /** AnfrageInstitut */
         AnfrageInstitut: {
@@ -1142,6 +1152,11 @@ export interface components {
              * @description Ab wann die Anfrage beim Institut sinnvoll ist (nur solange offen)
              */
             beauftragung_ab: string | null;
+            /**
+             * Anfrage Geplant Fuer
+             * @description Automatische Anfrage zur Beauftragung geht um diese Zeit hinaus
+             */
+            anfrage_geplant_fuer: string | null;
             /** Angehoerige */
             angehoerige: components["schemas"]["AngehoerigerDaten"][];
             /** Beteiligte */
@@ -2070,6 +2085,12 @@ export interface components {
              * @default 7
              */
             anfrage_frist_tage: number;
+            /**
+             * Anfragen Automatisch
+             * @description Anfragen zur Beauftragung von selbst senden (Werktag, 9 Uhr)
+             * @default true
+             */
+            anfragen_automatisch: boolean;
         };
         /** Storno */
         Storno: {

@@ -128,6 +128,8 @@ class Stammdaten(Zeitstempel, Base):
     """Anfrage zur Beauftragung frühestens so viele Werktage nach der Leichenschau."""
     anfrage_frist_tage: Mapped[int] = mapped_column(server_default="7")
     """So lange wird auf die Antwort des Instituts gewartet (Wiedervorlage)."""
+    anfragen_automatisch: Mapped[bool] = mapped_column(server_default="true")
+    """Anfragen zur Beauftragung von selbst senden (gebündelt je Institut, Werktag 9 Uhr)."""
 
 
 class MandantBezogen:
@@ -738,6 +740,21 @@ class BuchungFaellig(Base):
     )
     mandant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mandant.id", ondelete="CASCADE"))
     faellig_ab: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class AnfrageFaellig(Base):
+    """Geplante Anfrage zur Beauftragung – wie `versand_faellig` ohne RLS und ohne Inhalte. Der
+    Worker bündelt alle fälligen Fälle eines Instituts zu einer Mail (ADR 0010)."""
+
+    __tablename__ = "anfrage_faellig"
+
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("auftrag.id", ondelete="CASCADE"), primary_key=True
+    )
+    mandant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mandant.id", ondelete="CASCADE"))
+    faellig_ab: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    fehler: Mapped[str | None] = mapped_column(Text)
+    """Letzter Fehlschlag (z. B. keine E-Mail-Adresse, Mailserver nicht erreichbar)."""
 
 
 class ActualEinstellungen(Zeitstempel, Base):

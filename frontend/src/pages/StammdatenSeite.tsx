@@ -23,6 +23,7 @@ const LEER: Stammdaten = {
   mahnfrist_tage: 14,
   anfrage_wartezeit_werktage: 2,
   anfrage_frist_tage: 7,
+  anfragen_automatisch: true,
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -57,7 +58,7 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
   const [kontoinhaberPruefen, setKontoinhaberPruefen] = useState(false)
 
   const { fehler, gesamt, bearbeitet } = useFeldfehler(speichern.error)
-  const feld = (name: keyof Stammdaten) => ({
+  const feld = (name: Exclude<keyof Stammdaten, 'anfragen_automatisch'>) => ({
     name,
     value: werte[name] ?? '',
     fehler: fehler[name],
@@ -194,6 +195,14 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
 
       <Karte titel="Anfragen an Institute">
         <div className="grid gap-4 sm:grid-cols-6">
+          <div className="sm:col-span-6">
+            <Kontrollkaestchen
+              label="Anfragen automatisch senden"
+              hinweis="Sobald ein Fall anfragbar ist, geht die Anfrage am Werktag um 9 Uhr hinaus – gebündelt je Institut. Ausgeschaltet senden Sie unter „Anfragen“ von Hand."
+              checked={werte.anfragen_automatisch ?? true}
+              onChange={(e) => setWerte({ ...werte, anfragen_automatisch: e.target.checked })}
+            />
+          </div>
           <Feld
             label="Anfragen nach (Werktage)"
             type="number"

@@ -5,6 +5,7 @@ import { useAnfrageSenden, useAnfragen } from '../api/hooks'
 import { Button, Hinweis, Karte, Laedt, Seitenkopf } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum } from '../lib/format'
+import { mahnTermin } from '../lib/mahnung'
 
 /** Anfragen an Institute: Wurden sie wirklich beauftragt? Eine Mail je Institut mit allen Fällen. */
 export function AnfragenSeite() {
@@ -15,7 +16,7 @@ export function AnfragenSeite() {
     <div className="space-y-6">
       <Seitenkopf
         titel="Anfragen an Institute"
-        unterzeile="Bevor eine Rechnung an ein Institut geht, wird bestätigt, dass es beauftragt wurde. Eine E-Mail je Institut mit allen ausgewählten Fällen; die Antwort erfassen Sie am Auftrag."
+        unterzeile="Bevor eine Rechnung an ein Institut geht, wird bestätigt, dass es beauftragt wurde. Anfragen gehen automatisch hinaus (eine E-Mail je Institut, Werktag 9 Uhr) – hier lassen sie sich auch vorher von Hand senden. Die Antwort erfassen Sie am Auftrag."
       />
       {data.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
@@ -65,12 +66,15 @@ function Institut({ gruppe: g }: { gruppe: AnfrageInstitut }) {
       <span className="flex-1">
         {f.verstorbene} <span className="text-slate-500">· * {datum(f.geburtsdatum)}</span>
       </span>
-      <span className="text-xs text-slate-500">
+      <span className="text-right text-xs text-slate-500">
         {f.beauftragung === 'angefragt'
           ? `angefragt · Wiedervorlage ${datum(f.wiedervorlage_am)}`
-          : f.faellig
-            ? 'bereit'
-            : `anfragbar ab ${datum(f.ab)}`}
+          : f.geplant_fuer
+            ? `geht ${mahnTermin(f.geplant_fuer)} automatisch hinaus`
+            : f.faellig
+              ? 'bereit'
+              : `anfragbar ab ${datum(f.ab)}`}
+        {f.fehler && <span className="block text-red-700">{f.fehler}</span>}
       </span>
     </li>
   )

@@ -3757,6 +3757,31 @@
               }
             ],
             "title": "Wiedervorlage Am"
+          },
+          "geplant_fuer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Geplant Fuer",
+            "description": "Automatische Anfrage um diese Zeit"
+          },
+          "fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fehler",
+            "description": "Warum die automatische Anfrage noch nicht hinaus ist"
           }
         },
         "type": "object",
@@ -3769,7 +3794,9 @@
           "beauftragung",
           "ab",
           "faellig",
-          "wiedervorlage_am"
+          "wiedervorlage_am",
+          "geplant_fuer",
+          "fehler"
         ],
         "title": "AnfrageFall"
       },
@@ -4296,6 +4323,19 @@
             "title": "Beauftragung Ab",
             "description": "Ab wann die Anfrage beim Institut sinnvoll ist (nur solange offen)"
           },
+          "anfrage_geplant_fuer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anfrage Geplant Fuer",
+            "description": "Automatische Anfrage zur Beauftragung geht um diese Zeit hinaus"
+          },
           "angehoerige": {
             "items": {
               "$ref": "#/components/schemas/AngehoerigerDaten"
@@ -4420,6 +4460,7 @@
           "bestattungsinstitut",
           "beauftragung",
           "beauftragung_ab",
+          "anfrage_geplant_fuer",
           "angehoerige",
           "beteiligte",
           "empfaenger_wahl",
@@ -6738,6 +6779,12 @@
             "title": "Anfrage Frist Tage",
             "description": "So lange auf die Antwort des Instituts warten",
             "default": 7
+          },
+          "anfragen_automatisch": {
+            "type": "boolean",
+            "title": "Anfragen Automatisch",
+            "description": "Anfragen zur Beauftragung von selbst senden (Werktag, 9 Uhr)",
+            "default": true
           }
         },
         "type": "object",

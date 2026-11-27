@@ -20,6 +20,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from thanato.anwendung.anfragen import naechste_anfragen
 from thanato.anwendung.auftraege import protokolliere
 from thanato.anwendung.buchungen import naechste_buchung
 from thanato.anwendung.versand import als_versendet_erfassen, bezeichnung, versendet_pdf
@@ -212,5 +213,10 @@ def laufen(
                 pass
         except Exception:
             logger.exception("Fehler beim Buchen")
+        try:
+            while naechste_anfragen(sitzungen, mailer_fuer, jetzt_utc) and not stopp.is_set():
+                pass
+        except Exception:
+            logger.exception("Fehler bei Anfragen an Institute")
         stopp.wait(intervall_s)
     logger.info("Versand-Worker beendet")
