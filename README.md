@@ -131,3 +131,8 @@ Weitere Details: [Status und Abläufe](docs/status.md) · [Entwicklung](docs/ent
 Thanato verarbeitet Gesundheitsdaten (Art. 9 DSGVO). Dieses Repository und jede öffentliche Demo
 enthalten ausschließlich erfundene Daten. Laufzeitdaten wie PDFs und Datenbank-Dumps sind per
 `.gitignore` ausgeschlossen, und ein Secret-Scan läuft vor jedem Commit und in der CI.
+
+## Lizenz
+
+[GNU Affero General Public License v3.0](LICENSE) oder neuer. Wer Thanato verändert und als Dienst
+im Netz anbietet, muss den geänderten Quellcode seinen Nutzern ebenfalls zugänglich machen.

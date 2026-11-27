@@ -5,6 +5,7 @@ description = "Abrechnung ärztlicher Leichenschauen – Backend"
 authors = [
     { name = "Engin Boz", email = "279969437+enginboz@users.noreply.github.com" }
 ]
+license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"
 dependencies = [
     "actualpy>=0.23,<0.24",
