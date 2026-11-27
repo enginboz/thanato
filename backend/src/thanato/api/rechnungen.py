@@ -11,7 +11,7 @@ from thanato.anwendung.zahlungen import zahlung_erfassen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
 from thanato.domain.fehler import FachlicherFehler
-from thanato.models import Rechnung, RechnungStatus, ZahlungQuelle
+from thanato.models import BuchungStatus, Rechnung, RechnungStatus, ZahlungQuelle
 from thanato.pdf import rechnung_dokument
 
 router = APIRouter(prefix="/rechnungen", tags=["rechnungen"])
@@ -30,6 +30,8 @@ class ZahlungKurz(Modell):
     zahler: str | None
     quelle: ZahlungQuelle
     rechnungsnummern: list[str] = Field(description="Bei Sammelzahlungen alle beglichenen")
+    buchung: BuchungStatus
+    buchung_fehler: str | None
 
 
 class RechnungDaten(Modell):

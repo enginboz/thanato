@@ -788,6 +788,11 @@ function RechnungEintrag({
               Zahlungseingang {euro(z.betrag)} am {datum(z.eingang_am)}
               {z.zahler && ` · ${z.zahler}`}
               {z.rechnungsnummern.length > 1 && ` · Sammelzahlung mit ${z.rechnungsnummern.filter((n) => n !== r.nummer).join(', ')}`}
+              {z.buchung === 'gebucht' && <span className="text-slate-500"> · in Actual gebucht</span>}
+              {z.buchung === 'ausstehend' && <span className="text-slate-500"> · Buchung in Actual läuft</span>}
+              {z.buchung === 'fehlgeschlagen' && (
+                <span className="block text-red-700">Buchung in Actual fehlgeschlagen: {z.buchung_fehler}</span>
+              )}
             </p>
           ))}
         </div>

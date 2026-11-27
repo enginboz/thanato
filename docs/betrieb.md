@@ -32,6 +32,10 @@ docker compose -f compose.prod.yaml exec app thanato mandant-anlegen "Meine Prax
 docker compose -f compose.prod.yaml exec app thanato benutzer-anlegen --mandant <ID> --email … --name …
 ```
 
+Läuft Actual Budget auf demselben Server, müssen App und Worker dessen Docker-Netz erreichen
+(z. B. in einer `compose.override.yaml`: `networks: [default, actual_default]`); in Thanato
+lautet der Server dann `http://<Dienstname>:5006`.
+
 Neben der App läuft der **Versand-Worker** (`worker` in der Compose-Datei). Er verschickt fällige
 E-Mails und beendet sich bei `docker compose stop` sauber. Die SMTP-Zugangsdaten werden in der App
 unter **Praxisdaten → E-Mail-Versand** hinterlegt (Testmail-Knopf vorhanden).

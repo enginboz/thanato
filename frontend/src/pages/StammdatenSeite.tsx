@@ -3,6 +3,7 @@ import type { Stammdaten } from '../api/client'
 import { useStammdaten, useStammdatenSpeichern } from '../api/hooks'
 import { meldungAus, useFeldfehler } from '../lib/fehler'
 import { AdressBlock, AdressWarnung } from '../components/AdressBlock'
+import { ActualEinstellungen } from '../components/ActualEinstellungen'
 import { MailEinstellungen } from '../components/MailEinstellungen'
 import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen } from '../components/ui'
 import { useAdressBestaetigung } from '../lib/adressen'
@@ -40,6 +41,7 @@ export function StammdatenSeite() {
       <StammdatenFormular anfangswerte={alsFormularwerte(data)} />
       {/* Eigenes Formular – nicht verschachtelt im Praxisdaten-Formular */}
       {data && <MailEinstellungen />}
+      {data && <ActualEinstellungen />}
     </div>
   )
 }

@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import Cookie, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from thanato.anwendung.buchungen import BuchhaltungFuer, buchhaltung_fuer
 from thanato.db import bind_mandant, get_session
 from thanato.integrationen.adresspruefung import Adresspruefer
 from thanato.integrationen.entfernung import Entfernungsdienst
@@ -43,3 +44,11 @@ def get_adresspruefer() -> Adresspruefer | None:
 
 Entfernung = Annotated[Entfernungsdienst | None, Depends(get_entfernungsdienst)]
 Pruefer = Annotated[Adresspruefer | None, Depends(get_adresspruefer)]
+
+
+def get_buchhaltung_fuer() -> BuchhaltungFuer:
+    """Wie die Buchhaltung einer Praxis angesprochen wird – in Tests durch einen Fake ersetzt."""
+    return buchhaltung_fuer
+
+
+BuchhaltungFuerDep = Annotated[BuchhaltungFuer, Depends(get_buchhaltung_fuer)]

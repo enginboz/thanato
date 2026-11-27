@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from thanato.anwendung.auftraege import protokolliere
+from thanato.anwendung.buchungen import naechste_buchung
 from thanato.anwendung.versand import als_versendet_erfassen, bezeichnung, versendet_pdf
 from thanato.config import get_settings
 from thanato.db import bind_mandant
@@ -206,5 +207,10 @@ def laufen(
                 pass
         except Exception:
             logger.exception("Fehler im Versand-Worker")
+        try:
+            while naechste_buchung(sitzungen) and not stopp.is_set():
+                pass
+        except Exception:
+            logger.exception("Fehler beim Buchen")
         stopp.wait(intervall_s)
     logger.info("Versand-Worker beendet")

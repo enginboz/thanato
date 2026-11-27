@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   api,
+  type ActualEingabe,
   type MailEingabe,
   type AuftragEingabe,
   type AuftragStatus,
@@ -314,6 +315,7 @@ export function useZahlungErfassen() {
         client.invalidateQueries({ queryKey: schluessel.auftraege }),
         client.invalidateQueries({ queryKey: offenePostenSchluessel }),
         client.invalidateQueries({ queryKey: ['versand'] }),
+        client.invalidateQueries({ queryKey: ['zahlungen'] }),
       ]),
   })
 }
@@ -515,5 +517,70 @@ export function useTestmail() {
       if (error) throw error
       return data.detail
     },
+  })
+}
+
+// --- Buchhaltung (Actual) ------------------------------------------------------------------
+
+export function useActualEinstellungen() {
+  return useQuery({
+    queryKey: ['actual-einstellungen'],
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/einstellungen/actual')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useActualSpeichern() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (eingabe: ActualEingabe) => {
+      const { data, error } = await api.PUT('/api/einstellungen/actual', { body: eingabe })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (daten) => client.setQueryData(['actual-einstellungen'], daten),
+  })
+}
+
+export function useActualTesten() {
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/api/einstellungen/actual/test')
+      if (error) throw error
+      return data.detail
+    },
+  })
+}
+
+export const buchungenSchluessel = ['zahlungen', 'fehlgeschlagen'] as const
+
+export function useFehlgeschlageneBuchungen() {
+  return useQuery({
+    queryKey: buchungenSchluessel,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/zahlungen', { params: { query: { buchung: 'fehlgeschlagen' } } })
+      if (error) throw error
+      return data
+    },
+    refetchInterval: 60_000,
+  })
+}
+
+export function useErneutBuchen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data, error } = await api.POST('/api/zahlungen/erneut-buchen', { body: {} })
+      if (error) throw error
+      return data.detail
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: buchungenSchluessel }),
+        client.invalidateQueries({ queryKey: schluessel.auftraege }),
+      ]),
   })
 }

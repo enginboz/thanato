@@ -53,7 +53,9 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
   Zahlung beim Amt). Fällige erscheinen über der Auftragsliste; erledigen mit Ergebnis im Verlauf
   (ADR 0008).
 - **Zahlungen:** Zahlungseingang als eigener Datensatz, einzeln oder als Sammelzahlung über mehrere
-  Rechnungen; ein abweichender Betrag muss bestätigt werden (ADR 0009).
+  Rechnungen; ein abweichender Betrag muss bestätigt werden. Optional automatische Buchung in
+  Actual Budget, aufgeteilt auf Rücklagen-Kategorien – über einen Worker, höchstens einmal, mit
+  klarer Meldung, wenn eine Kategorie fehlt (ADR 0009).
 - **Offene Posten:** versendete, unbezahlte Rechnungen mit Tagen seit Versand und Verzug
   (30 Tage nach Zugang, bei Post mit Laufzeit) – berechnet, nie gespeichert.
 - **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist

@@ -1,11 +1,12 @@
 """Zahlungseingänge erfassen. Committet nicht – das übernimmt die API-Schicht."""
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy.orm import Session
 
 from thanato.anwendung.auftraege import protokolliere
+from thanato.anwendung.buchungen import vormerken
 from thanato.anwendung.mahnwesen import offene_mahnschreiben_abbrechen
 from thanato.anwendung.rechnungen import markiere_bezahlt
 from thanato.domain.fehler import FachlicherFehler
@@ -71,4 +72,5 @@ def zahlung_erfassen(
                 f"Zahlungseingang {formatiere_euro(betrag)} € weicht um "
                 f"{formatiere_euro(zuordnung.differenz)} € von der Rechnungssumme ab (bestätigt)",
             )
+    vormerken(db, zahlung, datetime.now(UTC))
     return zahlung

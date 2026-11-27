@@ -1,15 +1,17 @@
 import uuid
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, status
 from pydantic import Field
+from sqlalchemy import select
 
+from thanato.anwendung.buchungen import erneut_buchen
 from thanato.anwendung.zahlungen import zahlung_erfassen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, OptText
 from thanato.domain.fehler import FachlicherFehler
-from thanato.models import Rechnung, ZahlungQuelle
+from thanato.models import BuchungStatus, Rechnung, Zahlung, ZahlungQuelle
 
 router = APIRouter(prefix="/zahlungen", tags=["zahlungen"])
 
@@ -32,6 +34,38 @@ class ZahlungDaten(Modell):
     verwendungszweck: str | None
     quelle: ZahlungQuelle
     rechnungsnummern: list[str]
+    buchung: BuchungStatus
+    buchung_fehler: str | None
+
+
+class ErneutBuchen(Modell):
+    zahlung_ids: list[uuid.UUID] | None = Field(
+        default=None, description="Leer = alle fehlgeschlagenen"
+    )
+
+
+@router.get("")
+def liste(
+    _b: AktuellerBenutzer,
+    db: DbSession,
+    buchung: BuchungStatus | None = None,
+) -> list[ZahlungDaten]:
+    """Zahlungen, neueste zuerst – etwa die, deren Buchung fehlgeschlagen ist."""
+    abfrage = select(Zahlung).order_by(Zahlung.eingang_am.desc(), Zahlung.erstellt_am.desc())
+    if buchung is not None:
+        abfrage = abfrage.where(Zahlung.buchung == buchung)
+    return [ZahlungDaten.model_validate(z) for z in db.scalars(abfrage).unique()]
+
+
+@router.post("/erneut-buchen")
+def erneut(eingabe: ErneutBuchen, _b: AktuellerBenutzer, db: DbSession) -> Meldung:
+    """Fehlgeschlagene Buchungen erneut vormerken – etwa nachdem die Kategorie angelegt ist."""
+    abfrage = select(Zahlung).where(Zahlung.buchung == BuchungStatus.FEHLGESCHLAGEN)
+    if eingabe.zahlung_ids is not None:
+        abfrage = select(Zahlung).where(Zahlung.id.in_(eingabe.zahlung_ids))
+    anzahl = erneut_buchen(db, list(db.scalars(abfrage).unique()), datetime.now(UTC))
+    db.commit()
+    return Meldung(detail=f"{anzahl} Buchung(en) erneut vorgemerkt.")
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, responses={409: {"model": Meldung}})

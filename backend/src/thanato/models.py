@@ -393,6 +393,13 @@ class ZahlungQuelle(StrEnum):
     KONTOAUSZUG = "kontoauszug"
 
 
+class BuchungStatus(StrEnum):
+    KEINE = "keine"  # Buchhaltung nicht eingerichtet (oder vor ihrer Einrichtung erfasst)
+    AUSSTEHEND = "ausstehend"
+    GEBUCHT = "gebucht"
+    FEHLGESCHLAGEN = "fehlgeschlagen"
+
+
 class Zahlung(MandantBezogen, Zeitstempel, Base):
     """Ein Zahlungseingang. Er kann mehrere Rechnungen begleichen (Sammelzahlung, etwa wenn ein
     Institut mehrere Fälle auf einmal überweist)."""
@@ -412,6 +419,14 @@ class Zahlung(MandantBezogen, Zeitstempel, Base):
     benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("benutzer.id", ondelete="SET NULL")
     )
+    buchung: Mapped[BuchungStatus] = mapped_column(
+        _enum(BuchungStatus),
+        default=BuchungStatus.KEINE,
+        server_default=BuchungStatus.KEINE.value,
+    )
+    """Buchung in der Buchhaltung (Actual) – erledigt der Worker, höchstens einmal."""
+    buchung_fehler: Mapped[str | None] = mapped_column(Text)
+    gebucht_am: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     posten: Mapped[list["Zahlungsposten"]] = relationship(
         back_populates="zahlung",
@@ -687,6 +702,41 @@ class VersandFaellig(Base):
 class TlsModus(StrEnum):
     STARTTLS = "starttls"
     SSL = "ssl"
+
+
+class BuchungFaellig(Base):
+    """Warteschlange für Buchungen – wie `versand_faellig` bewusst ohne RLS und ohne Inhalte."""
+
+    __tablename__ = "buchung_faellig"
+
+    zahlung_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("zahlung.id", ondelete="CASCADE"), primary_key=True
+    )
+    mandant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("mandant.id", ondelete="CASCADE"))
+    faellig_ab: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ActualEinstellungen(Zeitstempel, Base):
+    """Zugang zu Actual Budget je Praxis und wie Zahlungseingänge gebucht werden.
+    Passwörter liegen verschlüsselt in der Datenbank."""
+
+    __tablename__ = "actual_einstellungen"
+
+    mandant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("mandant.id", ondelete="CASCADE"), primary_key=True
+    )
+    aktiv: Mapped[bool] = mapped_column(default=True)
+    server_url: Mapped[str] = mapped_column(String(255))
+    passwort_verschluesselt: Mapped[str] = mapped_column(Text)
+    datei: Mapped[str] = mapped_column(String(255))
+    """Name der Budget-Datei in Actual."""
+    datei_passwort_verschluesselt: Mapped[str | None] = mapped_column(Text)
+    """Nur bei Ende-zu-Ende-verschlüsselten Budget-Dateien."""
+    konto: Mapped[str] = mapped_column(String(255))
+    empfaenger: Mapped[str] = mapped_column(String(100), server_default="Leichenschau")
+    rest_kategorie: Mapped[str] = mapped_column(String(255))
+    aufteilung: Mapped[list[dict[str, str]]] = mapped_column(JSONB, server_default="[]")
+    """[{"kategorie": "Steuer '{jj}", "prozent": "40"}, …] – siehe domain/buchung.py"""
 
 
 class MailEinstellungen(Zeitstempel, Base):

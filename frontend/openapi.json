@@ -2626,6 +2626,182 @@
         }
       }
     },
+    "/api/einstellungen/actual": {
+      "get": {
+        "tags": [
+          "einstellungen"
+        ],
+        "summary": "Actual Lesen",
+        "operationId": "actual_lesen_api_einstellungen_actual_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActualDaten"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "einstellungen"
+        ],
+        "summary": "Actual Speichern",
+        "operationId": "actual_speichern_api_einstellungen_actual_put",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActualEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActualDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/einstellungen/actual/test": {
+      "post": {
+        "tags": [
+          "einstellungen"
+        ],
+        "summary": "Actual Testen",
+        "description": "Prüft Anmeldung, Budget-Datei, Konto und die Kategorien des laufenden Jahres.",
+        "operationId": "actual_testen_api_einstellungen_actual_test_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/offene-posten": {
       "get": {
         "tags": [
@@ -2741,6 +2917,74 @@
       }
     },
     "/api/zahlungen": {
+      "get": {
+        "tags": [
+          "zahlungen"
+        ],
+        "summary": "Liste",
+        "description": "Zahlungen, neueste zuerst – etwa die, deren Buchung fehlgeschlagen ist.",
+        "operationId": "liste_api_zahlungen_get",
+        "parameters": [
+          {
+            "name": "buchung",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/BuchungStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Buchung"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ZahlungDaten"
+                  },
+                  "title": "Response Liste Api Zahlungen Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "tags": [
           "zahlungen"
@@ -2809,10 +3053,247 @@
           }
         }
       }
+    },
+    "/api/zahlungen/erneut-buchen": {
+      "post": {
+        "tags": [
+          "zahlungen"
+        ],
+        "summary": "Erneut",
+        "description": "Fehlgeschlagene Buchungen erneut vormerken – etwa nachdem die Kategorie angelegt ist.",
+        "operationId": "erneut_api_zahlungen_erneut_buchen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ErneutBuchen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "ActualDaten": {
+        "properties": {
+          "eingerichtet": {
+            "type": "boolean",
+            "title": "Eingerichtet"
+          },
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv",
+            "default": false
+          },
+          "server_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Server Url"
+          },
+          "datei": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datei"
+          },
+          "konto": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Konto"
+          },
+          "empfaenger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Empfaenger"
+          },
+          "rest_kategorie": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rest Kategorie"
+          },
+          "aufteilung": {
+            "items": {
+              "$ref": "#/components/schemas/AnteilDaten-Output"
+            },
+            "type": "array",
+            "title": "Aufteilung"
+          },
+          "passwort_gesetzt": {
+            "type": "boolean",
+            "title": "Passwort Gesetzt",
+            "default": false
+          },
+          "datei_passwort_gesetzt": {
+            "type": "boolean",
+            "title": "Datei Passwort Gesetzt",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "eingerichtet"
+        ],
+        "title": "ActualDaten"
+      },
+      "ActualEingabe": {
+        "properties": {
+          "aktiv": {
+            "type": "boolean",
+            "title": "Aktiv",
+            "default": true
+          },
+          "server_url": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "pattern": "^https?://",
+            "title": "Server Url"
+          },
+          "passwort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passwort",
+            "description": "Leer lassen, um das gespeicherte Passwort zu behalten"
+          },
+          "datei": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Datei",
+            "description": "Name der Budget-Datei"
+          },
+          "datei_passwort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Datei Passwort",
+            "description": "Nur bei verschlüsselter Budget-Datei; leer = unverändert"
+          },
+          "datei_passwort_entfernen": {
+            "type": "boolean",
+            "title": "Datei Passwort Entfernen",
+            "default": false
+          },
+          "konto": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Konto"
+          },
+          "empfaenger": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Empfaenger",
+            "default": "Leichenschau"
+          },
+          "rest_kategorie": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Rest Kategorie"
+          },
+          "aufteilung": {
+            "items": {
+              "$ref": "#/components/schemas/AnteilDaten-Input"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Aufteilung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "server_url",
+          "datei",
+          "konto",
+          "rest_kategorie"
+        ],
+        "title": "ActualEingabe"
+      },
       "Adresse": {
         "properties": {
           "strasse": {
@@ -3134,6 +3615,57 @@
           "herr"
         ],
         "title": "Anrede"
+      },
+      "AnteilDaten-Input": {
+        "properties": {
+          "kategorie": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Kategorie",
+            "description": "Mit {jahr} bzw. {jj} für das Jahr"
+          },
+          "prozent": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMaximum": 100.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Prozent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kategorie",
+          "prozent"
+        ],
+        "title": "AnteilDaten"
+      },
+      "AnteilDaten-Output": {
+        "properties": {
+          "kategorie": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Kategorie",
+            "description": "Mit {jahr} bzw. {jj} für das Jahr"
+          },
+          "prozent": {
+            "type": "string",
+            "title": "Prozent"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kategorie",
+          "prozent"
+        ],
+        "title": "AnteilDaten"
       },
       "AuftragDaten": {
         "properties": {
@@ -3783,6 +4315,16 @@
         ],
         "title": "Bezahlt"
       },
+      "BuchungStatus": {
+        "type": "string",
+        "enum": [
+          "keine",
+          "ausstehend",
+          "gebucht",
+          "fehlgeschlagen"
+        ],
+        "title": "BuchungStatus"
+      },
       "EinzelFreigabe": {
         "properties": {
           "sofort": {
@@ -3969,6 +4511,28 @@
           "notiz"
         ],
         "title": "EreignisDaten"
+      },
+      "ErneutBuchen": {
+        "properties": {
+          "zahlung_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zahlung Ids",
+            "description": "Leer = alle fehlgeschlagenen"
+          }
+        },
+        "type": "object",
+        "title": "ErneutBuchen"
       },
       "FahrstreckeQuelle": {
         "type": "string",
@@ -6110,6 +6674,20 @@
             },
             "type": "array",
             "title": "Rechnungsnummern"
+          },
+          "buchung": {
+            "$ref": "#/components/schemas/BuchungStatus"
+          },
+          "buchung_fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buchung Fehler"
           }
         },
         "type": "object",
@@ -6120,7 +6698,9 @@
           "zahler",
           "verwendungszweck",
           "quelle",
-          "rechnungsnummern"
+          "rechnungsnummern",
+          "buchung",
+          "buchung_fehler"
         ],
         "title": "ZahlungDaten"
       },
@@ -6217,6 +6797,20 @@
             "type": "array",
             "title": "Rechnungsnummern",
             "description": "Bei Sammelzahlungen alle beglichenen"
+          },
+          "buchung": {
+            "$ref": "#/components/schemas/BuchungStatus"
+          },
+          "buchung_fehler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buchung Fehler"
           }
         },
         "type": "object",
@@ -6226,7 +6820,9 @@
           "betrag",
           "zahler",
           "quelle",
-          "rechnungsnummern"
+          "rechnungsnummern",
+          "buchung",
+          "buchung_fehler"
         ],
         "title": "ZahlungKurz"
       },

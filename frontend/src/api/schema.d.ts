@@ -647,6 +647,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/einstellungen/actual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Actual Lesen */
+        get: operations["actual_lesen_api_einstellungen_actual_get"];
+        /** Actual Speichern */
+        put: operations["actual_speichern_api_einstellungen_actual_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/einstellungen/actual/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Actual Testen
+         * @description Prüft Anmeldung, Budget-Datei, Konto und die Kategorien des laufenden Jahres.
+         */
+        post: operations["actual_testen_api_einstellungen_actual_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/offene-posten": {
         parameters: {
             query?: never;
@@ -695,7 +733,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Liste
+         * @description Zahlungen, neueste zuerst – etwa die, deren Buchung fehlgeschlagen ist.
+         */
+        get: operations["liste_api_zahlungen_get"];
         put?: never;
         /**
          * Erfassen
@@ -708,10 +750,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zahlungen/erneut-buchen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erneut
+         * @description Fehlgeschlagene Buchungen erneut vormerken – etwa nachdem die Kategorie angelegt ist.
+         */
+        post: operations["erneut_api_zahlungen_erneut_buchen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActualDaten */
+        ActualDaten: {
+            /** Eingerichtet */
+            eingerichtet: boolean;
+            /**
+             * Aktiv
+             * @default false
+             */
+            aktiv: boolean;
+            /** Server Url */
+            server_url?: string | null;
+            /** Datei */
+            datei?: string | null;
+            /** Konto */
+            konto?: string | null;
+            /** Empfaenger */
+            empfaenger?: string | null;
+            /** Rest Kategorie */
+            rest_kategorie?: string | null;
+            /** Aufteilung */
+            aufteilung?: components["schemas"]["AnteilDaten-Output"][];
+            /**
+             * Passwort Gesetzt
+             * @default false
+             */
+            passwort_gesetzt: boolean;
+            /**
+             * Datei Passwort Gesetzt
+             * @default false
+             */
+            datei_passwort_gesetzt: boolean;
+        };
+        /** ActualEingabe */
+        ActualEingabe: {
+            /**
+             * Aktiv
+             * @default true
+             */
+            aktiv: boolean;
+            /** Server Url */
+            server_url: string;
+            /**
+             * Passwort
+             * @description Leer lassen, um das gespeicherte Passwort zu behalten
+             */
+            passwort?: string | null;
+            /**
+             * Datei
+             * @description Name der Budget-Datei
+             */
+            datei: string;
+            /**
+             * Datei Passwort
+             * @description Nur bei verschlüsselter Budget-Datei; leer = unverändert
+             */
+            datei_passwort?: string | null;
+            /**
+             * Datei Passwort Entfernen
+             * @default false
+             */
+            datei_passwort_entfernen: boolean;
+            /** Konto */
+            konto: string;
+            /**
+             * Empfaenger
+             * @default Leichenschau
+             */
+            empfaenger: string;
+            /** Rest Kategorie */
+            rest_kategorie: string;
+            /** Aufteilung */
+            aufteilung?: components["schemas"]["AnteilDaten-Input"][];
+        };
         /** Adresse */
         Adresse: {
             /** Strasse */
@@ -786,6 +921,26 @@ export interface components {
          * @enum {string}
          */
         Anrede: "frau" | "herr";
+        /** AnteilDaten */
+        "AnteilDaten-Input": {
+            /**
+             * Kategorie
+             * @description Mit {jahr} bzw. {jj} für das Jahr
+             */
+            kategorie: string;
+            /** Prozent */
+            prozent: number | string;
+        };
+        /** AnteilDaten */
+        "AnteilDaten-Output": {
+            /**
+             * Kategorie
+             * @description Mit {jahr} bzw. {jj} für das Jahr
+             */
+            kategorie: string;
+            /** Prozent */
+            prozent: string;
+        };
         /** AuftragDaten */
         AuftragDaten: {
             /**
@@ -986,6 +1141,11 @@ export interface components {
              */
             am: string;
         };
+        /**
+         * BuchungStatus
+         * @enum {string}
+         */
+        BuchungStatus: "keine" | "ausstehend" | "gebucht" | "fehlgeschlagen";
         /** EinzelFreigabe */
         EinzelFreigabe: {
             /**
@@ -1088,6 +1248,14 @@ export interface components {
              * @description Von Hand eingetragen; die Verfasserin kann sie löschen
              */
             notiz: boolean;
+        };
+        /** ErneutBuchen */
+        ErneutBuchen: {
+            /**
+             * Zahlung Ids
+             * @description Leer = alle fehlgeschlagenen
+             */
+            zahlung_ids?: string[] | null;
         };
         /**
          * FahrstreckeQuelle
@@ -1882,6 +2050,9 @@ export interface components {
             quelle: components["schemas"]["ZahlungQuelle"];
             /** Rechnungsnummern */
             rechnungsnummern: string[];
+            buchung: components["schemas"]["BuchungStatus"];
+            /** Buchung Fehler */
+            buchung_fehler: string | null;
         };
         /** ZahlungEingabe */
         ZahlungEingabe: {
@@ -1928,6 +2099,9 @@ export interface components {
              * @description Bei Sammelzahlungen alle beglichenen
              */
             rechnungsnummern: string[];
+            buchung: components["schemas"]["BuchungStatus"];
+            /** Buchung Fehler */
+            buchung_fehler: string | null;
         };
         /**
          * ZahlungQuelle
@@ -3451,6 +3625,121 @@ export interface operations {
             };
         };
     };
+    actual_lesen_api_einstellungen_actual_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActualDaten"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actual_speichern_api_einstellungen_actual_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ActualEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActualDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    actual_testen_api_einstellungen_actual_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     offene_posten_api_offene_posten_get: {
         parameters: {
             query?: never;
@@ -3517,6 +3806,39 @@ export interface operations {
             };
         };
     };
+    liste_api_zahlungen_get: {
+        parameters: {
+            query?: {
+                buchung?: components["schemas"]["BuchungStatus"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZahlungDaten"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     erfassen_api_zahlungen_post: {
         parameters: {
             query?: never;
@@ -3543,6 +3865,41 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erneut_api_zahlungen_erneut_buchen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ErneutBuchen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
