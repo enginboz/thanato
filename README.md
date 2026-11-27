@@ -3,9 +3,9 @@
 **Abrechnung ärztlicher Leichenschauen**: von der Erfassung über GOÄ-konforme Rechnungen bis zum
 Zahlungseingang. Mandantenfähig, mit Datenschutz als Grundeigenschaft statt als Nachtrag.
 
-> **Status: Stufe 2a – Versand.** Aufträge erfassen, nach GOÄ abrechnen, Rechnungen freigeben und
-> zum geplanten Termin per E-Mail oder Brief versenden. Offene Posten, Mahnungen und Umstieg folgen,
-> siehe [Roadmap](docs/roadmap.md).
+> **Status: Stufe 2c – Mahnwesen.** Aufträge erfassen, nach GOÄ abrechnen, Rechnungen freigeben und
+> zum geplanten Termin per E-Mail oder Brief versenden, offene Posten verfolgen und mahnen. Als
+> Nächstes folgt der Umstieg von der Altanwendung, siehe [Roadmap](docs/roadmap.md).
 
 ## Warum dieses Projekt
 
@@ -65,7 +65,8 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - **GiroCode auf jeder Rechnung** (EPC-QR): Banking-Apps übernehmen Empfänger, IBAN, Betrag und
   Verwendungszweck. Der Kontoinhaber ist einstellbar, damit die Empfängerüberprüfung der Bank
   nicht warnt. Der Inhalt wird im Test gegen den EPC-Standard geprüft.
-- **Statusmaschine** für Aufträge (erfasst → abgerechnet → bezahlt) mit Verlauf: wer hat wann was getan.
+- **Statusmaschine** für Aufträge (erfasst → freigegeben → versendet → bezahlt) mit Verlauf: wer
+  hat wann was getan. Alle Status von Auftrag, Rechnung und Versand: [docs/status.md](docs/status.md).
 - **Adressvorschläge beim Tippen** aus den bereits bekannten Adressen der Praxis (ab Wortanfang,
   PLZ oder Institutsname, sortiert nach Häufigkeit). Die Suche läuft serverseitig; kein Tastendruck
   verlässt die eigene Infrastruktur.
@@ -100,7 +101,8 @@ make dev-frontend                  # Terminal 2: http://localhost:5173
 
 Login: `demo@thanato.example` / `demo-passwort-123`
 
-Weitere Details: [Entwicklung](docs/entwicklung.md) · [Betrieb](docs/betrieb.md)
+Weitere Details: [Status und Abläufe](docs/status.md) · [Entwicklung](docs/entwicklung.md) ·
+[Betrieb](docs/betrieb.md)
 
 ## Datenschutz
 
