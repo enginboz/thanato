@@ -44,6 +44,9 @@ services:
         condition: service_healthy
     environment: *thanato-env
     command: ["thanato", "worker"]
+    # Der HEALTHCHECK des Images fragt die Web-API ab – die gibt es nur in der App.
+    healthcheck:
+      disable: true
 
 volumes:
   db-daten:
