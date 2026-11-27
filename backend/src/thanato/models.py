@@ -357,6 +357,10 @@ class Versandweg(StrEnum):
     POST = "post"
 
 
+GEBUEHRENORDNUNG_UEBERNOMMEN = "Altanwendung"
+"""Kennung übernommener Rechnungen: ohne Positionen, maßgeblich ist das Original-PDF."""
+
+
 class Rechnung(MandantBezogen, Zeitstempel, Base):
     """Unveränderliche Rechnung. Empfänger, Praxisdaten und Leistungsdaten sind beim Erstellen als
     Schnappschuss gespeichert – spätere Änderungen am Auftrag oder an den Stammdaten wirken sich
@@ -421,6 +425,12 @@ class Rechnung(MandantBezogen, Zeitstempel, Base):
         order_by="Rechnungsposition.reihenfolge",
         lazy="selectin",
     )
+
+    @property
+    def uebernommen(self) -> bool:
+        """Aus der Altanwendung übernommen: Das PDF lässt sich nicht neu erzeugen, `pdf_archiv`
+        enthält das damals versendete Original."""
+        return self.gebuehrenordnung == GEBUEHRENORDNUNG_UEBERNOMMEN
 
 
 class Rechnungsposition(MandantBezogen, Base):

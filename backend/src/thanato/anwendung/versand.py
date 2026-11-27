@@ -39,7 +39,7 @@ from thanato.models import (
     VersandStatus,
     Versandweg,
 )
-from thanato.pdf import brief_pdf, mahnbrief_pdf, rechnung_pdf, zusammenfuegen
+from thanato.pdf import brief_pdf, mahnbrief_pdf, rechnung_dokument, zusammenfuegen
 
 OFFENE_STATUS = (
     VersandStatus.GEPLANT,
@@ -302,14 +302,18 @@ def mahnbrief_versand_pdf(va: Versandauftrag, *, entwurf: bool = False) -> bytes
 
 def versendet_pdf(va: Versandauftrag) -> bytes:
     """Was hinausgeht: Rechnung (E-Mail) bzw. Begleitschreiben + Rechnung (Brief). Bei
-    Mahnschreiben per E-Mail steht der Text in der Mail, angehängt ist die Rechnung."""
+    Mahnschreiben per E-Mail steht der Text in der Mail, angehängt ist die Rechnung – bei
+    übernommenen Rechnungen das Mahnschreiben samt Original, weil nur das Schreiben die aktuelle
+    Bankverbindung trägt."""
     if va.rechnung is None:
         raise FachlicherFehler("Der Brief wurde noch nicht gedruckt.")
     if va.mahnstufe is not None and va.weg == Versandweg.POST:
         return mahnbrief_versand_pdf(va, entwurf=va.gedruckt_am is None)
+    if va.mahnstufe is not None and va.rechnung.uebernommen:
+        return mahnbrief_versand_pdf(va)
     if va.weg == Versandweg.POST:
         return brief_pdf(va.rechnung, va.text)
-    return rechnung_pdf(va.rechnung)
+    return rechnung_dokument(va.rechnung)
 
 
 def entwurf_pdf(va: Versandauftrag, stammdaten: Stammdaten | None, heute: date) -> bytes:

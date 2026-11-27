@@ -18,3 +18,13 @@
   #absatz.join(linebreak())
   #parbreak()
 ]
+
+// GiroCode nur, wenn die beigelegte Rechnung keinen aktuellen hat (übernommene Rechnungen).
+#if "girocode" in sys.inputs {
+  v(0.5cm)
+  block(width: 2.8cm)[
+    #image(bytes(sys.inputs.girocode), format: "svg", width: 2.6cm)
+    #v(2pt, weak: true)
+    #text(size: 7pt)[Mit der Banking-App \ scannen (GiroCode)]
+  ]
+}

@@ -95,6 +95,16 @@ def rechnung_pdf(rechnung: Rechnung, *, entwurf: bool = False) -> bytes:
     return _kompilieren(_VORLAGE, eingaben)
 
 
+def rechnung_dokument(rechnung: Rechnung) -> bytes:
+    """Die Rechnung, wie sie angezeigt und Mahnschreiben beigelegt wird: neu erzeugt aus den
+    gespeicherten Daten – bei übernommenen Rechnungen das Original aus der Altanwendung."""
+    if rechnung.uebernommen:
+        if rechnung.pdf_archiv is None:  # pragma: no cover – der Import legt es immer ab
+            raise ValueError(f"Rechnung {rechnung.nummer}: Original-PDF fehlt")
+        return rechnung.pdf_archiv
+    return rechnung_pdf(rechnung)
+
+
 def anschreiben_pdf(
     rechnung: Rechnung,
     text: str,
@@ -103,9 +113,11 @@ def anschreiben_pdf(
     titel: str | None = None,
     datum: date | None = None,
     empfaenger: list[str] | None = None,
+    mit_girocode: bool = False,
 ) -> bytes:
     """Anschreiben für den Postversand – Begleitschreiben zur Rechnung oder Mahnschreiben.
-    Absätze sind durch Leerzeilen getrennt."""
+    Absätze sind durch Leerzeilen getrennt. `mit_girocode`: GiroCode im Schreiben selbst, wenn die
+    beigelegte Rechnung keinen (aktuellen) hat."""
     daten = {
         "titel": titel or f"Begleitschreiben zur Rechnung {rechnung.nummer}",
         "datum": (datum or rechnung.rechnungsdatum).strftime("%d.%m.%Y"),
@@ -114,7 +126,10 @@ def anschreiben_pdf(
         "absaetze": [absatz.split("\n") for absatz in text.split("\n\n")],
         "entwurf": entwurf,
     }
-    return _kompilieren(_ANSCHREIBEN, {"daten": json.dumps(daten, ensure_ascii=False)})
+    eingaben = {"daten": json.dumps(daten, ensure_ascii=False)}
+    if mit_girocode and not entwurf and (inhalt := girocode(rechnung)) is not None:
+        eingaben["girocode"] = _qr_svg(inhalt)
+    return _kompilieren(_ANSCHREIBEN, eingaben)
 
 
 def zusammenfuegen(pdfs: Sequence[bytes]) -> bytes:
@@ -142,12 +157,20 @@ def mahnbrief_pdf(
     empfaenger: list[str],
     entwurf: bool = False,
 ) -> bytes:
-    """Mahnschreiben per Post: Schreiben und dahinter die Rechnung (mit GiroCode) als Kopie."""
+    """Mahnschreiben: Schreiben und dahinter die Rechnung (mit GiroCode) als Kopie. Bei übernommenen
+    Rechnungen liegt das Original bei; der GiroCode mit der aktuellen Bankverbindung steht dann im
+    Schreiben – auf dem Original kann noch ein altes Konto stehen."""
     return zusammenfuegen(
         [
             anschreiben_pdf(
-                rechnung, text, entwurf=entwurf, titel=titel, datum=datum, empfaenger=empfaenger
+                rechnung,
+                text,
+                entwurf=entwurf,
+                titel=titel,
+                datum=datum,
+                empfaenger=empfaenger,
+                mit_girocode=rechnung.uebernommen,
             ),
-            rechnung_pdf(rechnung),
+            rechnung_dokument(rechnung),
         ]
     )

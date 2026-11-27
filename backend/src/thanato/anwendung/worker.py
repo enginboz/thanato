@@ -21,10 +21,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
 from thanato.anwendung.auftraege import protokolliere
-from thanato.anwendung.versand import als_versendet_erfassen, bezeichnung
+from thanato.anwendung.versand import als_versendet_erfassen, bezeichnung, versendet_pdf
 from thanato.config import get_settings
 from thanato.db import bind_mandant
 from thanato.domain.fehler import FachlicherFehler
+from thanato.domain.mahnwesen import Mahnstufe
 from thanato.integrationen.mail import FakeMailer, Mailer, Nachricht, SmtpMailer
 from thanato.models import (
     MailEinstellungen,
@@ -33,7 +34,6 @@ from thanato.models import (
     VersandFaellig,
     VersandStatus,
 )
-from thanato.pdf import rechnung_pdf
 from thanato.security import entschluesseln
 
 logger = logging.getLogger(__name__)
@@ -148,13 +148,18 @@ def naechsten_abarbeiten(
             mailer, absender = mailer_fuer(db, mandant_id)
             if va.rechnung is None:
                 raise FachlicherFehler("E-Mail-Versand ohne Rechnung")  # pragma: no cover
-            pdf = rechnung_pdf(va.rechnung)
+            pdf = versendet_pdf(va)
+            dateiname = (
+                f"{Mahnstufe(va.mahnstufe).bezeichnung}_{va.rechnungsnummer}.pdf"
+                if va.mahnstufe is not None and va.rechnung.uebernommen
+                else f"Rechnung_{va.rechnungsnummer}.pdf"
+            )
             nachricht = Nachricht(
                 absender=absender,
                 empfaenger=va.empfaenger_email or "",
                 betreff=va.betreff,
                 text=va.text,
-                anhaenge=[(f"Rechnung_{va.rechnungsnummer}.pdf", pdf)],
+                anhaenge=[(dateiname, pdf)],
             )
         except Exception as e:  # Vorbereitung gescheitert: nichts wurde versendet
             _fehlschlag(db, va, eintrag, e, uhr())

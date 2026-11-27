@@ -11,7 +11,7 @@ from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
 from thanato.domain.fehler import FachlicherFehler
 from thanato.models import Rechnung, RechnungStatus
-from thanato.pdf import rechnung_pdf
+from thanato.pdf import rechnung_dokument
 
 router = APIRouter(prefix="/rechnungen", tags=["rechnungen"])
 
@@ -75,7 +75,7 @@ def lesen(rid: uuid.UUID, _b: AktuellerBenutzer, db: DbSession) -> RechnungDaten
 def pdf(rid: uuid.UUID, _b: AktuellerBenutzer, db: DbSession) -> Response:
     rechnung = _lade(db, rid)
     return Response(
-        rechnung_pdf(rechnung),
+        rechnung_dokument(rechnung),
         media_type="application/pdf",
         headers={"Content-Disposition": f'inline; filename="Rechnung_{rechnung.nummer}.pdf"'},
     )
