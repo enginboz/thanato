@@ -69,9 +69,11 @@ def texte(empfaenger: WirksamerEmpfaenger, rechnung: Rechnung, weg: Versandweg) 
         )
         return "Leichenschau", text
 
+    # Ein eigener Vermerk (z. B. „Zur Verrechnung …“) steht auf der Rechnung; der Satz mit der
+    # Bitte um Weiterleitung passt nur zum Standardvermerk.
     weiterleitung = (
         " mit der Bitte um Weiterleitung an die Angehörigen"
-        if k.rechnungsmodus == InstitutRechnungen.WEITERLEITUNG
+        if k.rechnungsmodus == InstitutRechnungen.WEITERLEITUNG and not k.vermerk
         else ""
     )
     beilage = "anbei erhalten Sie" if weg == Versandweg.EMAIL else "beiliegend erhalten Sie"

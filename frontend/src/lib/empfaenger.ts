@@ -3,7 +3,7 @@
 
 export const RECHNUNGSMODUS = {
   direkt: 'Ja, direkt an das Institut',
-  weiterleitung: 'Ja, zur Weiterleitung an die Angehörigen',
+  weiterleitung: 'Ja, mit Vermerk über der Anschrift (z. B. zur Weiterleitung)',
   an_angehoerige: 'Nein, Rechnung geht an die Angehörigen',
 } as const
 

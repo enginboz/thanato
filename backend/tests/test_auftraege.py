@@ -245,6 +245,30 @@ def test_rechnung_an_institut_zur_weiterleitung(client: TestClient, db: Session)
     ]
 
 
+def test_eigener_vermerk_ueber_der_anschrift(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    antwort = client.post(
+        "/api/organisationen",
+        json={
+            "typ": "bestattungsinstitut",
+            "name": "Bestattungen Beispiel",
+            "email": "info@institut.example",
+            "rechnungsmodus": "weiterleitung",
+            "vermerk": "ZUR VERRECHNUNG MIT DEN ANGEHÖRIGEN",
+        },
+    )
+    assert antwort.status_code == 201, antwort.text
+    auftrag = client.post(
+        "/api/auftraege",
+        json=auftrag_eingabe(bestattungsinstitut_id=antwort.json()["id"], empfaenger=AUTOMATISCH),
+    ).json()
+    vorschau = client.get(f"/api/auftraege/{auftrag['id']}/rechnungsvorschau").json()
+    assert vorschau["empfaenger"][:2] == [
+        "ZUR VERRECHNUNG MIT DEN ANGEHÖRIGEN",
+        "Bestattungen Beispiel",
+    ]
+
+
 def test_ungueltige_eingaben(client: TestClient, db: Session) -> None:
     angemeldet_mit_praxis(client, db)
     assert (

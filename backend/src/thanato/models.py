@@ -178,6 +178,8 @@ class Organisation(MandantBezogen, Zeitstempel, Base):
         server_default=InstitutRechnungen.DIREKT.value,
     )
     """Nur für Bestattungsinstitute: ob und wie sie Rechnungen annehmen."""
+    vermerk: Mapped[str | None] = mapped_column(String(100))
+    """Vermerk über der Anschrift (Modus „weiterleitung“); leer = Standardvermerk."""
     bemerkung: Mapped[str | None] = mapped_column(Text)
     aktiv: Mapped[bool] = mapped_column(default=True)
 

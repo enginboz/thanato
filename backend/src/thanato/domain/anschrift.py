@@ -48,10 +48,15 @@ def anschrift_person(
     return [*zeilen, "Adresse unbekannt"]
 
 
+VERMERK_WEITERLEITUNG = "Zur Weiterleitung an die Angehörigen"
+"""Standardvermerk über der Anschrift; je Institut abweichend einstellbar (z. B. „Zur
+Verrechnung mit den Angehörigen“)."""
+
+
 def anschrift_organisation(
-    name: str, adresse: Adresse | None, email: str | None, zur_weiterleitung: bool
+    name: str, adresse: Adresse | None, email: str | None, vermerk: str | None = None
 ) -> list[str]:
-    zeilen = ["Zur Weiterleitung an die Angehörigen"] if zur_weiterleitung else []
+    zeilen = [vermerk] if vermerk else []
     zeilen.append(name)
     if adresse:
         return zeilen + adresse.zeilen()

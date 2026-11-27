@@ -1258,6 +1258,11 @@ export interface components {
              * @default direkt
              */
             rechnungsmodus: components["schemas"]["InstitutRechnungen"];
+            /**
+             * Vermerk
+             * @description Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk
+             */
+            vermerk?: string | null;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -1293,6 +1298,11 @@ export interface components {
              * @default direkt
              */
             rechnungsmodus: components["schemas"]["InstitutRechnungen"];
+            /**
+             * Vermerk
+             * @description Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk
+             */
+            vermerk?: string | null;
             /** Bemerkung */
             bemerkung?: string | null;
             /**

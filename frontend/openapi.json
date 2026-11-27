@@ -4338,6 +4338,19 @@
             "description": "Nur für Bestattungsinstitute relevant",
             "default": "direkt"
           },
+          "vermerk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vermerk",
+            "description": "Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk"
+          },
           "bemerkung": {
             "anyOf": [
               {
@@ -4455,6 +4468,19 @@
             "$ref": "#/components/schemas/InstitutRechnungen",
             "description": "Nur für Bestattungsinstitute relevant",
             "default": "direkt"
+          },
+          "vermerk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vermerk",
+            "description": "Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk"
           },
           "bemerkung": {
             "anyOf": [

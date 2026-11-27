@@ -8,7 +8,7 @@ import { AdressBlock, AdressWarnung } from './AdressBlock'
 import { StrassenFeld } from './StrassenFeld'
 import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen, Textbereich } from './ui'
 
-type Formular = Record<'name' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon' | 'bemerkung', string> & {
+type Formular = Record<'name' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon' | 'vermerk' | 'bemerkung', string> & {
   typ: OrganisationEingabe['typ']
   rechnungsmodus: NonNullable<OrganisationEingabe['rechnungsmodus']>
   aktiv: boolean
@@ -23,6 +23,7 @@ const LEER: Formular = {
   ort: '',
   email: '',
   telefon: '',
+  vermerk: '',
   bemerkung: '',
   rechnungsmodus: 'direkt',
   aktiv: true,
@@ -42,6 +43,7 @@ function zuEingabe(f: Formular): OrganisationEingabe {
     ort: n(f.ort),
     email: n(f.email),
     telefon: n(f.telefon),
+    vermerk: f.rechnungsmodus === 'weiterleitung' ? n(f.vermerk) : null,
     bemerkung: n(f.bemerkung),
   }
 }
@@ -130,6 +132,16 @@ export function OrganisationFormular({
                 </option>
               ))}
             </Auswahl>
+          )}
+          {institut && f.rechnungsmodus === 'weiterleitung' && (
+            <Feld
+              label="Vermerk über der Anschrift"
+              className="sm:col-span-6"
+              maxLength={100}
+              placeholder="Zur Weiterleitung an die Angehörigen"
+              hinweis="Leer lassen für den Standardvermerk"
+              {...feld('vermerk')}
+            />
           )}
           <Textbereich label="Bemerkung" className="sm:col-span-6" {...feld('bemerkung')} />
           {organisation && (

@@ -21,6 +21,11 @@ class OrganisationEingabe(OptionaleAdresse):
     rechnungsmodus: InstitutRechnungen = Field(
         default=InstitutRechnungen.DIREKT, description="Nur für Bestattungsinstitute relevant"
     )
+    vermerk: OptText = Field(
+        default=None,
+        max_length=100,
+        description="Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk",
+    )
     bemerkung: OptText = None
     aktiv: bool = True
 

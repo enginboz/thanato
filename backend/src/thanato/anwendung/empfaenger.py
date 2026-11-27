@@ -4,6 +4,7 @@ import uuid
 from dataclasses import dataclass
 
 from thanato.domain.anschrift import (
+    VERMERK_WEITERLEITUNG,
     adresse_oder_none,
     anschrift_organisation,
     anschrift_person,
@@ -41,8 +42,12 @@ class WirksamerEmpfaenger:
         k = self.kontakt
         adresse = adresse_oder_none(k.strasse, k.hausnummer, k.plz, k.ort)
         if isinstance(k, Organisation):
-            weiterleitung = k.rechnungsmodus == InstitutRechnungen.WEITERLEITUNG
-            return anschrift_organisation(k.name, adresse, k.email, weiterleitung)
+            vermerk = (
+                k.vermerk or VERMERK_WEITERLEITUNG
+                if k.rechnungsmodus == InstitutRechnungen.WEITERLEITUNG
+                else None
+            )
+            return anschrift_organisation(k.name, adresse, k.email, vermerk)
         return anschrift_person(k.vorname, k.nachname, adresse, k.email)
 
 

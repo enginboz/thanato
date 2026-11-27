@@ -78,7 +78,9 @@ def test_anschrift_person() -> None:
 
 
 def test_anschrift_organisation_mit_weiterleitung() -> None:
-    zeilen = anschrift_organisation("Bestattungen Beispiel", ADRESSE, None, zur_weiterleitung=True)
+    zeilen = anschrift_organisation(
+        "Bestattungen Beispiel", ADRESSE, None, "Zur Weiterleitung an die Angehörigen"
+    )
     assert zeilen[0] == "Zur Weiterleitung an die Angehörigen"
     assert zeilen[1] == "Bestattungen Beispiel"
 
