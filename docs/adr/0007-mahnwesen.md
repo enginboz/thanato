@@ -24,7 +24,7 @@ Praxiseinstellungen. Die Regeln liegen als reine Funktion in `domain/mahnwesen.p
 **Freigabe wie beim Versand, gleicher Weg.** Fällige Mahnschreiben erscheinen in den offenen Posten
 und werden gesammelt freigegeben – vorher kurz den Kontoeingang prüfen. Sie sind Versandaufträge mit
 `mahnstufe` und nutzen Outbox, Worker, Druckliste und Problemfälle unverändert mit (ADR 0006).
-E-Mails gehen sofort hinaus (keine Wartefrist), Briefe in die Druckliste; die Frist eines Briefs wird
+E-Mails gehen am nächsten Werktag um 9 Uhr hinaus, Briefe in die Druckliste; die Frist eines Briefs wird
 beim Druck mit dem Drucktag festgelegt. Die Rechnung liegt jeweils als Kopie bei, mit GiroCode.
 
 **Rechnung bleibt unverändert.** Mahnschreiben ändern weder Rechnung noch Auftragsstatus; sie werden
@@ -38,3 +38,11 @@ doch noch jemand, wird die Zahlung normal erfasst.
 - Kein zweiter Versandweg: Mahnungen erben Wiederholungen, „höchstens einmal“ und Archiv.
 - Der Mahnstand wird aus den versendeten Mahnschreiben berechnet, nicht gespeichert.
 - Weitere Stufen (z. B. „letzte Mahnung“) wären eine Erweiterung von `Mahnstufe` und der Texte.
+
+## Nachtrag: E-Mails am nächsten Werktag (November 2026)
+Ursprünglich gingen Mahnschreiben per E-Mail sofort nach der Freigabe hinaus. Jetzt werden sie für
+den nächsten Werktag, 9 Uhr, geplant (`domain/versandtermin.py`, `mahnversandtermin`) – nie noch am
+selben Tag. Zahlungen werden von Hand erfasst und hinken oft einen Tag hinterher; wer am Morgen
+den Eingang verbucht, bricht das geplante Schreiben automatisch ab. Außerdem bekommen Angehörige
+keine Erinnerung am Abend oder Wochenende. Die Frist im Text zählt ab dem geplanten Versandtag. Ein
+„sofort senden“ gibt es bewusst nicht.

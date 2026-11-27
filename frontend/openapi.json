@@ -3942,6 +3942,12 @@
             "title": "Am",
             "description": "Versanddatum; leer, solange nicht versendet"
           },
+          "geplant_fuer": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Geplant Fuer",
+            "description": "E-Mail: geplanter Versand; Brief: Freigabe"
+          },
           "frist": {
             "anyOf": [
               {
@@ -3961,6 +3967,7 @@
           "stufe",
           "weg",
           "am",
+          "geplant_fuer",
           "frist"
         ],
         "title": "Mahnschreiben"

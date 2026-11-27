@@ -55,3 +55,13 @@ def versandtermin(
         return jetzt
     tag = jetzt.date() if jetzt.time() < VERSANDFENSTER[0] else jetzt.date() + timedelta(days=1)
     return datetime.combine(naechster_werktag(tag, bundesland), VERSANDZEIT, tzinfo=ZEITZONE)
+
+
+def mahnversandtermin(jetzt: datetime, bundesland: str) -> datetime:
+    """Mahnschreiben per E-Mail gehen am nächsten Werktag um 9 Uhr hinaus – nie noch am selben Tag.
+
+    Zahlungen werden von Hand erfasst; die Nacht dazwischen gibt Gelegenheit, einen gerade
+    eingegangenen Betrag zu verbuchen – das bricht das geplante Schreiben automatisch ab. Und
+    Angehörige bekommen keine Erinnerung am Abend oder am Wochenende."""
+    morgen = jetzt.astimezone(ZEITZONE).date() + timedelta(days=1)
+    return datetime.combine(naechster_werktag(morgen, bundesland), VERSANDZEIT, tzinfo=ZEITZONE)

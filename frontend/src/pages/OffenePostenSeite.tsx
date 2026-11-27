@@ -86,7 +86,7 @@ function MahnungenFaellig({ posten }: { posten: Posten[] }) {
   return (
     <Karte
       titel="Mahnungen fällig"
-      beschreibung="Vor der Freigabe bitte kurz den Kontoeingang prüfen. E-Mails gehen sofort hinaus, Briefe kommen in die Druckliste. Keine Gebühren."
+      beschreibung="Vor der Freigabe bitte kurz den Kontoeingang prüfen. E-Mails gehen am nächsten Werktag um 9 Uhr hinaus – ein bis dahin verbuchter Zahlungseingang hält sie an. Briefe kommen in die Druckliste. Keine Gebühren."
     >
       <ul className="divide-y divide-slate-100">
         {posten.map((p) => (

@@ -13,10 +13,18 @@ export const TON_STIL: Record<Ton, string> = {
   ende: 'font-medium text-rose-800',
 }
 
+/** „Di., 01.12., 09:00 Uhr“ – geplanter Versand eines Mahnschreibens per E-Mail. */
+export function mahnTermin(iso: string): string {
+  const t = new Date(iso)
+  const tag = t.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' })
+  const uhr = t.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })
+  return `${tag}, ${uhr} Uhr`
+}
+
 /** Kurzbeschreibung des Mahnstands für die offenen Posten. */
 export function mahnStand(m: MahnungStand): { text: string; ton: Ton } {
   if (m.laufend) {
-    const wo = m.laufend.weg === 'post' ? 'in der Druckliste' : 'wird gesendet'
+    const wo = m.laufend.weg === 'post' ? 'in der Druckliste' : `geplant für ${mahnTermin(m.laufend.geplant_fuer)}`
     return { text: `${STUFE[m.laufend.stufe]} ${wo}`, ton: 'laeuft' }
   }
   if (m.pausiert) return { text: 'Mahnen pausiert', ton: 'neutral' }

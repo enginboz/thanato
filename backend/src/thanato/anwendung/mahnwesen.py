@@ -23,7 +23,7 @@ from thanato.domain.empfaenger import EmpfaengerArt
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.mahnwesen import GesendeteMahnung, Mahnstand, Mahnstufe, mahnstand
 from thanato.domain.status import Aktion, naechster_status
-from thanato.domain.versandtermin import ZEITZONE
+from thanato.domain.versandtermin import ZEITZONE, mahnversandtermin
 from thanato.domain.zahlungsziel import Zustellweg, zahlungsstand
 from thanato.models import (
     Benutzer,
@@ -98,7 +98,8 @@ def mahnung_freigeben(
     benutzer: Benutzer,
     jetzt: datetime,
 ) -> Versandauftrag:
-    """Gibt die fällige Mahnstufe frei: E-Mail geht sofort hinaus, ein Brief in die Druckliste."""
+    """Gibt die fällige Mahnstufe frei: Eine E-Mail wird für den nächsten Werktag, 9 Uhr, geplant
+    (domain.versandtermin.mahnversandtermin), ein Brief kommt in die Druckliste."""
     if stammdaten is None:
         raise FachlicherFehler("Bitte zuerst die Praxisdaten hinterlegen.")
     if rechnung.status != RechnungStatus.OFFEN:
@@ -118,6 +119,7 @@ def mahnung_freigeben(
 
     auftrag = rechnung.auftrag
     wirksam, weg = empfaenger_und_weg(auftrag)
+    termin = mahnversandtermin(jetzt, stammdaten.bundesland) if weg == Versandweg.EMAIL else jetzt
     va = Versandauftrag(
         auftrag=auftrag,
         rechnung=rechnung,
@@ -125,20 +127,21 @@ def mahnung_freigeben(
         mahnstufe=int(info.stand.naechste),
         weg=weg,
         empfaenger_email=wirksam.email,
-        geplant_fuer=jetzt,
+        geplant_fuer=termin,
         status=VersandStatus.GEPLANT,
         rechnung_bei_freigabe_erstellt=False,
         betreff="",
         text="",
         benutzer_id=benutzer.id,
     )
-    # Bei Briefen vorläufig – beim Druck mit dem Drucktag neu festgelegt
-    mahnschreiben_festlegen(va, rechnung, wirksam, heute, stammdaten.mahnfrist_tage)
+    # Frist ab dem geplanten Versandtag; bei Briefen vorläufig – beim Druck neu festgelegt
+    versandtag = termin.astimezone(ZEITZONE).date()
+    mahnschreiben_festlegen(va, rechnung, wirksam, versandtag, stammdaten.mahnfrist_tage)
     db.add(va)
     db.flush()
     if weg == Versandweg.EMAIL:
-        db.add(VersandFaellig(versandauftrag_id=va.id, mandant_id=va.mandant_id, faellig_ab=jetzt))
-        ziel = f"geht per E-Mail an {wirksam.email}"
+        db.add(VersandFaellig(versandauftrag_id=va.id, mandant_id=va.mandant_id, faellig_ab=termin))
+        ziel = f"geht am {versandtag:%d.%m.%Y} um 9 Uhr per E-Mail an {wirksam.email}"
     else:
         ziel = "liegt in der Druckliste"
     protokolliere(auftrag, benutzer, f"{bezeichnung(va)} freigegeben, {ziel}")

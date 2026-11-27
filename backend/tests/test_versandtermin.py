@@ -2,7 +2,7 @@ from datetime import date, datetime, time
 
 import pytest
 
-from thanato.domain.versandtermin import ZEITZONE, plus_werktage, versandtermin
+from thanato.domain.versandtermin import ZEITZONE, mahnversandtermin, plus_werktage, versandtermin
 
 
 def um(tag: date, stunde: int, minute: int = 0) -> datetime:
@@ -59,3 +59,22 @@ def test_zeitzonen_werden_beachtet() -> None:
 
     jetzt_utc = datetime(2026, 3, 16, 7, 30, tzinfo=UTC)
     assert versandtermin(date(2026, 3, 2), 2, "BY", jetzt_utc) == jetzt_utc.astimezone(ZEITZONE)
+
+
+@pytest.mark.parametrize(
+    ("jetzt", "erwartet"),
+    [
+        (
+            datetime(2026, 11, 25, 7, 0),
+            datetime(2026, 11, 26, 9, 0),
+        ),  # Mi früh → Do (nie am selben Tag)
+        (datetime(2026, 11, 25, 22, 0), datetime(2026, 11, 26, 9, 0)),  # Mi abends → Do
+        (datetime(2026, 11, 27, 18, 0), datetime(2026, 11, 30, 9, 0)),  # Fr → Mo
+        (datetime(2026, 11, 29, 12, 0), datetime(2026, 11, 30, 9, 0)),  # So → Mo
+        (datetime(2026, 12, 23, 10, 0), datetime(2026, 12, 24, 9, 0)),  # Heiligabend ist Werktag
+        (datetime(2026, 12, 24, 10, 0), datetime(2026, 12, 28, 9, 0)),  # über die Feiertage → Mo
+    ],
+)
+def test_mahnversandtermin(jetzt: datetime, erwartet: datetime) -> None:
+    termin = mahnversandtermin(jetzt.replace(tzinfo=ZEITZONE), "BY")
+    assert termin == erwartet.replace(tzinfo=ZEITZONE)

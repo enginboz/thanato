@@ -30,6 +30,7 @@ class Mahnschreiben(Modell):
     stufe: Stufe
     weg: Versandweg
     am: date | None = Field(description="Versanddatum; leer, solange nicht versendet")
+    geplant_fuer: datetime = Field(description="E-Mail: geplanter Versand; Brief: Freigabe")
     frist: date | None
 
 
@@ -95,6 +96,7 @@ def mahnschreiben(va: Versandauftrag | None) -> Mahnschreiben | None:
         stufe=_stufe(va.mahnstufe),
         weg=va.weg,
         am=va.gesendet_am.astimezone(ZEITZONE).date() if va.gesendet_am else None,
+        geplant_fuer=va.geplant_fuer,
         frist=va.frist,
     )
 
@@ -186,8 +188,9 @@ def mahnungen_freigeben(
             with db.begin_nested():
                 va = mahnwesen.mahnung_freigeben(db, rechnung, stammdaten, benutzer, jetzt)
             art = Mahnstufe(va.mahnstufe or 1).bezeichnung
+            termin = va.geplant_fuer.astimezone(ZEITZONE)
             ziel = (
-                "geht per E-Mail hinaus"
+                f"geht am {termin:%d.%m.%Y} um 9 Uhr per E-Mail hinaus"
                 if va.weg == Versandweg.EMAIL
                 else "liegt in der Druckliste"
             )

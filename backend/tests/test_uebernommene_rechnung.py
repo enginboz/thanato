@@ -8,7 +8,7 @@ from pypdf import PdfReader, PdfWriter
 from sqlalchemy.orm import Session
 
 from tests.conftest import angemeldet_mit_praxis
-from tests.test_mahnwesen import _mahnen, _sql
+from tests.test_mahnwesen import _mahnen, _nach_dem_termin, _sql
 from tests.test_offene_posten import _versenden, _versendet_vor
 from tests.test_versand import MIT_EMAIL, NUR_POST, Mailer, _worker
 
@@ -59,7 +59,7 @@ def test_zahlungserinnerung_per_mail_mit_schreiben_und_original(
     assert _mahnen(client, rid)["ok"] is True
 
     mailer = Mailer()
-    assert _worker(mailer) is True
+    assert _worker(mailer, _nach_dem_termin) is True
     [mail] = mailer.gesendet
     [(name, anhang)] = mail.anhaenge
     assert name == f"Zahlungserinnerung_{nummer}.pdf"

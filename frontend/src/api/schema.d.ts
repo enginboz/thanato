@@ -1128,6 +1128,12 @@ export interface components {
              * @description Versanddatum; leer, solange nicht versendet
              */
             am: string | null;
+            /**
+             * Geplant Fuer
+             * Format: date-time
+             * @description E-Mail: geplanter Versand; Brief: Freigabe
+             */
+            geplant_fuer: string;
             /** Frist */
             frist: string | null;
         };

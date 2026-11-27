@@ -18,7 +18,7 @@ import {
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
-import { TON_STIL, mahnStand, stufeText } from '../lib/mahnung'
+import { TON_STIL, mahnStand, mahnTermin, stufeText } from '../lib/mahnung'
 import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 import { SCHNELLWAHL, inTagen, terminText } from '../lib/wiedervorlage'
 
@@ -394,7 +394,9 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
           {m.faellig && m.naechste && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-amber-50 px-3 py-2">
               <span className="text-amber-900">
-                Vorher kurz den Kontoeingang prüfen. {p.empfaenger_email ? 'Die E-Mail geht sofort hinaus.' : 'Der Brief kommt in die Druckliste.'}
+                Vorher kurz den Kontoeingang prüfen. {p.empfaenger_email
+                  ? 'Die E-Mail geht am nächsten Werktag um 9 Uhr hinaus; ein bis dahin verbuchter Zahlungseingang hält sie an.'
+                  : 'Der Brief kommt in die Druckliste.'}
               </span>
               <Button className="px-3 py-1.5" disabled={freigeben.isPending} onClick={() => freigeben.mutate([p.rechnung_id])}>
                 {stufeText(m.naechste === 'mahnung' ? 2 : 1)} freigeben
@@ -440,7 +442,8 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
                 {stufeText(s.stufe === 'mahnung' ? 2 : 1)}
                 <span className="text-slate-500">
                   {' '}
-                  · {s.am ? `versendet am ${datum(s.am)}` : 'noch nicht versendet'} · {s.weg === 'email' ? 'E-Mail' : 'Post'}
+                  · {s.am ? `versendet am ${datum(s.am)}` : s.weg === 'email' ? `geplant für ${mahnTermin(s.geplant_fuer)}` : 'noch nicht gedruckt'} ·{' '}
+                  {s.weg === 'email' ? 'E-Mail' : 'Post'}
                   {s.frist && ` · Frist ${datum(s.frist)}`}
                 </span>
               </span>
