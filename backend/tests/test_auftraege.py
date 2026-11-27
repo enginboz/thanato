@@ -310,7 +310,9 @@ def test_fremde_auftraege_und_organisationen_unsichtbar(client: TestClient, db: 
     assert client.get(f"/api/auftraege/{auftrag['id']}").status_code == 404
     assert client.get("/api/auftraege").json() == []
     assert client.get("/api/organisationen").json() == []
-    mit_fremder_org = auftrag_eingabe(empfaenger={"art": "behoerde", "organisation_id": org["id"]})
+    mit_fremder_org = auftrag_eingabe(
+        beteiligte=[org["id"]], empfaenger={"art": "behoerde", "organisation_id": org["id"]}
+    )
     assert client.post("/api/auftraege", json=mit_fremder_org).status_code == 404
 
     login(client, "a@example.org")

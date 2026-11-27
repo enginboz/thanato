@@ -1,21 +1,28 @@
 import { useState } from 'react'
-import type { Organisation } from '../api/client'
+import type { Organisation, OrganisationTyp } from '../api/client'
 import { useOrganisationen } from '../api/hooks'
 import { OrganisationFormular } from '../components/OrganisationFormular'
 import { RECHNUNGSMODUS } from '../lib/empfaenger'
+import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 import { Button, Kontrollkaestchen, Laedt, Seitenkopf } from '../components/ui'
 
-const TYP = { bestattungsinstitut: 'Bestattungsinstitut', behoerde: 'Behörde' } as const
+const FILTER: { wert?: OrganisationTyp; text: string }[] = [
+  { text: 'Alle' },
+  { wert: 'bestattungsinstitut', text: 'Institute' },
+  { wert: 'behoerde', text: 'Behörden' },
+  { wert: 'betreuung', text: 'Betreuung' },
+]
 
 export function OrganisationenSeite() {
   const [alle, setAlle] = useState(false)
-  const { data: organisationen, isLoading } = useOrganisationen(undefined, alle)
+  const [typ, setTyp] = useState<OrganisationTyp | undefined>()
+  const { data: organisationen, isLoading } = useOrganisationen(typ, alle)
   const [bearbeitet, setBearbeitet] = useState<Organisation | 'neu' | null>(null)
 
   return (
     <div className="space-y-6">
       <Seitenkopf
-        titel="Institute & Behörden"
+        titel="Institute, Behörden & Betreuung"
         unterzeile="Werden über alle Aufträge hinweg wiederverwendet."
         aktion={!bearbeitet && <Button onClick={() => setBearbeitet('neu')}>Neu anlegen</Button>}
       />
@@ -28,12 +35,27 @@ export function OrganisationenSeite() {
         />
       )}
 
-      <Kontrollkaestchen label="Auch deaktivierte anzeigen" checked={alle} onChange={(e) => setAlle(e.target.checked)} />
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist">
+          {FILTER.map((f) => (
+            <button
+              key={f.text}
+              role="tab"
+              aria-selected={typ === f.wert}
+              onClick={() => setTyp(f.wert)}
+              className={`rounded-md px-3 py-1.5 text-sm ${typ === f.wert ? 'bg-slate-100 font-medium' : 'text-slate-600 hover:text-slate-900'}`}
+            >
+              {f.text}
+            </button>
+          ))}
+        </div>
+        <Kontrollkaestchen label="Auch deaktivierte anzeigen" checked={alle} onChange={(e) => setAlle(e.target.checked)} />
+      </div>
 
       {isLoading ? (
         <Laedt />
       ) : !organisationen?.length ? (
-        <p className="text-sm text-slate-500">Noch keine Institute oder Behörden angelegt.</p>
+        <p className="text-sm text-slate-500">Keine Einträge.</p>
       ) : (
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
           <table className="w-full text-sm">
@@ -54,10 +76,8 @@ export function OrganisationenSeite() {
                       <span className="block text-xs font-normal text-slate-500">Rechnungen: {RECHNUNGSMODUS[o.rechnungsmodus]}</span>
                     )}
                   </td>
-                  <td className="px-4 py-3">{TYP[o.typ]}</td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {[o.strasse && `${o.strasse} ${o.hausnummer}, ${o.plz} ${o.ort}`, o.email].filter(Boolean).join(' · ') || '–'}
-                  </td>
+                  <td className="px-4 py-3">{ORGANISATION_TYP[o.typ]}</td>
+                  <td className="px-4 py-3 text-slate-600">{kontaktText(o)}</td>
                   <td className="px-4 py-3 text-right">
                     <Button variante="leise" className="px-2 py-1" onClick={() => setBearbeitet(o)}>
                       Bearbeiten

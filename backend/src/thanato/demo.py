@@ -31,8 +31,10 @@ from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt, InstitutRechnungen
 from thanato.models import (
     Angehoeriger,
+    Anrede,
     Auftrag,
     Benutzer,
+    Beteiligung,
     FahrstreckeQuelle,
     Mandant,
     MeldeadresseArt,
@@ -257,12 +259,16 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
         "Rathausplatz",
         "gesundheitsamt@musterstadt.example",
     )
-    org(
+    polizei = org(
         OrganisationTyp.BEHOERDE,
         "Polizeiinspektion Musterstadt",
         "Wachstraße",
         "pi@musterstadt.example",
     )
+    betreuerin = org(
+        OrganisationTyp.BETREUUNG, "Sabine Vorbild", "Lindenallee", "vorbild@betreuung.example"
+    )
+    betreuerin.anrede, betreuerin.vorname, betreuerin.nachname = Anrede.FRAU, "Sabine", "Vorbild"
     db.flush()
 
     haushalte: dict[int, tuple[str, str]] = {}
@@ -330,6 +336,11 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
         if fall.empfaenger:  # „noch offen“: weder Institut noch Angehörige
             auftrag.angehoerige.append(angehoerige)
         if fall.empfaenger == "behoerde":
+            # Beteiligt waren Polizei und Betreuerin; die Rechnung bekommt das Gesundheitsamt.
+            auftrag.beteiligungen = [
+                Beteiligung(organisation=o, organisation_id=o.id, reihenfolge=i)
+                for i, o in enumerate([polizei, betreuerin, behoerde])
+            ]
             auftrag.empfaenger_art = EmpfaengerArt.BEHOERDE
             auftrag.empfaenger_behoerde = behoerde
 

@@ -1,11 +1,7 @@
 import { useId, useState, type KeyboardEvent } from 'react'
 import type { Organisation } from '../api/client'
 import { RECHNUNGSMODUS } from '../lib/empfaenger'
-
-function passt(name: string, suche: string): boolean {
-  const s = suche.trim().toLowerCase()
-  return !s || name.toLowerCase().split(/[\s-]+/).some((wort) => wort.startsWith(s))
-}
+import { passt } from '../lib/organisation'
 
 type Option = { art: 'institut'; institut: Organisation } | { art: 'neu'; name: string }
 

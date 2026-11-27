@@ -1,15 +1,20 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
-import type { Organisation, OrganisationEingabe } from '../api/client'
+import type { Organisation, OrganisationEingabe, OrganisationTyp } from '../api/client'
 import { useOrganisationSpeichern } from '../api/hooks'
 import { useAdressBestaetigung } from '../lib/adressen'
 import { RECHNUNGSMODUS } from '../lib/empfaenger'
 import { meldungAus, useFeldfehler } from '../lib/fehler'
+import { ORGANISATION_TYP } from '../lib/organisation'
 import { AdressBlock, AdressWarnung } from './AdressBlock'
 import { StrassenFeld } from './StrassenFeld'
 import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen, Textbereich } from './ui'
 
-type Formular = Record<'name' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon' | 'vermerk' | 'bemerkung', string> & {
+type Formular = Record<
+  'name' | 'vorname' | 'nachname' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon' | 'vermerk' | 'bemerkung',
+  string
+> & {
   typ: OrganisationEingabe['typ']
+  anrede: '' | 'frau' | 'herr'
   rechnungsmodus: NonNullable<OrganisationEingabe['rechnungsmodus']>
   aktiv: boolean
 }
@@ -17,6 +22,9 @@ type Formular = Record<'name' | 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'emai
 const LEER: Formular = {
   typ: 'bestattungsinstitut',
   name: '',
+  anrede: '',
+  vorname: '',
+  nachname: '',
   strasse: '',
   hausnummer: '',
   plz: '',
@@ -35,8 +43,13 @@ function ausOrganisation(o: Organisation): Formular {
 
 function zuEingabe(f: Formular): OrganisationEingabe {
   const n = (v: string) => (v.trim() ? v.trim() : null)
+  const betreuung = f.typ === 'betreuung'
   return {
     ...f,
+    name: betreuung ? null : n(f.name),
+    anrede: betreuung && f.anrede ? f.anrede : null,
+    vorname: betreuung ? n(f.vorname) : null,
+    nachname: betreuung ? n(f.nachname) : null,
     strasse: n(f.strasse),
     hausnummer: n(f.hausnummer),
     plz: n(f.plz),
@@ -48,18 +61,19 @@ function zuEingabe(f: Formular): OrganisationEingabe {
   }
 }
 
-/** Formular für Institute und Behörden – auf der Verwaltungsseite und im Dialog beim Auftrag. */
+/** Formular für Institute, Behörden und Betreuungen – auf der Verwaltungsseite und im Dialog
+ *  beim Auftrag. */
 export function OrganisationFormular({
   organisation,
   vorgaben,
-  typFest = false,
+  typen = ['bestattungsinstitut', 'behoerde', 'betreuung'],
   titel,
   onFertig,
 }: {
   organisation?: Organisation
   vorgaben?: Partial<Formular>
-  /** Art ist vorgegeben (z. B. beim Anlegen eines Instituts aus dem Auftrag heraus) */
-  typFest?: boolean
+  /** Wählbare Arten – eine einzige blendet die Auswahl aus (z. B. Institut aus dem Auftrag). */
+  typen?: OrganisationTyp[]
   titel?: string
   onFertig: (gespeichert?: Organisation) => void
 }) {
@@ -68,6 +82,8 @@ export function OrganisationFormular({
   const { fehler, gesamt, bearbeitet } = useFeldfehler(speichern.error)
   const bestaetigung = useAdressBestaetigung()
   const institut = f.typ === 'bestattungsinstitut'
+  const betreuung = f.typ === 'betreuung'
+  const typFest = typen.length === 1
   const feld = (k: keyof Formular & string) => ({
     name: k,
     value: String(f[k]),
@@ -88,7 +104,7 @@ export function OrganisationFormular({
 
   return (
     <form onSubmit={absenden} noValidate>
-      <Karte titel={titel ?? (organisation ? `${organisation.name} bearbeiten` : 'Neues Institut / neue Behörde')}>
+      <Karte titel={titel ?? (organisation ? `${organisation.name} bearbeiten` : 'Neu anlegen')}>
         <div className="grid gap-4 sm:grid-cols-6">
           {speichern.isError && gesamt === 0 && (
             <div className="sm:col-span-6">
@@ -96,12 +112,27 @@ export function OrganisationFormular({
             </div>
           )}
           {!typFest && (
-            <Auswahl label="Art" className="sm:col-span-2" {...feld('typ')}>
-              <option value="bestattungsinstitut">Bestattungsinstitut</option>
-              <option value="behoerde">Behörde</option>
+            <Auswahl label="Art" className={betreuung ? 'sm:col-span-6' : 'sm:col-span-2'} {...feld('typ')}>
+              {typen.map((t) => (
+                <option key={t} value={t}>
+                  {ORGANISATION_TYP[t]}
+                </option>
+              ))}
             </Auswahl>
           )}
-          <Feld label="Name" required className={typFest ? 'sm:col-span-6' : 'sm:col-span-4'} {...feld('name')} />
+          {betreuung ? (
+            <>
+              <Auswahl label="Anrede" className="sm:col-span-1" hinweis="für Mail und Brief" {...feld('anrede')}>
+                <option value="">–</option>
+                <option value="frau">Frau</option>
+                <option value="herr">Herr</option>
+              </Auswahl>
+              <Feld label="Vorname" className="sm:col-span-2" {...feld('vorname')} />
+              <Feld label="Nachname bzw. Büro" required className="sm:col-span-3" {...feld('nachname')} />
+            </>
+          ) : (
+            <Feld label="Name" required className={typFest ? 'sm:col-span-6' : 'sm:col-span-4'} {...feld('name')} />
+          )}
           <AdressBlock adresse={f} onVorschlag={(v) => setF({ ...f, ...v })}>
             <StrassenFeld
               label="Straße"

@@ -762,6 +762,8 @@ export interface components {
             bestattungsinstitut: components["schemas"]["OrganisationKurz"] | null;
             /** Angehoerige */
             angehoerige: components["schemas"]["AngehoerigerDaten"][];
+            /** Beteiligte */
+            beteiligte: components["schemas"]["OrganisationDaten"][];
             empfaenger_wahl: components["schemas"]["EmpfaengerArt"];
             /** Empfaenger Behoerde Id */
             empfaenger_behoerde_id: string | null;
@@ -817,6 +819,11 @@ export interface components {
             bestattungsinstitut_id?: string | null;
             /** Angehoerige */
             angehoerige?: components["schemas"]["AngehoerigerEingabe"][];
+            /**
+             * Beteiligte
+             * @description Beteiligte Behörden und Betreuungen (Organisation-IDs)
+             */
+            beteiligte?: string[];
             /** Empfaenger */
             empfaenger?: components["schemas"]["EmpfaengerAutomatisch"] | components["schemas"]["EmpfaengerInstitut"] | components["schemas"]["EmpfaengerAngehoeriger"] | components["schemas"]["EmpfaengerBehoerde"];
         };
@@ -962,7 +969,10 @@ export interface components {
              */
             art: "automatisch";
         };
-        /** EmpfaengerBehoerde */
+        /**
+         * EmpfaengerBehoerde
+         * @description Eine der beteiligten Stellen (Behörde oder Betreuung).
+         */
         EmpfaengerBehoerde: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -1249,6 +1259,18 @@ export interface components {
             typ: components["schemas"]["OrganisationTyp"];
             /** Name */
             name: string;
+            /** @description Nur bei Betreuungen */
+            anrede?: components["schemas"]["Anrede"] | null;
+            /**
+             * Vorname
+             * @description Nur bei Betreuungen
+             */
+            vorname?: string | null;
+            /**
+             * Nachname
+             * @description Bei Betreuungen Pflicht: Nachname der Person oder Name des Büros
+             */
+            nachname?: string | null;
             /** Email */
             email?: string | null;
             /** Telefon */
@@ -1287,8 +1309,23 @@ export interface components {
             /** Ort */
             ort?: string | null;
             typ: components["schemas"]["OrganisationTyp"];
-            /** Name */
-            name: string;
+            /**
+             * Name
+             * @description Pflicht außer bei Betreuungen (dort gebildet)
+             */
+            name?: string | null;
+            /** @description Nur bei Betreuungen */
+            anrede?: components["schemas"]["Anrede"] | null;
+            /**
+             * Vorname
+             * @description Nur bei Betreuungen
+             */
+            vorname?: string | null;
+            /**
+             * Nachname
+             * @description Bei Betreuungen Pflicht: Nachname der Person oder Name des Büros
+             */
+            nachname?: string | null;
             /** Email */
             email?: string | null;
             /** Telefon */
@@ -1327,7 +1364,7 @@ export interface components {
          * OrganisationTyp
          * @enum {string}
          */
-        OrganisationTyp: "bestattungsinstitut" | "behoerde";
+        OrganisationTyp: "bestattungsinstitut" | "behoerde" | "betreuung";
         /** PositionDaten */
         PositionDaten: {
             /** Kurz */

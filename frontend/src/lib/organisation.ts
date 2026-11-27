@@ -1,0 +1,21 @@
+import type { Organisation, OrganisationTyp } from '../api/client'
+
+export const ORGANISATION_TYP: Record<OrganisationTyp, string> = {
+  bestattungsinstitut: 'Bestattungsinstitut',
+  behoerde: 'Behörde',
+  betreuung: 'Betreuung',
+}
+
+/** Suchtreffer ab Wortanfang („pol“ findet „Polizeiinspektion Erding“, „erd“ ebenfalls). */
+export function passt(name: string, suche: string): boolean {
+  const s = suche.trim().toLowerCase()
+  return !s || name.toLowerCase().split(/[\s-]+/).some((wort) => wort.startsWith(s))
+}
+
+type Kontakt = Pick<Organisation, 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon'>
+
+/** Einzeilige Kontaktangabe für Listen: Adresse · E-Mail · Telefon. */
+export function kontaktText(o: Kontakt): string {
+  const adresse = o.strasse ? `${o.strasse} ${o.hausnummer ?? ''}, ${o.plz ?? ''} ${o.ort ?? ''}`.replace(/\s+,/, ',') : null
+  return [adresse, o.email, o.telefon].filter(Boolean).join(' · ') || '–'
+}

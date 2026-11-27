@@ -3012,6 +3012,13 @@
             "type": "array",
             "title": "Angehoerige"
           },
+          "beteiligte": {
+            "items": {
+              "$ref": "#/components/schemas/OrganisationDaten"
+            },
+            "type": "array",
+            "title": "Beteiligte"
+          },
           "empfaenger_wahl": {
             "$ref": "#/components/schemas/EmpfaengerArt"
           },
@@ -3102,6 +3109,7 @@
           "fahrstrecke_quelle",
           "bestattungsinstitut",
           "angehoerige",
+          "beteiligte",
           "empfaenger_wahl",
           "empfaenger_behoerde_id",
           "empfaenger",
@@ -3206,6 +3214,15 @@
             },
             "type": "array",
             "title": "Angehoerige"
+          },
+          "beteiligte": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Beteiligte",
+            "description": "Beteiligte Behörden und Betreuungen (Organisation-IDs)"
           },
           "empfaenger": {
             "oneOf": [
@@ -3616,7 +3633,8 @@
           "art",
           "organisation_id"
         ],
-        "title": "EmpfaengerBehoerde"
+        "title": "EmpfaengerBehoerde",
+        "description": "Eine der beteiligten Stellen (Behörde oder Betreuung)."
       },
       "EmpfaengerInstitut": {
         "properties": {
@@ -4305,9 +4323,44 @@
           },
           "name": {
             "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
             "title": "Name"
+          },
+          "anrede": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Anrede"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nur bei Betreuungen"
+          },
+          "vorname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vorname",
+            "description": "Nur bei Betreuungen"
+          },
+          "nachname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nachname",
+            "description": "Bei Betreuungen Pflicht: Nachname der Person oder Name des Büros"
           },
           "email": {
             "anyOf": [
@@ -4435,10 +4488,54 @@
             "$ref": "#/components/schemas/OrganisationTyp"
           },
           "name": {
-            "type": "string",
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name"
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name",
+            "description": "Pflicht außer bei Betreuungen (dort gebildet)"
+          },
+          "anrede": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Anrede"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nur bei Betreuungen"
+          },
+          "vorname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vorname",
+            "description": "Nur bei Betreuungen"
+          },
+          "nachname": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nachname",
+            "description": "Bei Betreuungen Pflicht: Nachname der Person oder Name des Büros"
           },
           "email": {
             "anyOf": [
@@ -4501,8 +4598,7 @@
         },
         "type": "object",
         "required": [
-          "typ",
-          "name"
+          "typ"
         ],
         "title": "OrganisationEingabe"
       },
@@ -4537,7 +4633,8 @@
         "type": "string",
         "enum": [
           "bestattungsinstitut",
-          "behoerde"
+          "behoerde",
+          "betreuung"
         ],
         "title": "OrganisationTyp"
       },

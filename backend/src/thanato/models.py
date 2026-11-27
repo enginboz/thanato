@@ -156,10 +156,17 @@ def _mandant_fk(spalte: str, ziel: str, ondelete: str | None = None) -> ForeignK
 class OrganisationTyp(StrEnum):
     BESTATTUNGSINSTITUT = "bestattungsinstitut"
     BEHOERDE = "behoerde"
+    BETREUUNG = "betreuung"  # rechtliche Betreuer/innen bzw. Betreuungsbüros
+
+
+class Anrede(StrEnum):
+    FRAU = "frau"
+    HERR = "herr"
 
 
 class Organisation(MandantBezogen, Zeitstempel, Base):
-    """Bestattungsinstitut oder Behörde. Wird über viele Aufträge hinweg wiederverwendet."""
+    """Bestattungsinstitut, Behörde oder Betreuung. Wird über viele Aufträge hinweg
+    wiederverwendet. Bei Betreuungen ist `name` aus Vor- und Nachname gebildet."""
 
     __tablename__ = "organisation"
     __table_args__ = (UniqueConstraint("mandant_id", "id"),)
@@ -180,6 +187,10 @@ class Organisation(MandantBezogen, Zeitstempel, Base):
     """Nur für Bestattungsinstitute: ob und wie sie Rechnungen annehmen."""
     vermerk: Mapped[str | None] = mapped_column(String(100))
     """Vermerk über der Anschrift (Modus „weiterleitung“); leer = Standardvermerk."""
+    anrede: Mapped[Anrede | None] = mapped_column(_enum(Anrede))
+    """Nur bei Betreuungen: persönliche Anrede in Mail und Brief (sonst „Damen und Herren“)."""
+    vorname: Mapped[str | None] = mapped_column(String(120))
+    nachname: Mapped[str | None] = mapped_column(String(120))
     bemerkung: Mapped[str | None] = mapped_column(Text)
     aktiv: Mapped[bool] = mapped_column(default=True)
 
@@ -297,6 +308,15 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
         order_by="Versandauftrag.erstellt_am",
         lazy="selectin",
     )
+    beteiligungen: Mapped[list["Beteiligung"]] = relationship(
+        primaryjoin="Auftrag.id == Beteiligung.auftrag_id",
+        foreign_keys="Beteiligung.auftrag_id",
+        cascade="all, delete-orphan",
+        order_by="Beteiligung.reihenfolge",
+        lazy="selectin",
+    )
+    """Beteiligte Behörden und Betreuungen – etwa die Polizei, die im Sonderfall die Rechnung
+    bekommt. Der Empfänger „Behörde“ wird aus ihnen gewählt."""
     ereignisse: Mapped[list["Ereignis"]] = relationship(
         back_populates="auftrag",
         primaryjoin="Auftrag.id == Ereignis.auftrag_id",
@@ -305,11 +325,6 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
         order_by="Ereignis.zeitpunkt.desc()",
         lazy="selectin",
     )
-
-
-class Anrede(StrEnum):
-    FRAU = "frau"
-    HERR = "herr"
 
 
 class Angehoeriger(MandantBezogen, Zeitstempel, Base):
@@ -344,6 +359,25 @@ class Angehoeriger(MandantBezogen, Zeitstempel, Base):
         back_populates="angehoerige",
         foreign_keys=[auftrag_id],
         primaryjoin="Angehoeriger.auftrag_id == Auftrag.id",
+    )
+
+
+class Beteiligung(MandantBezogen, Base):
+    __tablename__ = "beteiligung"
+    __table_args__ = (
+        UniqueConstraint("auftrag_id", "organisation_id"),
+        _mandant_fk("auftrag_id", "auftrag", ondelete="CASCADE"),
+        _mandant_fk("organisation_id", "organisation"),
+    )
+
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    organisation_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    reihenfolge: Mapped[int] = mapped_column(server_default="0")
+
+    organisation: Mapped[Organisation] = relationship(
+        foreign_keys=[organisation_id],
+        primaryjoin="Beteiligung.organisation_id == Organisation.id",
+        lazy="joined",
     )
 
 

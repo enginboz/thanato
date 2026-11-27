@@ -6,12 +6,14 @@ import { AdressBlock, AdressWarnung } from '../components/AdressBlock'
 import { Dialog } from '../components/Dialog'
 import { InstitutFeld } from '../components/InstitutFeld'
 import { OrganisationFormular } from '../components/OrganisationFormular'
+import { StellenSuche } from '../components/StellenSuche'
 import { StrassenFeld } from '../components/StrassenFeld'
 import { Auswahl, Button, Feld, Hinweis, Karte, Kontrollkaestchen, Laedt, Seitenkopf, Textbereich } from '../components/ui'
 import { gleich, useAdressBestaetigung, vollstaendig, type AdressFelder } from '../lib/adressen'
 import { automatischerEmpfaenger, name, nimmtRechnungenAn } from '../lib/empfaenger'
 import { meldungAus, useFeldfehler } from '../lib/fehler'
 import { heuteIso } from '../lib/format'
+import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 
 // --- Formularzustand: alles als Text, Umwandlung erst beim Absenden -------------------------
 
@@ -41,7 +43,9 @@ type Formular = {
   fahrstrecke_km: string
   bestattungsinstitut_id: string
   angehoerige: AngehoerigerFormular[]
-  /** 'automatisch' | 'bestattungsinstitut' | 'a:<index>' (Angehörige) | 'b:<id>' (Behörde) */
+  /** IDs der beteiligten Behörden und Betreuungen */
+  beteiligte: string[]
+  /** 'automatisch' | 'bestattungsinstitut' | 'a:<index>' (Angehörige) | 'b:<id>' (beteiligte Stelle) */
   empfaenger: string
 }
 
@@ -73,6 +77,7 @@ function leeresFormular(): Formular {
     fahrstrecke_km: '',
     bestattungsinstitut_id: '',
     angehoerige: [],
+    beteiligte: [],
     empfaenger: 'automatisch',
   }
 }
@@ -106,6 +111,7 @@ function ausAuftrag(a: Auftrag): Formular {
       plz: text(x.plz),
       ort: text(x.ort),
     })),
+    beteiligte: a.beteiligte.map((o) => o.id),
     empfaenger:
       a.empfaenger_wahl === 'angehoeriger' && empfIndex >= 0
         ? `a:${empfIndex}`
@@ -146,6 +152,7 @@ function zuEingabe(f: Formular): AuftragEingabe {
       plz: leerZuNull(x.plz),
       ort: leerZuNull(x.ort),
     })),
+    beteiligte: f.beteiligte,
     empfaenger:
       art === 'a'
         ? { art: 'angehoeriger', index: Number(wert) }
@@ -177,6 +184,28 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
   const { fehler, gesamt, bearbeitet } = useFeldfehler(speichern.error)
   const institute = organisationen.filter((o) => o.typ === 'bestattungsinstitut')
   const [neuesInstitut, setNeuesInstitut] = useState<string | null>(null)
+  const [neueStelle, setNeueStelle] = useState<string | null>(null)
+  // Bekannte Stellen: aktive aus der Liste, dazu die schon beteiligten (auch deaktivierte) und
+  // die eben angelegten, bis die Liste neu geladen ist.
+  const [angelegt, setAngelegt] = useState<Organisation[]>([])
+  const stellen = new Map<string, Organisation>()
+  for (const o of [...(auftrag?.beteiligte ?? []), ...angelegt, ...organisationen]) {
+    if (o.typ !== 'bestattungsinstitut') stellen.set(o.id, o)
+  }
+  const beteiligte = f.beteiligte.flatMap((id) => stellen.get(id) ?? [])
+
+  function stelleHinzufuegen(o: Organisation) {
+    setF((alt) => (alt.beteiligte.includes(o.id) ? alt : { ...alt, beteiligte: [...alt.beteiligte, o.id] }))
+  }
+
+  /** War die Stelle Rechnungsempfänger, fällt der Empfänger auf „Automatisch“ zurück. */
+  function stelleEntfernen(id: string) {
+    setF((alt) => ({
+      ...alt,
+      beteiligte: alt.beteiligte.filter((x) => x !== id),
+      empfaenger: alt.empfaenger === `b:${id}` ? 'automatisch' : alt.empfaenger,
+    }))
+  }
 
   /** Institut wechseln. War „das Institut“ Empfänger und nimmt das neue keine Rechnungen an
    *  (oder es ist keins mehr zugeordnet), fällt der Empfänger auf „Automatisch“ zurück. */
@@ -364,7 +393,7 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
       <Dialog offen={neuesInstitut !== null} titel="Neues Bestattungsinstitut" onSchliessen={() => setNeuesInstitut(null)}>
         <OrganisationFormular
           titel="Neues Bestattungsinstitut"
-          typFest
+          typen={['bestattungsinstitut']}
           vorgaben={{ typ: 'bestattungsinstitut', name: neuesInstitut ?? '' }}
           onFertig={(gespeichert) => {
             setNeuesInstitut(null)
@@ -439,11 +468,55 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
         )}
       </Karte>
 
+      <Karte
+        titel="Beteiligte Stellen"
+        beschreibung="Behörden und Betreuungen, z. B. Polizei oder Betreuerin. Sie können die Rechnung bekommen."
+      >
+        <div className="space-y-3">
+          {beteiligte.length > 0 && (
+            <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm">
+              {beteiligte.map((o) => (
+                <li key={o.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <span>
+                    <span className="font-medium">{o.name}</span>
+                    <span className="text-slate-500"> · {ORGANISATION_TYP[o.typ]}</span>
+                    <span className="block text-xs text-slate-500">{kontaktText(o)}</span>
+                  </span>
+                  <Button variante="leise" className="px-2 py-1 text-xs text-red-700" onClick={() => stelleEntfernen(o.id)}>
+                    Entfernen
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <StellenSuche
+            stellen={[...stellen.values()].filter((o) => o.aktiv && !f.beteiligte.includes(o.id))}
+            onWahl={stelleHinzufuegen}
+            onNeu={(name) => setNeueStelle(name)}
+          />
+          {fehler['beteiligte'] && <p className="text-sm text-red-600">{fehler['beteiligte']}</p>}
+        </div>
+      </Karte>
+      <Dialog offen={neueStelle !== null} titel="Neue Behörde oder Betreuung" onSchliessen={() => setNeueStelle(null)}>
+        <OrganisationFormular
+          titel="Neue Behörde oder Betreuung"
+          typen={['betreuung', 'behoerde']}
+          vorgaben={{ typ: 'betreuung', name: neueStelle ?? '', nachname: neueStelle ?? '' }}
+          onFertig={(gespeichert) => {
+            setNeueStelle(null)
+            if (gespeichert) {
+              setAngelegt((alt) => [...alt, gespeichert])
+              stelleHinzufuegen(gespeichert)
+            }
+          }}
+        />
+      </Dialog>
+
       <Karte titel="Rechnung">
         <EmpfaengerAuswahl
           formular={f}
           institut={institute.find((o) => o.id === f.bestattungsinstitut_id)}
-          behoerden={organisationen.filter((o) => o.typ === 'behoerde')}
+          stellen={beteiligte}
           onChange={(v) => setze('empfaenger', v)}
           fehler={fehler['empfaenger'] ?? fehler['empfaenger.index']}
         />
@@ -469,13 +542,13 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
 function EmpfaengerAuswahl({
   formular,
   institut,
-  behoerden,
+  stellen,
   onChange,
   fehler,
 }: {
   formular: Formular
   institut: Organisation | undefined
-  behoerden: Organisation[]
+  stellen: Organisation[]
   onChange: (wert: string) => void
   fehler?: string
 }) {
@@ -503,11 +576,11 @@ function EmpfaengerAuswahl({
           ))}
         </optgroup>
       )}
-      {behoerden.length > 0 && (
-        <optgroup label="Behörden">
-          {behoerden.map((o) => (
+      {stellen.length > 0 && (
+        <optgroup label="Beteiligte Stellen">
+          {stellen.map((o) => (
             <option key={o.id} value={`b:${o.id}`}>
-              {o.name}
+              {o.name} ({ORGANISATION_TYP[o.typ]})
             </option>
           ))}
         </optgroup>

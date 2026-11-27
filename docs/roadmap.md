@@ -19,6 +19,9 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 
 - Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt), inkl. Postversand an
   Behörden (Begleitschreiben ja/nein)
+- Institute, die die Rechnung auf die Angehörigen ausgestellt, aber an sich selbst geschickt
+  haben wollen (Anschrift und Zustellung getrennt; bis dahin von Hand: erstellen, PDF schicken,
+  als versendet erfassen)
 - Wiederkehrende Adressen (Bestattungsinstitute, Pflegeheime mit mehreren Bewohnern) als
   auswählbare Orte für Einsatzort und Meldeadresse
 - Passkeys (WebAuthn) als Login-Alternative

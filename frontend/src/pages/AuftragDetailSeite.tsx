@@ -15,6 +15,7 @@ import {
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
+import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 import { SCHNELLWAHL, inTagen, terminText } from '../lib/wiedervorlage'
 
 const GESCHLECHT = { maennlich: 'männlich', weiblich: 'weiblich', divers: 'divers', unbekannt: 'unbekannt' }
@@ -91,6 +92,18 @@ export function AuftragDetailSeite() {
               </Angabe>
               <Angabe titel="Bestattungsinstitut">{auftrag.bestattungsinstitut?.name ?? '–'}</Angabe>
               <Angabe titel="Besondere Todesumstände">{auftrag.besondere_umstaende ? 'ja (GOÄ-Nr. 102)' : 'nein'}</Angabe>
+              {auftrag.beteiligte.length > 0 && (
+                <Angabe titel="Beteiligte Stellen" breit>
+                  <ul className="space-y-1">
+                    {auftrag.beteiligte.map((o) => (
+                      <li key={o.id}>
+                        {o.name} <span className="text-slate-500">· {ORGANISATION_TYP[o.typ]}</span>
+                        <span className="block text-slate-500">{kontaktText(o)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </Angabe>
+              )}
               {auftrag.bemerkung && (
                 <Angabe titel="Bemerkung" breit>
                   <span className="whitespace-pre-line">{auftrag.bemerkung}</span>

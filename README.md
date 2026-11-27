@@ -66,6 +66,9 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
   annimmt, sonst die erste Angehörige mit E-Mail, dann mit Postanschrift. Jederzeit übersteuerbar;
   festgelegt wird erst beim Erstellen der Rechnung. Institute lassen sich direkt aus dem Auftrag
   heraus anlegen.
+- **Beteiligte Stellen:** Behörden (z. B. Polizei) und Betreuer/innen am Auftrag, direkt dort
+  anlegbar. Aus ihnen wird im Sonderfall der Rechnungsempfänger gewählt; Betreuer/innen werden
+  persönlich angeredet, aber nie automatisch gemahnt.
 - **GiroCode auf jeder Rechnung** (EPC-QR): Banking-Apps übernehmen Empfänger, IBAN, Betrag und
   Verwendungszweck. Der Kontoinhaber ist einstellbar, damit die Empfängerüberprüfung der Bank
   nicht warnt. Der Inhalt wird im Test gegen den EPC-Standard geprüft.

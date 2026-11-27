@@ -24,7 +24,7 @@ from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
 from thanato.api.offene_posten import tage_ueberfaellig
-from thanato.api.organisationen import OrganisationKurz, lade_organisation
+from thanato.api.organisationen import OrganisationDaten, OrganisationKurz, lade_organisation
 from thanato.api.rechnungen import RechnungDaten
 from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
 from thanato.domain.anschrift import Geschlecht
@@ -38,6 +38,7 @@ from thanato.models import (
     Angehoeriger,
     Anrede,
     Auftrag,
+    Beteiligung,
     FahrstreckeQuelle,
     MeldeadresseArt,
     OrganisationTyp,
@@ -82,6 +83,8 @@ class EmpfaengerAngehoeriger(Modell):
 
 
 class EmpfaengerBehoerde(Modell):
+    """Eine der beteiligten Stellen (Behörde oder Betreuung)."""
+
     art: Literal["behoerde"]
     organisation_id: uuid.UUID
 
@@ -117,6 +120,9 @@ class AuftragEingabe(Modell):
     fahrstrecke_km: int | None = Field(default=None, ge=0, le=1000)
     bestattungsinstitut_id: uuid.UUID | None = None
     angehoerige: list[AngehoerigerEingabe] = Field(default_factory=list)
+    beteiligte: list[uuid.UUID] = Field(
+        default_factory=list, description="Beteiligte Behörden und Betreuungen (Organisation-IDs)"
+    )
     empfaenger: EmpfaengerWahl = Field(default_factory=EmpfaengerAutomatisch)
 
     @model_validator(mode="after")
@@ -192,6 +198,7 @@ class AuftragDaten(Modell):
     fahrstrecke_quelle: FahrstreckeQuelle | None
     bestattungsinstitut: OrganisationKurz | None
     angehoerige: list[AngehoerigerDaten]
+    beteiligte: list[OrganisationDaten]
     empfaenger_wahl: EmpfaengerArt
     empfaenger_behoerde_id: uuid.UUID | None
     empfaenger: Empfaenger | None = Field(description="Wirksamer Empfänger; leer = noch offen")
@@ -341,6 +348,7 @@ def _daten(a: Auftrag) -> AuftragDaten:
             else None
         ),
         angehoerige=[AngehoerigerDaten.model_validate(x) for x in a.angehoerige],
+        beteiligte=[OrganisationDaten.model_validate(b.organisation) for b in a.beteiligungen],
         empfaenger_wahl=a.empfaenger_art,
         empfaenger_behoerde_id=a.empfaenger_behoerde_id,
         empfaenger=_empfaenger(a),
@@ -459,7 +467,28 @@ def _uebernehmen(db: DbSession, auftrag: Auftrag, e: AuftragEingabe) -> None:
     db.flush()  # Empfänger-Markierung erst lösen, dann neu setzen (eindeutiger Index)
     auftrag.angehoerige = neue_liste
 
+    _beteiligte_uebernehmen(db, auftrag, e.beteiligte)
     _empfaenger_uebernehmen(db, auftrag, e.empfaenger, neue_liste)
+
+
+_BETEILIGTE_TYPEN = (OrganisationTyp.BEHOERDE, OrganisationTyp.BETREUUNG)
+
+
+def _beteiligte_uebernehmen(db: DbSession, auftrag: Auftrag, ids: list[uuid.UUID]) -> None:
+    """Gleicht die beteiligten Stellen ab. Vorhandene Einträge werden wiederverwendet – sonst
+    kollidierten Löschen und Neuanlegen derselben Stelle am eindeutigen Index."""
+    vorhanden = {b.organisation_id: b for b in auftrag.beteiligungen}
+    neu: list[Beteiligung] = []
+    for i, oid in enumerate(dict.fromkeys(ids)):  # doppelte ignorieren, Reihenfolge behalten
+        b = vorhanden.get(oid)
+        if b is None:
+            org = lade_organisation(db, oid)
+            if org.typ not in _BETEILIGTE_TYPEN:
+                raise _ungueltig("Beteiligt sein können nur Behörden und Betreuungen")
+            b = Beteiligung(organisation=org, organisation_id=org.id)
+        b.reihenfolge = i
+        neu.append(b)
+    auftrag.beteiligungen = neu
 
 
 def _ungueltig(meldung: str) -> HTTPException:
@@ -478,9 +507,11 @@ def _empfaenger_uebernehmen(
                 raise _ungueltig("Empfänger existiert nicht")
             angehoerige[i].ist_rechnungsempfaenger = True
         case EmpfaengerBehoerde(organisation_id=oid):
-            behoerde = lade_organisation(db, oid)
-            if behoerde.typ != OrganisationTyp.BEHOERDE:
-                raise _ungueltig("Als Behörde kann nur eine Behörde gewählt werden")
+            behoerde = next(
+                (b.organisation for b in auftrag.beteiligungen if b.organisation_id == oid), None
+            )
+            if behoerde is None:
+                raise _ungueltig("Empfänger kann nur eine beteiligte Behörde oder Betreuung sein")
         case EmpfaengerInstitut():
             inst = auftrag.bestattungsinstitut
             if inst is None:

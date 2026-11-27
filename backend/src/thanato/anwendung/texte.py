@@ -22,13 +22,13 @@ _PFLICHT_DER_ANGEHOERIGEN = (
 
 def anrede(empfaenger: WirksamerEmpfaenger) -> str:
     k = empfaenger.kontakt
-    if isinstance(k, Organisation):
-        return "Sehr geehrte Damen und Herren"
+    if isinstance(k, Organisation) and not (k.anrede and k.nachname):
+        return "Sehr geehrte Damen und Herren"  # Betreuungen mit Anrede: persönlich
     if k.anrede == Anrede.FRAU:
         return f"Sehr geehrte Frau {k.nachname}"
     if k.anrede == Anrede.HERR:
         return f"Sehr geehrter Herr {k.nachname}"
-    return f"Guten Tag {voller_name(k.vorname, k.nachname)}"
+    return f"Guten Tag {voller_name(k.vorname, k.nachname or '')}"
 
 
 def signatur(praxis: dict[str, Any]) -> str:
