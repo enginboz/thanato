@@ -1,5 +1,5 @@
 # Produktion (z. B. Raspberry Pi). Davor gehört ein Reverse-Proxy mit HTTPS
-# (z. B. Caddy oder ein Tailscale-Serve), siehe docs/betrieb.md.
+# (z. B. nginx, Caddy oder Tailscale Serve), siehe docs/betrieb.md.
 # Gemeinsame Konfiguration für App und Worker
 x-thanato-env: &thanato-env
   THANATO_DATABASE_URL: postgresql://thanato:${THANATO_DB_PASSWORD:?fehlt}@db:5432/thanato
@@ -33,7 +33,7 @@ services:
         condition: service_healthy
     environment: *thanato-env
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${THANATO_PORT:-8000}:8000"
 
   # Verschickt fällige E-Mails (ADR 0006). Gleiches Image, gleiche eingeschränkte DB-Rolle.
   worker:
