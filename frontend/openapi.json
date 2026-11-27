@@ -2662,7 +2662,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^\\d{5}$"
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$"
               },
               {
                 "type": "null"
@@ -2794,7 +2794,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^\\d{5}$"
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$"
               },
               {
                 "type": "null"
@@ -4298,7 +4298,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^\\d{5}$"
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$"
               },
               {
                 "type": "null"
@@ -4464,7 +4464,7 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^\\d{5}$"
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9 -]{1,9}$"
               },
               {
                 "type": "null"

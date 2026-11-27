@@ -369,3 +369,42 @@ def test_abweichende_meldeadresse_ist_pflicht(client: TestClient, db: Session) -
     )
     assert unvollstaendig.status_code == 422
     assert unvollstaendig.json()["detail"][0]["loc"] == ["body", "meldeadresse", "strasse"]
+
+
+def test_auslaendische_postleitzahlen(client: TestClient, db: Session) -> None:
+    """Angehörige und Institute können im Ausland sitzen; die Leichenschau ist in Deutschland."""
+    angemeldet_mit_praxis(client, db)
+    institut = client.post(
+        "/api/organisationen",
+        json={
+            "typ": "bestattungsinstitut",
+            "name": "Funerar Beispiel",
+            "email": "info@funerar.example",
+            "strasse": "Strada Exemplu",
+            "hausnummer": "1",
+            "plz": "440001",
+            "ort": "Satu Mare",
+        },
+    )
+    assert institut.status_code == 201, institut.text
+    assert client.get("/api/organisationen").status_code == 200
+
+    ausland = [
+        {
+            "nachname": "Beispiel",
+            "strasse": "Kade",
+            "hausnummer": "1",
+            "plz": "1234 AB",
+            "ort": "Leiden",
+        },
+        {"nachname": "Muster", "strasse": "Gasse", "hausnummer": "2", "plz": "1010", "ort": "Wien"},
+    ]
+    auftrag = client.post("/api/auftraege", json=auftrag_eingabe(angehoerige=ausland))
+    assert auftrag.status_code == 201, auftrag.text
+    assert [a["plz"] for a in auftrag.json()["angehoerige"]] == ["1234 AB", "1010"]
+
+    einsatzort = {"strasse": "Gasse", "hausnummer": "2", "plz": "1010", "ort": "Wien"}
+    assert (
+        client.post("/api/auftraege", json=auftrag_eingabe(einsatzort=einsatzort)).status_code
+        == 422
+    )

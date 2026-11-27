@@ -17,6 +17,8 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 
 ## Bewusst später
 
+- Länderzeile für Anschriften im Ausland (Postleitzahlen ausländischer Angehöriger und Institute
+  sind schon möglich; für Briefe gehört das Land in die letzte Zeile)
 - Sicherung außer Haus (die nächtliche Sicherung liegt bisher nur auf dem Server selbst)
 
 - Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt), inkl. Postversand an
