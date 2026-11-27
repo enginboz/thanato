@@ -112,6 +112,7 @@ def test_worker_versendet_und_archiviert(client: TestClient, db: Session) -> Non
     assert nachricht.betreff == "Leichenschau"
     assert nachricht.text.startswith("Sehr geehrte Frau Beispiel,")
     assert "Im Anhang finden Sie die Rechnung LS-0001." in nachricht.text
+    assert "\n\nMit einem stillen Gruß\nDr. med. Erika Musterfrau\n" in nachricht.text
     [(dateiname, pdf)] = nachricht.anhaenge
     assert dateiname == "Rechnung_LS-0001.pdf" and pdf.startswith(b"%PDF")
 
@@ -387,6 +388,8 @@ def test_uebersicht_und_sammelfreigabe(client: TestClient, db: Session) -> None:
     uebersicht = client.get("/api/versand").json()
     assert len(uebersicht["geplant"]) == 2
     assert [z["auftragsnummer"] for z in uebersicht["bereit"]] == [offen["nummer"]]
+    an_institut = next(v for v in uebersicht["geplant"] if v["auftragsnummer"] == gut["nummer"])
+    assert "zur durchgeführten Leichenschau.\n\nBeste Grüße" in an_institut["text"]
 
 
 def test_pdf_entwurf_ohne_speichern(client: TestClient, db: Session) -> None:

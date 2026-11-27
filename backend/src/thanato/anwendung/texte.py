@@ -6,7 +6,6 @@ from typing import Any
 
 from thanato.anwendung.empfaenger import WirksamerEmpfaenger
 from thanato.domain.anschrift import voller_name
-from thanato.domain.empfaenger import InstitutRechnungen
 from thanato.domain.geld import formatiere_euro
 from thanato.domain.mahnwesen import Mahnstufe
 from thanato.models import Angehoeriger, Anrede, Organisation, Rechnung, Versandweg
@@ -53,10 +52,8 @@ def texte(empfaenger: WirksamerEmpfaenger, rechnung: Rechnung, weg: Versandweg) 
             if weg == Versandweg.EMAIL
             else f"Beiliegend finden Sie die Rechnung {nummer}."
         )
-        gruss = (
-            f"Beste Grüße\n{signatur(rechnung.praxis)}"
-            if weg == Versandweg.EMAIL
-            else f"Mit einem stillen Gruß\n{rechnung.praxis['praxisname']}"
+        gruss = "Mit einem stillen Gruß\n" + (
+            signatur(rechnung.praxis) if weg == Versandweg.EMAIL else rechnung.praxis["praxisname"]
         )
         text = "\n\n".join(
             [
@@ -69,18 +66,11 @@ def texte(empfaenger: WirksamerEmpfaenger, rechnung: Rechnung, weg: Versandweg) 
         )
         return "Leichenschau", text
 
-    # Ein eigener Vermerk (z. B. „Zur Verrechnung …“) steht auf der Rechnung; der Satz mit der
-    # Bitte um Weiterleitung passt nur zum Standardvermerk.
-    weiterleitung = (
-        " mit der Bitte um Weiterleitung an die Angehörigen"
-        if k.rechnungsmodus == InstitutRechnungen.WEITERLEITUNG and not k.vermerk
-        else ""
-    )
     beilage = "anbei erhalten Sie" if weg == Versandweg.EMAIL else "beiliegend erhalten Sie"
     text = "\n\n".join(
         [
             f"{anrede(empfaenger)},",
-            f"{beilage} die Rechnung {nummer} zur durchgeführten Leichenschau{weiterleitung}.",
+            f"{beilage} die Rechnung {nummer} zur durchgeführten Leichenschau.",
             f"Beste Grüße\n{signatur(rechnung.praxis)}",
         ]
     )
