@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Organisation, OrganisationTyp } from '../api/client'
 import { useOrganisationen } from '../api/hooks'
+import { Dialog } from '../components/Dialog'
 import { OrganisationFormular } from '../components/OrganisationFormular'
 import { RECHNUNGSMODUS } from '../lib/empfaenger'
 import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
@@ -24,16 +25,23 @@ export function OrganisationenSeite() {
       <Seitenkopf
         titel="Institute, Behörden & Betreuung"
         unterzeile="Werden über alle Aufträge hinweg wiederverwendet."
-        aktion={!bearbeitet && <Button onClick={() => setBearbeitet('neu')}>Neu anlegen</Button>}
+        aktion={<Button onClick={() => setBearbeitet('neu')}>Neu anlegen</Button>}
       />
 
-      {bearbeitet && (
-        <OrganisationFormular
-          key={bearbeitet === 'neu' ? 'neu' : bearbeitet.id}
-          organisation={bearbeitet === 'neu' ? undefined : bearbeitet}
-          onFertig={() => setBearbeitet(null)}
-        />
-      )}
+      {/* Als Dialog: Bei langen Listen läge ein Formular oben auf der Seite außer Sicht. */}
+      <Dialog
+        offen={bearbeitet !== null}
+        titel={bearbeitet && bearbeitet !== 'neu' ? `${bearbeitet.name} bearbeiten` : 'Neu anlegen'}
+        onSchliessen={() => setBearbeitet(null)}
+      >
+        {bearbeitet && (
+          <OrganisationFormular
+            key={bearbeitet === 'neu' ? 'neu' : bearbeitet.id}
+            organisation={bearbeitet === 'neu' ? undefined : bearbeitet}
+            onFertig={() => setBearbeitet(null)}
+          />
+        )}
+      </Dialog>
 
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist">
