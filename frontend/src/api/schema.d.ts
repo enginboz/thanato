@@ -215,6 +215,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/notizen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notiz Hinzufuegen
+         * @description Eigener Eintrag im Verlauf, etwa eine E-Mail-Unterhaltung oder ein Telefonat.
+         */
+        post: operations["notiz_hinzufuegen_api_auftraege__aid__notizen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}/notizen/{eid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Notiz Loeschen */
+        delete: operations["notiz_loeschen_api_auftraege__aid__notizen__eid__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/freigabe": {
         parameters: {
             query?: never;
@@ -1006,6 +1043,11 @@ export interface components {
         /** EreignisDaten */
         EreignisDaten: {
             /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
              * Zeitpunkt
              * Format: date-time
              */
@@ -1014,6 +1056,13 @@ export interface components {
             text: string;
             /** Benutzer */
             benutzer: string | null;
+            /** Benutzer Id */
+            benutzer_id: string | null;
+            /**
+             * Notiz
+             * @description Von Hand eingetragen; die Verfasserin kann sie löschen
+             */
+            notiz: boolean;
         };
         /**
          * FahrstreckeQuelle
@@ -1238,6 +1287,16 @@ export interface components {
         Meldung: {
             /** Detail */
             detail: string;
+        };
+        /** NotizEingabe */
+        NotizEingabe: {
+            /** Text */
+            text: string;
+            /**
+             * Zeitpunkt
+             * @description Wann es war, z. B. ein Telefonat gestern; leer = jetzt
+             */
+            zeitpunkt?: string | null;
         };
         /** Nummer */
         Nummer: {
@@ -2299,6 +2358,95 @@ export interface operations {
                 "application/json": components["schemas"]["WiedervorlageEingabe"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notiz_hinzufuegen_api_auftraege__aid__notizen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotizEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notiz_loeschen_api_auftraege__aid__notizen__eid__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+                eid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {

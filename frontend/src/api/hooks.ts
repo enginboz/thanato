@@ -245,6 +245,39 @@ export function useRechnungErstellen() {
   })
 }
 
+export function useNotizHinzufuegen() {
+  const neuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; text: string; zeitpunkt?: string }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/notizen', {
+        params: { path: { aid: v.auftragId } },
+        body: { text: v.text, zeitpunkt: v.zeitpunkt || null },
+      })
+      if (error) throw error
+      return data
+    },
+    // Nicht auf das Neuladen warten: Das Formular soll sofort leer sein – sonst würde eine schon
+    // weitergetippte nächste Notiz nachträglich gelöscht.
+    onSuccess: (_r, v) => {
+      void neuLaden(v.auftragId)
+    },
+  })
+}
+
+export function useNotizLoeschen() {
+  const neuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; ereignisId: string }) => {
+      const { data, error } = await api.DELETE('/api/auftraege/{aid}/notizen/{eid}', {
+        params: { path: { aid: v.auftragId, eid: v.ereignisId } },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => neuLaden(v.auftragId),
+  })
+}
+
 export function useWiedervorlage() {
   const neuLaden = useAuftragNeuLaden()
   return useMutation({

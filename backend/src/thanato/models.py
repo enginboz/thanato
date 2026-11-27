@@ -496,6 +496,9 @@ class Ereignis(MandantBezogen, Base):
         ForeignKey("benutzer.id", ondelete="SET NULL")
     )
     text: Mapped[str] = mapped_column(Text)
+    notiz: Mapped[bool] = mapped_column(default=False, server_default="false")
+    """Von Hand eingetragen (z. B. ein Telefonat) – nur solche lassen sich wieder löschen, und nur
+    von dem, der sie geschrieben hat. Alles andere ist Protokoll und unveränderlich."""
 
     auftrag: Mapped[Auftrag] = relationship(
         back_populates="ereignisse",

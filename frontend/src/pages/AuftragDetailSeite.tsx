@@ -6,6 +6,9 @@ import {
   useVersandAktion,
   useAuftrag,
   useAusbuchen,
+  useIch,
+  useNotizHinzufuegen,
+  useNotizLoeschen,
   useFahrstreckeBerechnen,
   useMahnpause,
   useMahnungenFreigeben,
@@ -15,7 +18,7 @@ import {
   useRechnungsvorschau,
   useWiedervorlage,
 } from '../api/hooks'
-import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
+import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen, Textbereich } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
 import { TON_STIL, mahnStand, mahnTermin, stufeText } from '../lib/mahnung'
@@ -140,23 +143,94 @@ export function AuftragDetailSeite() {
 
         <div className="space-y-6 lg:col-span-2">
           <WiedervorlageKarte auftrag={auftrag} />
-          <Karte titel="Verlauf">
-            <ol className="space-y-3 text-sm">
-              {auftrag.verlauf.map((e, i) => (
-                <li key={i} className="border-l-2 border-slate-200 pl-3">
-                  <p>{e.text}</p>
-                  <p className="text-xs text-slate-500">
-                    {zeitpunkt(e.zeitpunkt)}
-                    {e.benutzer && ` · ${e.benutzer}`}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </Karte>
+          <VerlaufKarte auftrag={auftrag} />
         </div>
       </div>
     </div>
   )
+}
+
+/** Verlauf mit eigenen Notizen (z. B. E-Mail-Unterhaltung, Telefonat). Das Protokoll selbst ist
+ *  unveränderlich; eigene Notizen lassen sich löschen. */
+function VerlaufKarte({ auftrag }: { auftrag: Auftrag }) {
+  const { data: ich } = useIch()
+  const [text, setText] = useState('')
+  const [wann, setWann] = useState('') // leer = jetzt
+  const [wannOffen, setWannOffen] = useState(false)
+  const hinzufuegen = useNotizHinzufuegen()
+  const loeschen = useNotizLoeschen()
+  const fehler = hinzufuegen.error ?? loeschen.error
+
+  function speichern() {
+    hinzufuegen.mutate(
+      { auftragId: auftrag.id, text: text.trim(), zeitpunkt: wann ? new Date(wann).toISOString() : undefined },
+      {
+        onSuccess: () => {
+          setText('')
+          setWann('')
+          setWannOffen(false)
+        },
+      },
+    )
+  }
+
+  return (
+    <Karte titel="Verlauf">
+      <div className="mb-5 space-y-2">
+        <Textbereich
+          label="Notiz"
+          name="notiz"
+          rows={2}
+          placeholder="z. B. E-Mail der Tochter: zahlt nach Erhalt des Erbscheins"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          {wannOffen ? (
+            <Feld label="Wann" type="datetime-local" name="notiz_zeitpunkt" max={jetztLokal()} value={wann} onChange={(e) => setWann(e.target.value)} />
+          ) : (
+            <button type="button" className="text-xs text-slate-500 hover:text-slate-900 hover:underline" onClick={() => setWannOffen(true)}>
+              Nicht jetzt passiert? Zeitpunkt angeben
+            </button>
+          )}
+          <Button className="px-3 py-1.5" disabled={!text.trim() || hinzufuegen.isPending} onClick={speichern}>
+            Notiz hinzufügen
+          </Button>
+        </div>
+        {fehler && <p className="text-sm text-red-600">{meldungAus(fehler)}</p>}
+      </div>
+      <ol className="space-y-3 text-sm">
+        {auftrag.verlauf.map((e) => (
+          <li key={e.id} className={`border-l-2 pl-3 ${e.notiz ? 'border-akzent-600' : 'border-slate-200'}`}>
+            <p className="whitespace-pre-line">{e.text}</p>
+            <p className="flex flex-wrap items-center gap-x-1 text-xs text-slate-500">
+              {zeitpunkt(e.zeitpunkt)}
+              {e.benutzer && ` · ${e.benutzer}`}
+              {e.notiz && <span className="rounded-full bg-akzent-50 px-1.5 text-akzent-700">Notiz</span>}
+              {e.notiz && e.benutzer_id === ich?.id && (
+                <button
+                  type="button"
+                  className="ml-1 text-slate-400 hover:text-red-700 hover:underline"
+                  disabled={loeschen.isPending}
+                  onClick={() => {
+                    if (window.confirm('Diese Notiz löschen?')) loeschen.mutate({ auftragId: auftrag.id, ereignisId: e.id })
+                  }}
+                >
+                  löschen
+                </button>
+              )}
+            </p>
+          </li>
+        ))}
+      </ol>
+    </Karte>
+  )
+}
+
+/** Jetzt als Wert für <input type="datetime-local"> (Ortszeit, ohne Sekunden). */
+function jetztLokal(): string {
+  const d = new Date()
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
 function WiedervorlageKarte({ auftrag }: { auftrag: Auftrag }) {

@@ -1,7 +1,7 @@
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 from typing import Annotated, Literal, Self
 
@@ -45,6 +45,7 @@ from thanato.models import (
     Anrede,
     Auftrag,
     Beteiligung,
+    Ereignis,
     FahrstreckeQuelle,
     MeldeadresseArt,
     OrganisationTyp,
@@ -151,9 +152,19 @@ class Empfaenger(Modell):
 
 
 class EreignisDaten(Modell):
+    id: uuid.UUID
     zeitpunkt: datetime
     text: str
     benutzer: str | None
+    benutzer_id: uuid.UUID | None
+    notiz: bool = Field(description="Von Hand eingetragen; die Verfasserin kann sie löschen")
+
+
+class NotizEingabe(Modell):
+    text: Text = Field(max_length=10000)
+    zeitpunkt: datetime | None = Field(
+        default=None, description="Wann es war, z. B. ein Telefonat gestern; leer = jetzt"
+    )
 
 
 class VersandKurz(Modell):
@@ -393,7 +404,12 @@ def _daten(a: Auftrag) -> AuftragDaten:
         rechnungen=[RechnungDaten.model_validate(r) for r in a.rechnungen],
         verlauf=[
             EreignisDaten(
-                zeitpunkt=e.zeitpunkt, text=e.text, benutzer=e.benutzer.name if e.benutzer else None
+                id=e.id,
+                zeitpunkt=e.zeitpunkt,
+                text=e.text,
+                benutzer=e.benutzer.name if e.benutzer else None,
+                benutzer_id=e.benutzer_id,
+                notiz=e.notiz,
             )
             # explizit sortiert: direkt nach dem Anlegen ist die Liste noch in Einfügereihenfolge
             for e in sorted(a.ereignisse, key=lambda e: e.zeitpunkt, reverse=True)
@@ -685,6 +701,46 @@ def wiedervorlage_aendern(
         wiedervorlage_setzen(auftrag, benutzer, neu, eingabe.vermerk, date.today())
     except FachlicherFehler as e:
         raise _fachlich(e) from e
+    db.commit()
+    return _daten(auftrag)
+
+
+@router.post(
+    "/{aid}/notizen", status_code=status.HTTP_201_CREATED, responses={409: {"model": Meldung}}
+)
+def notiz_hinzufuegen(
+    aid: uuid.UUID, eingabe: NotizEingabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Eigener Eintrag im Verlauf, etwa eine E-Mail-Unterhaltung oder ein Telefonat."""
+    auftrag = lade_auftrag(db, aid)
+    jetzt = datetime.now(UTC)
+    if eingabe.zeitpunkt is not None and eingabe.zeitpunkt > jetzt + timedelta(minutes=5):
+        raise _fachlich(FachlicherFehler("Eine Notiz kann nicht in der Zukunft liegen."))
+    auftrag.ereignisse.append(
+        Ereignis(
+            benutzer_id=benutzer.id,
+            text=eingabe.text,
+            notiz=True,
+            zeitpunkt=eingabe.zeitpunkt or jetzt,
+        )
+    )
+    db.commit()
+    return _daten(auftrag)
+
+
+@router.delete("/{aid}/notizen/{eid}", responses={409: {"model": Meldung}})
+def notiz_loeschen(
+    aid: uuid.UUID, eid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    auftrag = lade_auftrag(db, aid)
+    ereignis = next((e for e in auftrag.ereignisse if e.id == eid), None)
+    if ereignis is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Eintrag nicht gefunden")
+    if not ereignis.notiz:
+        raise _fachlich(FachlicherFehler("Einträge des Protokolls lassen sich nicht löschen."))
+    if ereignis.benutzer_id != benutzer.id:
+        raise _fachlich(FachlicherFehler("Nur eigene Notizen lassen sich löschen."))
+    auftrag.ereignisse.remove(ereignis)
     db.commit()
     return _daten(auftrag)
 

@@ -955,6 +955,165 @@
         }
       }
     },
+    "/api/auftraege/{aid}/notizen": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Notiz Hinzufuegen",
+        "description": "Eigener Eintrag im Verlauf, etwa eine E-Mail-Unterhaltung oder ein Telefonat.",
+        "operationId": "notiz_hinzufuegen_api_auftraege__aid__notizen_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotizEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/notizen/{eid}": {
+      "delete": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Notiz Loeschen",
+        "operationId": "notiz_loeschen_api_auftraege__aid__notizen__eid__delete",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "eid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Eid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/freigabe": {
       "post": {
         "tags": [
@@ -3674,6 +3833,11 @@
       },
       "EreignisDaten": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "zeitpunkt": {
             "type": "string",
             "format": "date-time",
@@ -3693,13 +3857,33 @@
               }
             ],
             "title": "Benutzer"
+          },
+          "benutzer_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benutzer Id"
+          },
+          "notiz": {
+            "type": "boolean",
+            "title": "Notiz",
+            "description": "Von Hand eingetragen; die Verfasserin kann sie löschen"
           }
         },
         "type": "object",
         "required": [
+          "id",
           "zeitpunkt",
           "text",
-          "benutzer"
+          "benutzer",
+          "benutzer_id",
+          "notiz"
         ],
         "title": "EreignisDaten"
       },
@@ -4241,6 +4425,34 @@
           "detail"
         ],
         "title": "Meldung"
+      },
+      "NotizEingabe": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "zeitpunkt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zeitpunkt",
+            "description": "Wann es war, z. B. ein Telefonat gestern; leer = jetzt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "NotizEingabe"
       },
       "Nummer": {
         "properties": {
