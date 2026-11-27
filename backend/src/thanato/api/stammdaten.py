@@ -48,6 +48,15 @@ class StammdatenDaten(BaseModel):
         le=60,
         description="Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)",
     )
+    anfrage_wartezeit_werktage: int = Field(
+        default=2,
+        ge=0,
+        le=20,
+        description="Anfrage zur Beauftragung frühestens so viele Werktage nach der Leichenschau",
+    )
+    anfrage_frist_tage: int = Field(
+        default=7, ge=1, le=60, description="So lange auf die Antwort des Instituts warten"
+    )
 
     @field_validator("bundesland")
     @classmethod

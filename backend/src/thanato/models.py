@@ -124,6 +124,10 @@ class Stammdaten(Zeitstempel, Base):
     """Zahlungserinnerung frühestens so viele Tage nach Ablauf des Zahlungsziels."""
     mahnfrist_tage: Mapped[int] = mapped_column(server_default="14")
     """Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)."""
+    anfrage_wartezeit_werktage: Mapped[int] = mapped_column(server_default="2")
+    """Anfrage zur Beauftragung frühestens so viele Werktage nach der Leichenschau."""
+    anfrage_frist_tage: Mapped[int] = mapped_column(server_default="7")
+    """So lange wird auf die Antwort des Instituts gewartet (Wiedervorlage)."""
 
 
 class MandantBezogen:
@@ -187,12 +191,23 @@ class Organisation(MandantBezogen, Zeitstempel, Base):
     """Nur für Bestattungsinstitute: ob und wie sie Rechnungen annehmen."""
     vermerk: Mapped[str | None] = mapped_column(String(100))
     """Vermerk über der Anschrift (Modus „weiterleitung“); leer = Standardvermerk."""
+    beauftragung_erfragen: Mapped[bool] = mapped_column(default=False, server_default="false")
+    """Nur Institute: Vor der Rechnung immer bestätigen lassen, dass sie beauftragt wurden."""
     anrede: Mapped[Anrede | None] = mapped_column(_enum(Anrede))
     """Nur bei Betreuungen: persönliche Anrede in Mail und Brief (sonst „Damen und Herren“)."""
     vorname: Mapped[str | None] = mapped_column(String(120))
     nachname: Mapped[str | None] = mapped_column(String(120))
     bemerkung: Mapped[str | None] = mapped_column(Text)
     aktiv: Mapped[bool] = mapped_column(default=True)
+
+
+class Beauftragung(StrEnum):
+    """Ob das Bestattungsinstitut wirklich beauftragt wurde (Anfrage vor der Rechnung)."""
+
+    NICHT_ERFRAGEN = "nicht_erfragen"
+    OFFEN = "offen"  # noch zu erfragen
+    ANGEFRAGT = "angefragt"
+    BESTAETIGT = "bestaetigt"
 
 
 class MeldeadresseArt(StrEnum):
@@ -267,6 +282,12 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
     fahrstrecke_quelle: Mapped[FahrstreckeQuelle | None] = mapped_column(_enum(FahrstreckeQuelle))
 
     bestattungsinstitut_id: Mapped[uuid.UUID | None] = mapped_column()
+    beauftragung: Mapped[Beauftragung] = mapped_column(
+        _enum(Beauftragung),
+        default=Beauftragung.NICHT_ERFRAGEN,
+        server_default=Beauftragung.NICHT_ERFRAGEN.value,
+    )
+    """Solange offen oder angefragt, geht keine Rechnung an das Institut (domain/anfrage.py)."""
     empfaenger_art: Mapped[EmpfaengerArt] = mapped_column(
         _enum(EmpfaengerArt),
         default=EmpfaengerArt.AUTOMATISCH,

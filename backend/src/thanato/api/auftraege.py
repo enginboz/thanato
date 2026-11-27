@@ -13,6 +13,7 @@ from sqlalchemy.orm import object_session
 
 from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung import versand as versandlogik
+from thanato.anwendung.anfragen import antwort_erfassen, beauftragung_nach_eingabe
 from thanato.anwendung.auftraege import (
     ermittle_fahrstrecke,
     naechste_auftragsnummer,
@@ -33,6 +34,7 @@ from thanato.api.offene_posten import (
 from thanato.api.organisationen import OrganisationDaten, OrganisationKurz, lade_organisation
 from thanato.api.rechnungen import RechnungDaten
 from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
+from thanato.domain.anfrage import anfragbar_ab
 from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt
 from thanato.domain.fehler import FachlicherFehler
@@ -44,6 +46,7 @@ from thanato.models import (
     Angehoeriger,
     Anrede,
     Auftrag,
+    Beauftragung,
     Beteiligung,
     Ereignis,
     FahrstreckeQuelle,
@@ -126,6 +129,9 @@ class AuftragEingabe(Modell):
     )
     fahrstrecke_km: int | None = Field(default=None, ge=0, le=1000)
     bestattungsinstitut_id: uuid.UUID | None = None
+    beauftragung_erfragen: bool = Field(
+        default=False, description="Vor der Rechnung beim Institut nachfragen, ob es beauftragt ist"
+    )
     angehoerige: list[AngehoerigerEingabe] = Field(default_factory=list)
     beteiligte: list[uuid.UUID] = Field(
         default_factory=list, description="Beteiligte Behörden und Betreuungen (Organisation-IDs)"
@@ -214,6 +220,10 @@ class AuftragDaten(Modell):
     fahrstrecke_km: int | None
     fahrstrecke_quelle: FahrstreckeQuelle | None
     bestattungsinstitut: OrganisationKurz | None
+    beauftragung: Beauftragung
+    beauftragung_ab: date | None = Field(
+        description="Ab wann die Anfrage beim Institut sinnvoll ist (nur solange offen)"
+    )
     angehoerige: list[AngehoerigerDaten]
     beteiligte: list[OrganisationDaten]
     empfaenger_wahl: EmpfaengerArt
@@ -341,6 +351,16 @@ def _wiedervorlage(a: Auftrag) -> WiedervorlageDaten | None:
     return WiedervorlageDaten(am=w.am, notiz=w.notiz, faellig=ist_faellig(w, date.today()))
 
 
+def _beauftragung_ab(a: Auftrag) -> date | None:
+    if a.beauftragung != Beauftragung.OFFEN:
+        return None
+    db = object_session(a)
+    s = db.get(Stammdaten, a.mandant_id) if db else None
+    return anfragbar_ab(
+        a.datum, s.anfrage_wartezeit_werktage if s else 2, s.bundesland if s else "BY"
+    )
+
+
 def _offener_posten(a: Auftrag) -> Posten | None:
     gueltig = next(
         (
@@ -397,6 +417,8 @@ def _daten(a: Auftrag) -> AuftragDaten:
             if a.bestattungsinstitut
             else None
         ),
+        beauftragung=a.beauftragung,
+        beauftragung_ab=_beauftragung_ab(a),
         angehoerige=[AngehoerigerDaten.model_validate(x) for x in a.angehoerige],
         beteiligte=[OrganisationDaten.model_validate(b.organisation) for b in a.beteiligungen],
         empfaenger_wahl=a.empfaenger_art,
@@ -465,6 +487,7 @@ def _fachlich(e: FachlicherFehler) -> HTTPException:
 def _uebernehmen(db: DbSession, auftrag: Auftrag, e: AuftragEingabe) -> None:
     """Überträgt die Eingabe auf den Auftrag inkl. Angehörige und Empfänger."""
     alter_ort = (auftrag.einsatzort_strasse, auftrag.einsatzort_hausnummer, auftrag.einsatzort_plz)
+    institut_vorher = auftrag.bestattungsinstitut
     if e.nummer is not None:
         auftrag.nummer = e.nummer
     auftrag.datum, auftrag.uhrzeit = e.datum, e.uhrzeit
@@ -502,6 +525,7 @@ def _uebernehmen(db: DbSession, auftrag: Auftrag, e: AuftragEingabe) -> None:
         auftrag.bestattungsinstitut = inst
     else:
         auftrag.bestattungsinstitut = None
+    beauftragung_nach_eingabe(auftrag, e.beauftragung_erfragen, institut_vorher)
 
     # Angehörige abgleichen: mit id = ändern, ohne id = neu, fehlend = löschen
     vorhanden = {a.id: a for a in auftrag.angehoerige}
@@ -743,6 +767,43 @@ def notiz_loeschen(
     if ereignis.benutzer_id != benutzer.id:
         raise _fachlich(FachlicherFehler("Nur eigene Notizen lassen sich löschen."))
     auftrag.ereignisse.remove(ereignis)
+    db.commit()
+    return _daten(auftrag)
+
+
+class AntwortEingabe(Modell):
+    bestaetigt: bool
+    neues_institut_id: uuid.UUID | None = Field(
+        default=None, description="Nicht beauftragt, aber ein anderes Institut"
+    )
+    dort_erfragen: bool = Field(default=False, description="Beim neuen Institut ebenfalls anfragen")
+    notiz: OptText = Field(default=None, max_length=2000)
+
+
+@router.post("/{aid}/beauftragung", responses={409: {"model": Meldung}})
+def beauftragung_antwort(
+    aid: uuid.UUID, eingabe: AntwortEingabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Antwort des Instituts auf die Anfrage zur Beauftragung erfassen."""
+    auftrag = lade_auftrag(db, aid)
+    neu = (
+        lade_organisation(db, eingabe.neues_institut_id)
+        if eingabe.neues_institut_id and not eingabe.bestaetigt
+        else None
+    )
+    try:
+        antwort_erfassen(
+            auftrag,
+            benutzer,
+            bestaetigt=eingabe.bestaetigt,
+            neues_institut=neu,
+            dort_erfragen=eingabe.dort_erfragen,
+            notiz=eingabe.notiz or None,
+            heute=date.today(),
+        )
+    except FachlicherFehler as e:
+        db.rollback()
+        raise _fachlich(e) from e
     db.commit()
     return _daten(auftrag)
 

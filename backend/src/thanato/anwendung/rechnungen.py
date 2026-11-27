@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Any
 
 from thanato.anwendung.auftraege import protokolliere, wiedervorlage_setzen
-from thanato.anwendung.empfaenger import wirksamer_empfaenger
+from thanato.anwendung.empfaenger import pruefe_beauftragung, wirksamer_empfaenger
 from thanato.domain.anschrift import Geschlecht, bezeichnung_verstorbene, rechnungsnummer
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.feiertage import ist_feiertag
@@ -127,6 +127,7 @@ def erstelle_rechnung(
     fahrtkosten_abweichend: Decimal | None = None,
 ) -> Rechnung:
     neuer_status = naechster_status(auftrag.status, Aktion.RECHNUNG_ERSTELLEN)
+    pruefe_beauftragung(auftrag)
     rechnung = rechnung_entwurf(auftrag, stammdaten, rechnungsdatum, fahrtkosten_abweichend)
     auftrag.rechnungen.append(rechnung)
     auftrag.status = neuer_status

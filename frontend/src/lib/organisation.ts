@@ -6,10 +6,13 @@ export const ORGANISATION_TYP: Record<OrganisationTyp, string> = {
   betreuung: 'Betreuung',
 }
 
-/** Suchtreffer ab Wortanfang („pol“ findet „Polizeiinspektion Erding“, „erd“ ebenfalls). */
+/** Suchtreffer ab einem Wortanfang („pol“ findet „Polizeiinspektion Erding“, „erd“ ebenfalls,
+ *  „peter paul“ findet „Bestattungen Peter Paul Lindner“). */
 export function passt(name: string, suche: string): boolean {
-  const s = suche.trim().toLowerCase()
-  return !s || name.toLowerCase().split(/[\s-]+/).some((wort) => wort.startsWith(s))
+  const s = suche.trim().toLowerCase().replace(/\s+/g, ' ')
+  if (!s) return true
+  const n = name.toLowerCase().replace(/\s+/g, ' ')
+  return n.startsWith(s) || [...n.matchAll(/[\s-]+/g)].some((m) => n.startsWith(s, m.index + m[0].length))
 }
 
 type Kontakt = Pick<Organisation, 'strasse' | 'hausnummer' | 'plz' | 'ort' | 'email' | 'telefon'>

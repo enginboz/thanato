@@ -21,6 +21,8 @@ const LEER: Stammdaten = {
   versand_wartezeit_werktage: 2,
   erinnerung_nach_tagen: 10,
   mahnfrist_tage: 14,
+  anfrage_wartezeit_werktage: 2,
+  anfrage_frist_tage: 7,
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -186,6 +188,27 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
           <p className="self-center text-sm text-slate-500 sm:col-span-4">
             Frist in Erinnerung und Mahnung, ab Zugang. Ist sie abgelaufen, wird die nächste Stufe fällig. Gemahnt
             werden nur Angehörige, ohne Gebühren. Nichts geht ohne Ihre Freigabe hinaus.
+          </p>
+        </div>
+      </Karte>
+
+      <Karte titel="Anfragen an Institute">
+        <div className="grid gap-4 sm:grid-cols-6">
+          <Feld
+            label="Anfragen nach (Werktage)"
+            type="number"
+            min={0}
+            max={20}
+            className="sm:col-span-2"
+            {...feld('anfrage_wartezeit_werktage')}
+          />
+          <p className="self-center text-sm text-slate-500 sm:col-span-4">
+            So viele Werktage nach der Leichenschau wird ein Fall zur Anfrage vorgeschlagen – vorher wissen Institute oft
+            noch nichts davon.
+          </p>
+          <Feld label="Frist (Tage)" type="number" min={1} max={60} className="sm:col-span-2" {...feld('anfrage_frist_tage')} />
+          <p className="self-center text-sm text-slate-500 sm:col-span-4">
+            So lange wird auf die Antwort gewartet; danach wird die Wiedervorlage fällig.
           </p>
         </div>
       </Karte>

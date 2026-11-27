@@ -42,6 +42,8 @@ type Formular = {
   meldeadresse: Adresse
   fahrstrecke_km: string
   bestattungsinstitut_id: string
+  /** Vor der Rechnung beim Institut erfragen, ob es beauftragt wurde */
+  beauftragung_erfragen: boolean
   angehoerige: AngehoerigerFormular[]
   /** IDs der beteiligten Behörden und Betreuungen */
   beteiligte: string[]
@@ -76,6 +78,7 @@ function leeresFormular(): Formular {
     meldeadresse: { ...ADRESSE },
     fahrstrecke_km: '',
     bestattungsinstitut_id: '',
+    beauftragung_erfragen: false,
     angehoerige: [],
     beteiligte: [],
     empfaenger: 'automatisch',
@@ -98,6 +101,7 @@ function ausAuftrag(a: Auftrag): Formular {
     meldeadresse: a.meldeadresse_art === 'abweichend' && a.meldeadresse ? { ...a.meldeadresse } : { ...ADRESSE },
     fahrstrecke_km: a.fahrstrecke_km == null ? '' : String(a.fahrstrecke_km),
     bestattungsinstitut_id: a.bestattungsinstitut?.id ?? '',
+    beauftragung_erfragen: a.beauftragung !== 'nicht_erfragen',
     angehoerige: a.angehoerige.map((x) => ({
       id: x.id,
       anrede: x.anrede ?? '',
@@ -153,6 +157,7 @@ function zuEingabe(f: Formular): AuftragEingabe {
       ort: leerZuNull(x.ort),
     })),
     beteiligte: f.beteiligte,
+    beauftragung_erfragen: !!f.bestattungsinstitut_id && f.beauftragung_erfragen,
     empfaenger:
       art === 'a'
         ? { art: 'angehoeriger', index: Number(wert) }
@@ -215,6 +220,8 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
     setF((alt) => ({
       ...alt,
       bestattungsinstitut_id: id,
+      // Wechsel des Instituts: Vorgabe des neuen Instituts übernehmen
+      beauftragung_erfragen: id === alt.bestattungsinstitut_id ? alt.beauftragung_erfragen : !!inst?.beauftragung_erfragen,
       empfaenger: alt.empfaenger === 'bestattungsinstitut' && !nimmtRechnungenAn(inst) ? 'automatisch' : alt.empfaenger,
     }))
   }
@@ -389,6 +396,16 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
           onWahl={(id) => institutSetzen(id)}
           onNeu={(name) => setNeuesInstitut(name)}
         />
+        {f.bestattungsinstitut_id && (
+          <div className="mt-4">
+            <Kontrollkaestchen
+              label="Beauftragung beim Institut erfragen"
+              hinweis="Die Rechnung geht erst an das Institut, wenn es die Beauftragung bestätigt hat (Anfragen)."
+              checked={f.beauftragung_erfragen}
+              onChange={(e) => setze('beauftragung_erfragen', e.target.checked)}
+            />
+          </div>
+        )}
       </Karte>
       <Dialog offen={neuesInstitut !== null} titel="Neues Bestattungsinstitut" onSchliessen={() => setNeuesInstitut(null)}>
         <OrganisationFormular

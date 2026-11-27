@@ -252,6 +252,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/beauftragung": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Beauftragung Antwort
+         * @description Antwort des Instituts auf die Anfrage zur Beauftragung erfassen.
+         */
+        post: operations["beauftragung_antwort_api_auftraege__aid__beauftragung_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/freigabe": {
         parameters: {
             query?: never;
@@ -812,6 +832,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/anfragen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Liste
+         * @description Fälle mit offener oder laufender Anfrage, nach Institut gruppiert.
+         */
+        get: operations["liste_api_anfragen_get"];
+        put?: never;
+        /**
+         * Senden
+         * @description Eine Anfrage-Mail an das Institut mit allen ausgewählten Fällen – sofort.
+         */
+        post: operations["senden_api_anfragen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -905,6 +949,63 @@ export interface components {
          * @enum {string}
          */
         Aktion: "Rechnung erstellen" | "Rechnung freigeben" | "Versand abbrechen" | "Versand abbrechen und Rechnung verwerfen" | "Als versendet erfassen" | "Rechnung stornieren" | "Zahlung erfassen" | "Ausbuchen";
+        /** AnfrageEingabe */
+        AnfrageEingabe: {
+            /**
+             * Institut Id
+             * Format: uuid
+             */
+            institut_id: string;
+            /** Auftrag Ids */
+            auftrag_ids: string[];
+        };
+        /** AnfrageFall */
+        AnfrageFall: {
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Nummer */
+            nummer: number;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Verstorbene */
+            verstorbene: string;
+            /**
+             * Geburtsdatum
+             * Format: date
+             */
+            geburtsdatum: string;
+            beauftragung: components["schemas"]["Beauftragung"];
+            /**
+             * Ab
+             * Format: date
+             * @description Ab wann die Anfrage sinnvoll ist
+             */
+            ab: string;
+            /** Faellig */
+            faellig: boolean;
+            /** Wiedervorlage Am */
+            wiedervorlage_am: string | null;
+        };
+        /** AnfrageInstitut */
+        AnfrageInstitut: {
+            /**
+             * Institut Id
+             * Format: uuid
+             */
+            institut_id: string;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string | null;
+            /** Faelle */
+            faelle: components["schemas"]["AnfrageFall"][];
+        };
         /** AngehoerigerDaten */
         AngehoerigerDaten: {
             /** Strasse */
@@ -983,6 +1084,24 @@ export interface components {
             /** Prozent */
             prozent: string;
         };
+        /** AntwortEingabe */
+        AntwortEingabe: {
+            /** Bestaetigt */
+            bestaetigt: boolean;
+            /**
+             * Neues Institut Id
+             * @description Nicht beauftragt, aber ein anderes Institut
+             */
+            neues_institut_id?: string | null;
+            /**
+             * Dort Erfragen
+             * @description Beim neuen Institut ebenfalls anfragen
+             * @default false
+             */
+            dort_erfragen: boolean;
+            /** Notiz */
+            notiz?: string | null;
+        };
         /** AuftragDaten */
         AuftragDaten: {
             /**
@@ -1017,6 +1136,12 @@ export interface components {
             fahrstrecke_km: number | null;
             fahrstrecke_quelle: components["schemas"]["FahrstreckeQuelle"] | null;
             bestattungsinstitut: components["schemas"]["OrganisationKurz"] | null;
+            beauftragung: components["schemas"]["Beauftragung"];
+            /**
+             * Beauftragung Ab
+             * @description Ab wann die Anfrage beim Institut sinnvoll ist (nur solange offen)
+             */
+            beauftragung_ab: string | null;
             /** Angehoerige */
             angehoerige: components["schemas"]["AngehoerigerDaten"][];
             /** Beteiligte */
@@ -1081,6 +1206,12 @@ export interface components {
             fahrstrecke_km?: number | null;
             /** Bestattungsinstitut Id */
             bestattungsinstitut_id?: string | null;
+            /**
+             * Beauftragung Erfragen
+             * @description Vor der Rechnung beim Institut nachfragen, ob es beauftragt ist
+             * @default false
+             */
+            beauftragung_erfragen: boolean;
             /** Angehoerige */
             angehoerige?: components["schemas"]["AngehoerigerEingabe"][];
             /**
@@ -1195,6 +1326,12 @@ export interface components {
             /** Rechnungen */
             rechnungen: components["schemas"]["AuszugRechnung"][];
         };
+        /**
+         * Beauftragung
+         * @description Ob das Bestattungsinstitut wirklich beauftragt wurde (Anfrage vor der Rechnung).
+         * @enum {string}
+         */
+        Beauftragung: "nicht_erfragen" | "offen" | "angefragt" | "bestaetigt";
         /**
          * Bereit
          * @description Ein Auftrag, der freigegeben werden kann – oder der Grund, warum (noch) nicht.
@@ -1646,6 +1783,12 @@ export interface components {
              * @description Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk
              */
             vermerk?: string | null;
+            /**
+             * Beauftragung Erfragen
+             * @description Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen
+             * @default false
+             */
+            beauftragung_erfragen: boolean;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -1701,6 +1844,12 @@ export interface components {
              * @description Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk
              */
             vermerk?: string | null;
+            /**
+             * Beauftragung Erfragen
+             * @description Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen
+             * @default false
+             */
+            beauftragung_erfragen: boolean;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -1909,6 +2058,18 @@ export interface components {
              * @default 14
              */
             mahnfrist_tage: number;
+            /**
+             * Anfrage Wartezeit Werktage
+             * @description Anfrage zur Beauftragung frühestens so viele Werktage nach der Leichenschau
+             * @default 2
+             */
+            anfrage_wartezeit_werktage: number;
+            /**
+             * Anfrage Frist Tage
+             * @description So lange auf die Antwort des Instituts warten
+             * @default 7
+             */
+            anfrage_frist_tage: number;
         };
         /** Storno */
         Storno: {
@@ -2859,6 +3020,52 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    beauftragung_antwort_api_auftraege__aid__beauftragung_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AntwortEingabe"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4122,6 +4329,81 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UebernahmeErgebnis"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    liste_api_anfragen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnfrageInstitut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    senden_api_anfragen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnfrageEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
                 };
             };
             /** @description Validation Error */

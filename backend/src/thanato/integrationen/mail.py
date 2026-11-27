@@ -21,6 +21,8 @@ class Nachricht:
     betreff: str
     text: str
     anhaenge: list[tuple[str, bytes]] = field(default_factory=list)  # (Dateiname, PDF)
+    html: str | None = None
+    """Optionaler HTML-Teil (z. B. eine Tabelle); `text` bleibt die Fassung für Textprogramme."""
 
 
 class Mailer(Protocol):
@@ -36,6 +38,8 @@ def _email(nachricht: Nachricht) -> EmailMessage:
     msg["Subject"] = nachricht.betreff
     msg["Message-ID"] = make_msgid(domain=nachricht.absender.rsplit("@", 1)[-1])
     msg.set_content(nachricht.text)
+    if nachricht.html:
+        msg.add_alternative(nachricht.html, subtype="html")
     for name, inhalt in nachricht.anhaenge:
         msg.add_attachment(inhalt, maintype="application", subtype="pdf", filename=name)
     return msg

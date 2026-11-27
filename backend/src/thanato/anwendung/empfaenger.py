@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import dataclass
 
+from thanato.domain.anfrage import pruefe_freigabe
 from thanato.domain.anschrift import (
     VERMERK_WEITERLEITUNG,
     adresse_oder_none,
@@ -89,3 +90,10 @@ def _nach_regel(auftrag: Auftrag) -> WirksamerEmpfaenger | None:
     if wahl.index is not None:
         return WirksamerEmpfaenger(wahl.art, auftrag.angehoerige[wahl.index], True)
     return None
+
+
+def pruefe_beauftragung(auftrag: Auftrag) -> None:
+    """Vor Rechnung und Freigabe: Geht die Rechnung ans Institut, muss es bestätigt sein."""
+    w = wirksamer_empfaenger(auftrag)
+    if w is not None and w.art == EmpfaengerArt.BESTATTUNGSINSTITUT:
+        pruefe_freigabe(auftrag.beauftragung.value, True, w.bezeichnung)

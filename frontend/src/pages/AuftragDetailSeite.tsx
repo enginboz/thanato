@@ -1,11 +1,13 @@
 import { useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import type { Auftrag, Rechnung } from '../api/client'
+import type { Auftrag, Organisation, Rechnung } from '../api/client'
 import {
   useAuftragFreigeben,
   useVersandAktion,
   useAuftrag,
   useAusbuchen,
+  useBeauftragungAntwort,
+  useOrganisationen,
   useIch,
   useNotizHinzufuegen,
   useNotizLoeschen,
@@ -17,7 +19,10 @@ import {
   useRechnungsvorschau,
   useWiedervorlage,
 } from '../api/hooks'
-import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen, Textbereich } from '../components/ui'
+import { Button, Feld, Hinweis, Karte, Kontrollkaestchen, Laedt, Seitenkopf, StatusAbzeichen, Textbereich } from '../components/ui'
+import { Dialog } from '../components/Dialog'
+import { InstitutFeld } from '../components/InstitutFeld'
+import { OrganisationFormular } from '../components/OrganisationFormular'
 import { ZahlungDialog } from '../components/ZahlungDialog'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
@@ -425,6 +430,128 @@ function FreigabeText({ auftrag }: { auftrag: Auftrag }) {
   )
 }
 
+/** Stand der Beauftragung des Instituts und Erfassen der Antwort auf die Anfrage. */
+function BeauftragungBereich({ auftrag }: { auftrag: Auftrag }) {
+  const [nichtBeauftragt, setNichtBeauftragt] = useState(false)
+  const antwort = useBeauftragungAntwort()
+  const inst = auftrag.bestattungsinstitut
+  if (!inst || auftrag.beauftragung === 'nicht_erfragen') return null
+  if (auftrag.beauftragung === 'bestaetigt') {
+    return <p className="text-sm text-emerald-800">Beauftragung durch {inst.name} bestätigt.</p>
+  }
+  return (
+    <div className="space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+      <p>
+        {auftrag.beauftragung === 'angefragt' ? (
+          <>
+            Anfrage an <strong>{inst.name}</strong> gesendet – Antwort ausstehend.
+          </>
+        ) : (
+          <>
+            Beauftragung durch <strong>{inst.name}</strong> noch nicht bestätigt –{' '}
+            <Link to="/anfragen" className="underline">
+              anfragen
+            </Link>
+            {auftrag.beauftragung_ab && ` (ab ${datum(auftrag.beauftragung_ab)})`}.
+          </>
+        )}{' '}
+        Bis dahin geht keine Rechnung an das Institut.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button className="px-3 py-1.5" disabled={antwort.isPending} onClick={() => antwort.mutate({ auftragId: auftrag.id, bestaetigt: true })}>
+          Beauftragung bestätigt
+        </Button>
+        <Button variante="zweitrangig" className="px-3 py-1.5" onClick={() => setNichtBeauftragt(true)}>
+          Nicht beauftragt …
+        </Button>
+      </div>
+      {antwort.isError && <p className="text-red-700">{meldungAus(antwort.error)}</p>}
+      <Dialog offen={nichtBeauftragt} titel="Nicht beauftragt" onSchliessen={() => setNichtBeauftragt(false)}>
+        {nichtBeauftragt && <NichtBeauftragtFormular auftrag={auftrag} onFertig={() => setNichtBeauftragt(false)} />}
+      </Dialog>
+    </div>
+  )
+}
+
+function NichtBeauftragtFormular({ auftrag, onFertig }: { auftrag: Auftrag; onFertig: () => void }) {
+  const { data: organisationen = [] } = useOrganisationen()
+  const institute = organisationen.filter((o) => o.typ === 'bestattungsinstitut' && o.id !== auftrag.bestattungsinstitut?.id)
+  const [ziel, setZiel] = useState<'angehoerige' | 'institut'>('angehoerige')
+  const [institutId, setInstitutId] = useState('')
+  const [erfragen, setErfragen] = useState(false)
+  const [notiz, setNotiz] = useState('')
+  const [neuAnlegen, setNeuAnlegen] = useState<string | null>(null)
+  const [angelegt, setAngelegt] = useState<Organisation[]>([])
+  const antwort = useBeauftragungAntwort()
+  const alle = [...institute, ...angelegt]
+
+  function institutWaehlen(id: string, liste = alle) {
+    setInstitutId(id)
+    setErfragen(!!liste.find((o) => o.id === id)?.beauftragung_erfragen)
+  }
+
+  return (
+    <div className="mx-auto max-w-xl space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-lg text-sm">
+      <h2 className="text-base font-semibold">{auftrag.bestattungsinstitut?.name} wurde nicht beauftragt</h2>
+      <label className="flex items-center gap-2">
+        <input type="radio" name="ziel" checked={ziel === 'angehoerige'} onChange={() => setZiel('angehoerige')} className="accent-akzent-600" />
+        Rechnung an die Angehörigen
+      </label>
+      <label className="flex items-center gap-2">
+        <input type="radio" name="ziel" checked={ziel === 'institut'} onChange={() => setZiel('institut')} className="accent-akzent-600" />
+        Ein anderes Institut wurde beauftragt
+      </label>
+      {ziel === 'institut' && (
+        <div className="space-y-3 pl-6">
+          <InstitutFeld institute={alle} wert={institutId} onWahl={(id) => institutWaehlen(id)} onNeu={(name) => setNeuAnlegen(name)} />
+          {institutId && (
+            <Kontrollkaestchen label="Dort ebenfalls erfragen" checked={erfragen} onChange={(e) => setErfragen(e.target.checked)} />
+          )}
+        </div>
+      )}
+      <Textbereich label="Notiz (optional)" name="absage_notiz" rows={2} placeholder="z. B. Antwort per Mail: beauftragt ist Peter Paul Lindner" value={notiz} onChange={(e) => setNotiz(e.target.value)} />
+      {antwort.isError && <Hinweis art="fehler">{meldungAus(antwort.error)}</Hinweis>}
+      <div className="flex justify-end gap-3">
+        <Button variante="leise" onClick={onFertig}>
+          Abbrechen
+        </Button>
+        <Button
+          disabled={antwort.isPending || (ziel === 'institut' && !institutId)}
+          onClick={() =>
+            antwort.mutate(
+              {
+                auftragId: auftrag.id,
+                bestaetigt: false,
+                neuesInstitutId: ziel === 'institut' ? institutId : undefined,
+                dortErfragen: ziel === 'institut' && erfragen,
+                notiz: notiz.trim(),
+              },
+              { onSuccess: onFertig },
+            )
+          }
+        >
+          Speichern
+        </Button>
+      </div>
+      <Dialog offen={neuAnlegen !== null} titel="Neues Bestattungsinstitut" onSchliessen={() => setNeuAnlegen(null)}>
+        <OrganisationFormular
+          titel="Neues Bestattungsinstitut"
+          typen={['bestattungsinstitut']}
+          vorgaben={{ typ: 'bestattungsinstitut', name: neuAnlegen ?? '' }}
+          onFertig={(gespeichert) => {
+            setNeuAnlegen(null)
+            if (gespeichert) {
+              const liste = [...alle, gespeichert]
+              setAngelegt((alt) => [...alt, gespeichert])
+              institutWaehlen(gespeichert.id, liste)
+            }
+          }}
+        />
+      </Dialog>
+    </div>
+  )
+}
+
 /** Fälligkeit und Mahnstand der offenen Rechnung – dieselben Angaben und Aktionen wie in den
  *  offenen Posten, damit ein Fall auch von hier aus weitergeführt werden kann. */
 function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
@@ -537,13 +664,18 @@ function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
   const rechnungen = [...auftrag.rechnungen].reverse()
   // Während ein Versand geplant ist, gibt es nur „abbrechen“ – kein Bezahlen oder Stornieren.
   const aktionenErlaubt = auftrag.status !== 'freigegeben'
+  // Rechnung ans Institut erst nach bestätigter Beauftragung (Hinweis steht im BeauftragungBereich)
+  const beauftragungOffen =
+    (auftrag.beauftragung === 'offen' || auftrag.beauftragung === 'angefragt') &&
+    auftrag.empfaenger?.art === 'bestattungsinstitut'
   return (
     <Karte titel="Rechnung">
       <div className="space-y-6">
+        <BeauftragungBereich auftrag={auftrag} />
         <VersandStand auftrag={auftrag} />
         <MahnBereich auftrag={auftrag} />
-        {auftrag.status === 'erfasst' && <RechnungErstellen auftrag={auftrag} />}
-        {auftrag.status === 'abgerechnet' && <FreigabeKnopf auftrag={auftrag} />}
+        {auftrag.status === 'erfasst' && !beauftragungOffen && <RechnungErstellen auftrag={auftrag} />}
+        {auftrag.status === 'abgerechnet' && !beauftragungOffen && <FreigabeKnopf auftrag={auftrag} />}
         {rechnungen.length > 0 && (
           <ul className="space-y-3">
             {rechnungen.map((r) => (

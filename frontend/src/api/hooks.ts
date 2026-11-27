@@ -615,3 +615,58 @@ export function useKontoauszugUebernehmen() {
       ]),
   })
 }
+
+// --- Anfragen an Institute -----------------------------------------------------------------
+
+export const anfragenSchluessel = ['anfragen'] as const
+
+export function useAnfragen() {
+  return useQuery({
+    queryKey: anfragenSchluessel,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/anfragen')
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useAnfrageSenden() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { institutId: string; auftragIds: string[] }) => {
+      const { data, error } = await api.POST('/api/anfragen', { body: { institut_id: v.institutId, auftrag_ids: v.auftragIds } })
+      if (error) throw error
+      return data.detail
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: anfragenSchluessel }),
+        client.invalidateQueries({ queryKey: schluessel.auftraege }),
+      ]),
+  })
+}
+
+export function useBeauftragungAntwort() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; bestaetigt: boolean; neuesInstitutId?: string; dortErfragen?: boolean; notiz?: string }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/beauftragung', {
+        params: { path: { aid: v.auftragId } },
+        body: {
+          bestaetigt: v.bestaetigt,
+          neues_institut_id: v.neuesInstitutId || null,
+          dort_erfragen: !!v.dortErfragen,
+          notiz: v.notiz || null,
+        },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: schluessel.auftraege }),
+        client.invalidateQueries({ queryKey: anfragenSchluessel }),
+      ]),
+  })
+}

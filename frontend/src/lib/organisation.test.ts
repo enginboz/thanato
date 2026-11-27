@@ -7,6 +7,9 @@ describe('passt', () => {
     expect(passt('Kriminalpolizeiinspektion Erding', 'pol')).toBe(false)
     expect(passt('Bad-Wiessee', 'wie')).toBe(true)
     expect(passt('Egal', '  ')).toBe(true)
+    expect(passt('Bestattungen Peter Paul Lindner', 'peter paul')).toBe(true)
+    expect(passt('Lindner Test', 'Lindner Test')).toBe(true)
+    expect(passt('Lindner Test', 'ind')).toBe(false)
   })
 })
 

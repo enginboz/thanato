@@ -20,7 +20,11 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from thanato.anwendung.auftraege import protokolliere
-from thanato.anwendung.empfaenger import WirksamerEmpfaenger, wirksamer_empfaenger
+from thanato.anwendung.empfaenger import (
+    WirksamerEmpfaenger,
+    pruefe_beauftragung,
+    wirksamer_empfaenger,
+)
 from thanato.anwendung.rechnungen import erstelle_rechnung, gueltige_rechnung, rechnung_entwurf
 from thanato.anwendung.texte import mahntexte, texte
 from thanato.domain.anschrift import adresse_oder_none, rechnungsnummer
@@ -140,6 +144,7 @@ def freigeben(
     if stammdaten is None:
         raise FachlicherFehler("Bitte zuerst die Praxisdaten hinterlegen.")
     wirksam, weg = empfaenger_und_weg(auftrag)
+    pruefe_beauftragung(auftrag)
     neuer_status = naechster_status(auftrag.status, Aktion.RECHNUNG_FREIGEBEN)
     vorhandene = gueltige_rechnung(auftrag) if auftrag.status == AuftragStatus.ABGERECHNET else None
     if auftrag.status == AuftragStatus.ABGERECHNET and vorhandene is None:

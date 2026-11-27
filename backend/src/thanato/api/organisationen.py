@@ -36,6 +36,10 @@ class OrganisationEingabe(OptionaleAdresse):
         max_length=100,
         description="Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk",
     )
+    beauftragung_erfragen: bool = Field(
+        default=False,
+        description="Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen",
+    )
     bemerkung: OptText = None
     aktiv: bool = True
 
@@ -71,6 +75,8 @@ def _werte(eingabe: OrganisationEingabe) -> dict[str, object]:
         if not eingabe.name:
             raise _pflichtfeld("name")
         werte.update(anrede=None, vorname=None, nachname=None)
+    if eingabe.typ != OrganisationTyp.BESTATTUNGSINSTITUT:
+        werte["beauftragung_erfragen"] = False
     if eingabe.typ == OrganisationTyp.BESTATTUNGSINSTITUT and not eingabe.email:
         raise _pflichtfeld("email")
     return werte

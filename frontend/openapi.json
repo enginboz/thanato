@@ -1114,6 +1114,86 @@
         }
       }
     },
+    "/api/auftraege/{aid}/beauftragung": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Beauftragung Antwort",
+        "description": "Antwort des Instituts auf die Anfrage zur Beauftragung erfassen.",
+        "operationId": "beauftragung_antwort_api_auftraege__aid__beauftragung_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AntwortEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/freigabe": {
       "post": {
         "tags": [
@@ -3251,6 +3331,128 @@
           }
         }
       }
+    },
+    "/api/anfragen": {
+      "get": {
+        "tags": [
+          "anfragen"
+        ],
+        "summary": "Liste",
+        "description": "Fälle mit offener oder laufender Anfrage, nach Institut gruppiert.",
+        "operationId": "liste_api_anfragen_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AnfrageInstitut"
+                  },
+                  "title": "Response Liste Api Anfragen Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "anfragen"
+        ],
+        "summary": "Senden",
+        "description": "Eine Anfrage-Mail an das Institut mit allen ausgewählten Fällen – sofort.",
+        "operationId": "senden_api_anfragen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnfrageEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3480,6 +3682,135 @@
           "Ausbuchen"
         ],
         "title": "Aktion"
+      },
+      "AnfrageEingabe": {
+        "properties": {
+          "institut_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Institut Id"
+          },
+          "auftrag_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Auftrag Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "institut_id",
+          "auftrag_ids"
+        ],
+        "title": "AnfrageEingabe"
+      },
+      "AnfrageFall": {
+        "properties": {
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "nummer": {
+            "type": "integer",
+            "title": "Nummer"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          },
+          "geburtsdatum": {
+            "type": "string",
+            "format": "date",
+            "title": "Geburtsdatum"
+          },
+          "beauftragung": {
+            "$ref": "#/components/schemas/Beauftragung"
+          },
+          "ab": {
+            "type": "string",
+            "format": "date",
+            "title": "Ab",
+            "description": "Ab wann die Anfrage sinnvoll ist"
+          },
+          "faellig": {
+            "type": "boolean",
+            "title": "Faellig"
+          },
+          "wiedervorlage_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wiedervorlage Am"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag_id",
+          "nummer",
+          "datum",
+          "verstorbene",
+          "geburtsdatum",
+          "beauftragung",
+          "ab",
+          "faellig",
+          "wiedervorlage_am"
+        ],
+        "title": "AnfrageFall"
+      },
+      "AnfrageInstitut": {
+        "properties": {
+          "institut_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Institut Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "faelle": {
+            "items": {
+              "$ref": "#/components/schemas/AnfrageFall"
+            },
+            "type": "array",
+            "title": "Faelle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "institut_id",
+          "name",
+          "email",
+          "faelle"
+        ],
+        "title": "AnfrageInstitut"
       },
       "AngehoerigerDaten": {
         "properties": {
@@ -3805,6 +4136,50 @@
         ],
         "title": "AnteilDaten"
       },
+      "AntwortEingabe": {
+        "properties": {
+          "bestaetigt": {
+            "type": "boolean",
+            "title": "Bestaetigt"
+          },
+          "neues_institut_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Neues Institut Id",
+            "description": "Nicht beauftragt, aber ein anderes Institut"
+          },
+          "dort_erfragen": {
+            "type": "boolean",
+            "title": "Dort Erfragen",
+            "description": "Beim neuen Institut ebenfalls anfragen",
+            "default": false
+          },
+          "notiz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notiz"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bestaetigt"
+        ],
+        "title": "AntwortEingabe"
+      },
       "AuftragDaten": {
         "properties": {
           "id": {
@@ -3904,6 +4279,22 @@
                 "type": "null"
               }
             ]
+          },
+          "beauftragung": {
+            "$ref": "#/components/schemas/Beauftragung"
+          },
+          "beauftragung_ab": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beauftragung Ab",
+            "description": "Ab wann die Anfrage beim Institut sinnvoll ist (nur solange offen)"
           },
           "angehoerige": {
             "items": {
@@ -4027,6 +4418,8 @@
           "fahrstrecke_km",
           "fahrstrecke_quelle",
           "bestattungsinstitut",
+          "beauftragung",
+          "beauftragung_ab",
           "angehoerige",
           "beteiligte",
           "empfaenger_wahl",
@@ -4128,6 +4521,12 @@
               }
             ],
             "title": "Bestattungsinstitut Id"
+          },
+          "beauftragung_erfragen": {
+            "type": "boolean",
+            "title": "Beauftragung Erfragen",
+            "description": "Vor der Rechnung beim Institut nachfragen, ob es beauftragt ist",
+            "default": false
           },
           "angehoerige": {
             "items": {
@@ -4465,6 +4864,17 @@
           "rechnungen"
         ],
         "title": "AuszugZeile"
+      },
+      "Beauftragung": {
+        "type": "string",
+        "enum": [
+          "nicht_erfragen",
+          "offen",
+          "angefragt",
+          "bestaetigt"
+        ],
+        "title": "Beauftragung",
+        "description": "Ob das Bestattungsinstitut wirklich beauftragt wurde (Anfrage vor der Rechnung)."
       },
       "Bereit": {
         "properties": {
@@ -5556,6 +5966,12 @@
             "title": "Vermerk",
             "description": "Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk"
           },
+          "beauftragung_erfragen": {
+            "type": "boolean",
+            "title": "Beauftragung Erfragen",
+            "description": "Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen",
+            "default": false
+          },
           "bemerkung": {
             "anyOf": [
               {
@@ -5730,6 +6146,12 @@
             ],
             "title": "Vermerk",
             "description": "Vermerk über der Anschrift bei `weiterleitung`; leer = Standardvermerk"
+          },
+          "beauftragung_erfragen": {
+            "type": "boolean",
+            "title": "Beauftragung Erfragen",
+            "description": "Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen",
+            "default": false
           },
           "bemerkung": {
             "anyOf": [
@@ -6300,6 +6722,22 @@
             "title": "Mahnfrist Tage",
             "description": "Neue Zahlungsfrist in Zahlungserinnerung und Mahnung (ab Zugang)",
             "default": 14
+          },
+          "anfrage_wartezeit_werktage": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Anfrage Wartezeit Werktage",
+            "description": "Anfrage zur Beauftragung frühestens so viele Werktage nach der Leichenschau",
+            "default": 2
+          },
+          "anfrage_frist_tage": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Anfrage Frist Tage",
+            "description": "So lange auf die Antwort des Instituts warten",
+            "default": 7
           }
         },
         "type": "object",

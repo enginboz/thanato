@@ -43,6 +43,7 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0007 – Mahnwesen](docs/adr/0007-mahnwesen.md)
 - [0008 – Wiedervorlage](docs/adr/0008-wiedervorlage.md)
 - [0009 – Zahlungen](docs/adr/0009-zahlungen.md)
+- [0010 – Anfragen an Institute](docs/adr/0010-anfragen.md)
 
 ## Was schon da ist
 
@@ -58,6 +59,9 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
   klarer Meldung, wenn eine Kategorie fehlt. **Abgleich mit dem Kontoauszug** (CSV der Bank):
   Rechnungsnummern im Verwendungszweck werden erkannt, Sammelzahlungen zugeordnet, nichts doppelt
   übernommen – und die Datei nie gespeichert (ADR 0009).
+- **Anfragen an Institute:** Vor der Rechnung bestätigen lassen, dass ein Institut wirklich
+  beauftragt wurde – eine Mail je Institut mit allen Fällen, Wiedervorlage für die Antwort, bis
+  dahin keine Rechnung an das Institut (ADR 0010).
 - **Offene Posten:** versendete, unbezahlte Rechnungen mit Tagen seit Versand und Verzug
   (30 Tage nach Zugang, bei Post mit Laufzeit) – berechnet, nie gespeichert.
 - **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist

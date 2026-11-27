@@ -15,6 +15,7 @@ type Formular = Record<
 > & {
   typ: OrganisationEingabe['typ']
   anrede: '' | 'frau' | 'herr'
+  beauftragung_erfragen: boolean
   rechnungsmodus: NonNullable<OrganisationEingabe['rechnungsmodus']>
   aktiv: boolean
 }
@@ -34,6 +35,7 @@ const LEER: Formular = {
   vermerk: '',
   bemerkung: '',
   rechnungsmodus: 'direkt',
+  beauftragung_erfragen: false,
   aktiv: true,
 }
 
@@ -163,6 +165,16 @@ export function OrganisationFormular({
                 </option>
               ))}
             </Auswahl>
+          )}
+          {institut && (
+            <div className="sm:col-span-6">
+              <Kontrollkaestchen
+                label="Beauftragung immer erfragen"
+                hinweis="Vor der Rechnung per Anfrage bestätigen lassen, dass das Institut beauftragt wurde – z. B. weil es das wünscht. Wird bei neuen Aufträgen vorausgewählt."
+                checked={f.beauftragung_erfragen}
+                onChange={(e) => setF({ ...f, beauftragung_erfragen: e.target.checked })}
+              />
+            </div>
           )}
           {institut && f.rechnungsmodus === 'weiterleitung' && (
             <Feld
