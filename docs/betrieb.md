@@ -77,8 +77,31 @@ borg prune --keep-daily 14 --keep-weekly 8 --keep-monthly 24 && borg compact
 ```
 
 **Passphrase und Schlüssel** (`borg key export <repo>`) gehören zusätzlich in einen
-Passwortmanager – ohne beide ist die Sicherung wertlos. Eine Kopie **außer Haus** (z. B. Borg auf
-einen Speicherdienst in der EU) schützt zusätzlich vor Defekt, Diebstahl oder Brand.
+Passwortmanager – ohne beide ist die Sicherung wertlos.
+
+### Kopie außer Haus
+
+Gegen Defekt, Diebstahl oder Brand geht dasselbe Archiv anschließend in ein zweites
+Borg-Repository bei einem Speicherdienst in der EU (z. B. BorgBase; Borg läuft dort direkt, der
+kostenlose Tarif reicht bei Weitem). Bewährt:
+
+- **Eigener SSH-Schlüssel nur für die Sicherung**, beim Anbieter mit **Nur-Anhängen-Recht**
+  (append-only). Wer den Server übernimmt, kann damit Archive anlegen, aber keine löschen.
+- Deshalb dort **kein `borg prune`** – es gäbe ohnehin keinen Platz frei. Dank Deduplizierung
+  wächst das Repository nur langsam; bei Bedarf mit einem Vollzugriffs-Schlüssel ausdünnen.
+- **Host-Schlüssel des Anbieters** vor der ersten Verbindung mit dem Fingerabdruck in dessen
+  Oberfläche abgleichen und fest eintragen; das Skript verbindet sich mit `BatchMode=yes`.
+- **Ausfall-Meldung beim Anbieter** einschalten (z. B. nach 2 Tagen ohne neues Archiv) – sie
+  greift auch, wenn der Server selbst nicht mehr läuft und keine Fehlermail schicken kann.
+
+```bash
+BORG_REPO=ssh://<nutzer>@<nutzer>.repo.borgbase.com/./repo \
+BORG_RSH="ssh -i ~/.ssh/borgbase_thanato -o IdentitiesOnly=yes -o BatchMode=yes" \
+    borg create --compression zstd,6 ::thanato-{now:%Y-%m-%dT%H:%M} .
+```
+
+Das zweite Repository hat einen eigenen Schlüssel (`repokey` liegt verschlüsselt im Repository,
+Passphrase wie lokal); auch ihn mit `borg key export` in den Passwortmanager legen.
 
 ### Wiederherstellen
 

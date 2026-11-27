@@ -9,7 +9,7 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 | 2a | Versand: Freigabe mit geplantem Termin (Werktage, 9 Uhr), E-Mail über Outbox und Worker, Post mit Begleitschreiben, Archiv, SMTP je Praxis | ✅ |
 | 2b | Offene Posten: offen / überfällig (30 Tage nach Zugang, Post +3 Tage), Zahlung aus der Liste, Hinweis in der Auftragsliste | ✅ |
 | 2c | Mahnwesen: Zahlungserinnerung und Mahnung mit Freigabe (E-Mail am nächsten Werktag, Brief über Druckliste), nur Angehörige, ohne Gebühren, Mahnpause, Ausbuchen | ✅ |
-| 2d | Betrieb auf dem Pi (HTTPS, nächtliche Sicherung) und Datenmigration aus der Altanwendung → **Umstieg** | ✅ |
+| 2d | Betrieb auf dem Pi (HTTPS, nächtliche Sicherung, Kopie außer Haus) und Datenmigration aus der Altanwendung → **Umstieg** | ✅ |
 | 3 | Zahlungen erfassen und Sammelzahlungen, nach Actual Budget buchen, Abgleich mit dem Kontoauszug (CSV) | ✅ |
 | 4 | Anfragen an Institute (automatisch, gebündelt je Institut), Anlagen | ✅ |
 | 5 | Öffentliche Demo, Fallstudie, Screencast | |
@@ -19,7 +19,6 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 
 - Länderzeile für Anschriften im Ausland (Postleitzahlen ausländischer Angehöriger und Institute
   sind schon möglich; für Briefe gehört das Land in die letzte Zeile)
-- Sicherung außer Haus (die nächtliche Sicherung liegt bisher nur auf dem Server selbst)
 - Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt), inkl. Postversand an
   Behörden (Begleitschreiben ja/nein)
 - Institute, die die Rechnung auf die Angehörigen ausgestellt, aber an sich selbst geschickt
