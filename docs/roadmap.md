@@ -9,7 +9,7 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 | 2a | Versand: Freigabe mit geplantem Termin (Werktage, 9 Uhr), E-Mail über Outbox und Worker, Post mit Begleitschreiben, Archiv, SMTP je Praxis | ✅ |
 | 2b | Offene Posten: offen / überfällig (30 Tage nach Zugang, Post +3 Tage), Zahlung aus der Liste, Hinweis in der Auftragsliste | ✅ |
 | 2c | Mahnwesen: Zahlungserinnerung und Mahnung mit Freigabe (E-Mail sofort, Brief über Druckliste), nur Angehörige, ohne Gebühren, Mahnpause, Ausbuchen | ✅ |
-| 2d | Betrieb auf dem Pi (HTTPS, Backups) und Datenmigration aus der Altanwendung → **Umstieg** | |
+| 2d | Betrieb auf dem Pi (HTTPS, nächtliche Sicherung) und Datenmigration aus der Altanwendung → **Umstieg** | ✅ |
 | 3 | Zahlungen erfassen, optional nach Actual Budget buchen, Sammelzahlungen | |
 | 4 | Anfragen an Institute, Anlagen | |
 | 5 | Öffentliche Demo, Fallstudie, Screencast | |

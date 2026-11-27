@@ -3,9 +3,10 @@
 **Abrechnung ärztlicher Leichenschauen**: von der Erfassung über GOÄ-konforme Rechnungen bis zum
 Zahlungseingang. Mandantenfähig, mit Datenschutz als Grundeigenschaft statt als Nachtrag.
 
-> **Status: Stufe 2c – Mahnwesen.** Aufträge erfassen, nach GOÄ abrechnen, Rechnungen freigeben und
-> zum geplanten Termin per E-Mail oder Brief versenden, offene Posten verfolgen und mahnen. Als
-> Nächstes folgt der Umstieg von der Altanwendung, siehe [Roadmap](docs/roadmap.md).
+> **Status: im produktiven Einsatz (Stufe 2d).** Aufträge erfassen, nach GOÄ abrechnen, Rechnungen
+> freigeben und zum geplanten Termin per E-Mail oder Brief versenden, offene Posten verfolgen und
+> mahnen. Die Daten der Altanwendung sind übernommen ([Umstieg](docs/umstieg.md)); als Nächstes
+> folgen Zahlungen und Buchhaltung, siehe [Roadmap](docs/roadmap.md).
 
 ## Warum dieses Projekt
 
