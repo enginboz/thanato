@@ -23,7 +23,13 @@ from thanato.anwendung.auftraege import (
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
-from thanato.api.offene_posten import tage_ueberfaellig
+from thanato.api.offene_posten import (
+    Mahnschreiben,
+    Posten,
+    mahnschreiben,
+    posten,
+    tage_ueberfaellig,
+)
 from thanato.api.organisationen import OrganisationDaten, OrganisationKurz, lade_organisation
 from thanato.api.rechnungen import RechnungDaten
 from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
@@ -209,6 +215,13 @@ class AuftragDaten(Modell):
     versandtermin: datetime | None = Field(
         description="Wann eine Freigabe jetzt versenden würde (nur wenn freigebbar)"
     )
+    offener_posten: Posten | None = Field(
+        description="Versendete, unbezahlte Rechnung mit Fälligkeit und Mahnstand – wie in den "
+        "offenen Posten"
+    )
+    mahnschreiben: list[Mahnschreiben] = Field(
+        description="Zahlungserinnerungen und Mahnungen (ohne abgebrochene), älteste zuerst"
+    )
 
 
 class AuftragZeile(Modell):
@@ -316,6 +329,31 @@ def _wiedervorlage(a: Auftrag) -> WiedervorlageDaten | None:
     return WiedervorlageDaten(am=w.am, notiz=w.notiz, faellig=ist_faellig(w, date.today()))
 
 
+def _offener_posten(a: Auftrag) -> Posten | None:
+    gueltig = next(
+        (
+            r
+            for r in a.rechnungen
+            if r.status == RechnungStatus.OFFEN and r.versendet_am is not None
+        ),
+        None,
+    )
+    if gueltig is None:
+        return None
+    db = object_session(a)
+    stammdaten = db.get(Stammdaten, a.mandant_id) if db else None
+    return posten(gueltig, stammdaten, date.today())
+
+
+def _mahnschreiben(a: Auftrag) -> list[Mahnschreiben]:
+    return [
+        m
+        for v in a.versandauftraege
+        if v.mahnstufe is not None and v.status != VersandStatus.ABGEBROCHEN
+        if (m := mahnschreiben(v)) is not None
+    ]
+
+
 def _daten(a: Auftrag) -> AuftragDaten:
     return AuftragDaten(
         id=a.id,
@@ -363,6 +401,8 @@ def _daten(a: Auftrag) -> AuftragDaten:
         erlaubte_aktionen=erlaubte_aktionen(a.status),
         versand=_versand(a),
         versandtermin=_versandtermin(a),
+        offener_posten=_offener_posten(a),
+        mahnschreiben=_mahnschreiben(a),
     )
 
 

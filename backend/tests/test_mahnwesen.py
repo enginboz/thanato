@@ -231,3 +231,30 @@ def test_mahnpause_und_institute(client: TestClient, db: Session) -> None:
     assert posten["tage_ueberfaellig"] == 30
     assert (posten["mahnung"]["automatisch"], posten["mahnung"]["faellig"]) == (False, False)
     assert "nicht an Angehörige" in _mahnen(client, posten["rechnung_id"])["meldung"]
+
+
+def test_auftrag_zeigt_mahnstand_wie_die_offenen_posten(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag = _versenden(client, MIT_EMAIL)
+    nummer, rid = auftrag["rechnungen"][0]["nummer"], auftrag["rechnungen"][0]["id"]
+    assert (auftrag["offener_posten"]["rechnungsnummer"], auftrag["mahnschreiben"]) == (nummer, [])
+
+    _versendet_vor(db, nummer, 40)
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert detail["offener_posten"] == _posten(client, nummer)
+    assert detail["offener_posten"]["mahnung"]["faellig"] is True
+
+    _mahnen(client, rid)
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    [schreiben] = detail["mahnschreiben"]
+    assert (schreiben["stufe"], schreiben["am"]) == ("zahlungserinnerung", None)  # noch unterwegs
+    assert detail["offener_posten"]["mahnung"]["laufend"]["versand_id"] == schreiben["versand_id"]
+
+    _worker(Mailer())
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert detail["mahnschreiben"][0]["am"] == date.today().isoformat()
+
+    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": date.today().isoformat()})
+    detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert detail["offener_posten"] is None
+    assert len(detail["mahnschreiben"]) == 1  # bleibt nachvollziehbar

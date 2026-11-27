@@ -87,7 +87,7 @@ def _empfaenger(zeilen: list[str]) -> str:
     return zeilen[0] if zeilen else "–"
 
 
-def _schreiben(va: Versandauftrag | None) -> Mahnschreiben | None:
+def mahnschreiben(va: Versandauftrag | None) -> Mahnschreiben | None:
     if va is None or va.mahnstufe is None:
         return None
     return Mahnschreiben(
@@ -110,8 +110,8 @@ def mahnung_stand(rechnung: Rechnung, stammdaten: Stammdaten | None, heute: date
         ausgeschoepft=s.ausgeschoepft,
         automatisch=info.automatisch,
         pausiert=rechnung.mahnpause,
-        laufend=_schreiben(info.laufend),
-        zuletzt=_schreiben(info.letzte),
+        laufend=mahnschreiben(info.laufend),
+        zuletzt=mahnschreiben(info.letzte),
     )
 
 

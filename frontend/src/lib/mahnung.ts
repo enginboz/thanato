@@ -5,6 +5,14 @@ const STUFE = { zahlungserinnerung: 'Zahlungserinnerung', mahnung: 'Mahnung' } a
 
 export type Ton = 'neutral' | 'faellig' | 'laeuft' | 'ende'
 
+/** Textfarbe je Ton – gleich in offenen Posten und Auftragsseite. */
+export const TON_STIL: Record<Ton, string> = {
+  neutral: 'text-slate-600',
+  faellig: 'font-medium text-amber-800',
+  laeuft: 'text-sky-800',
+  ende: 'font-medium text-rose-800',
+}
+
 /** Kurzbeschreibung des Mahnstands für die offenen Posten. */
 export function mahnStand(m: MahnungStand): { text: string; ton: Ton } {
   if (m.laufend) {

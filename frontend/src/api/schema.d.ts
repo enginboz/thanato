@@ -782,6 +782,13 @@ export interface components {
              * @description Wann eine Freigabe jetzt versenden würde (nur wenn freigebbar)
              */
             versandtermin: string | null;
+            /** @description Versendete, unbezahlte Rechnung mit Fälligkeit und Mahnstand – wie in den offenen Posten */
+            offener_posten: components["schemas"]["Posten"] | null;
+            /**
+             * Mahnschreiben
+             * @description Zahlungserinnerungen und Mahnungen (ohne abgebrochene), älteste zuerst
+             */
+            mahnschreiben: components["schemas"]["Mahnschreiben"][];
         };
         /** AuftragEingabe */
         AuftragEingabe: {

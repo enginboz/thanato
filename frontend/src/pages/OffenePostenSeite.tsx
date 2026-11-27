@@ -5,7 +5,7 @@ import { useAusbuchen, useMahnpause, useMahnungenFreigeben, useOffenePosten, use
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso } from '../lib/format'
-import { mahnStand, type Ton } from '../lib/mahnung'
+import { TON_STIL, mahnStand } from '../lib/mahnung'
 
 export function OffenePostenSeite() {
   const { data, isLoading, error } = useOffenePosten()
@@ -130,12 +130,6 @@ function MahnungenFaellig({ posten }: { posten: Posten[] }) {
   )
 }
 
-const TON: Record<Ton, string> = {
-  neutral: 'text-slate-600',
-  faellig: 'font-medium text-amber-800',
-  laeuft: 'text-sky-800',
-  ende: 'font-medium text-rose-800',
-}
 
 function Kennzahl({ titel, anzahl, summe, warnung = false }: { titel: string; anzahl: number; summe: string; warnung?: boolean }) {
   return (
@@ -188,7 +182,7 @@ function Zeile({ posten: p }: { posten: Posten }) {
         )}
       </td>
       <td className="px-4 py-3">
-        <span className={TON[stand.ton]}>{stand.text}</span>
+        <span className={TON_STIL[stand.ton]}>{stand.text}</span>
         {p.mahnung.laufend && (
           <a href={`/api/versand/${p.mahnung.laufend.versand_id}/pdf`} target="_blank" rel="noreferrer" className="block text-xs text-akzent-700 hover:underline">
             ansehen

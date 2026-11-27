@@ -3089,6 +3089,25 @@
             ],
             "title": "Versandtermin",
             "description": "Wann eine Freigabe jetzt versenden würde (nur wenn freigebbar)"
+          },
+          "offener_posten": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Posten"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Versendete, unbezahlte Rechnung mit Fälligkeit und Mahnstand – wie in den offenen Posten"
+          },
+          "mahnschreiben": {
+            "items": {
+              "$ref": "#/components/schemas/Mahnschreiben"
+            },
+            "type": "array",
+            "title": "Mahnschreiben",
+            "description": "Zahlungserinnerungen und Mahnungen (ohne abgebrochene), älteste zuerst"
           }
         },
         "type": "object",
@@ -3117,7 +3136,9 @@
           "verlauf",
           "erlaubte_aktionen",
           "versand",
-          "versandtermin"
+          "versandtermin",
+          "offener_posten",
+          "mahnschreiben"
         ],
         "title": "AuftragDaten"
       },

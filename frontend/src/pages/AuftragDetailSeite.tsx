@@ -5,7 +5,10 @@ import {
   useAuftragFreigeben,
   useVersandAktion,
   useAuftrag,
+  useAusbuchen,
   useFahrstreckeBerechnen,
+  useMahnpause,
+  useMahnungenFreigeben,
   useRechnungBezahlt,
   useRechnungErstellen,
   useRechnungStornieren,
@@ -15,6 +18,7 @@ import {
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
+import { TON_STIL, mahnStand, stufeText } from '../lib/mahnung'
 import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 import { SCHNELLWAHL, inTagen, terminText } from '../lib/wiedervorlage'
 
@@ -347,6 +351,111 @@ function FreigabeText({ auftrag }: { auftrag: Auftrag }) {
   )
 }
 
+/** Fälligkeit und Mahnstand der offenen Rechnung – dieselben Angaben und Aktionen wie in den
+ *  offenen Posten, damit ein Fall auch von hier aus weitergeführt werden kann. */
+function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
+  const p = auftrag.offener_posten
+  const [ausbuchenOffen, setAusbuchenOffen] = useState(false)
+  const [grund, setGrund] = useState('')
+  const freigeben = useMahnungenFreigeben()
+  const ausbuchen = useAusbuchen()
+  const pause = useMahnpause()
+  if (!p && auftrag.mahnschreiben.length === 0) return null
+
+  const m = p?.mahnung
+  const stand = m ? mahnStand(m) : null
+  const ids = p ? { auftragId: auftrag.id, rechnungId: p.rechnung_id } : null
+  const ergebnis = freigeben.data?.[0]
+  const fehler = freigeben.error ?? ausbuchen.error ?? pause.error
+
+  return (
+    <div className="space-y-3 rounded-lg border border-slate-200 p-4 text-sm">
+      {p && m && stand && ids && (
+        <>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p>
+              {p.tage_ueberfaellig > 0 ? (
+                <span className="font-medium text-red-700">
+                  {p.tage_ueberfaellig} {p.tage_ueberfaellig === 1 ? 'Tag' : 'Tage'} überfällig
+                </span>
+              ) : (
+                <span className="text-slate-600">Zahlung fällig bis {datum(p.faellig_am)}</span>
+              )}
+              <span className="text-slate-400"> · </span>
+              <span className={TON_STIL[stand.ton]}>{stand.text}</span>
+            </p>
+            {m.laufend && (
+              <Link to="/versand" className="text-akzent-700 hover:underline">
+                {m.laufend.weg === 'post' ? 'Zur Druckliste' : 'Zum Versand'} →
+              </Link>
+            )}
+          </div>
+
+          {m.faellig && m.naechste && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-amber-50 px-3 py-2">
+              <span className="text-amber-900">
+                Vorher kurz den Kontoeingang prüfen. {p.empfaenger_email ? 'Die E-Mail geht sofort hinaus.' : 'Der Brief kommt in die Druckliste.'}
+              </span>
+              <Button className="px-3 py-1.5" disabled={freigeben.isPending} onClick={() => freigeben.mutate([p.rechnung_id])}>
+                {stufeText(m.naechste === 'mahnung' ? 2 : 1)} freigeben
+              </Button>
+            </div>
+          )}
+          {ergebnis && <p className={ergebnis.ok ? 'text-emerald-700' : 'text-red-600'}>{ergebnis.meldung}</p>}
+
+          {ausbuchenOffen ? (
+            <div className="flex items-end gap-3">
+              <Feld label="Grund" name="ausbuchungsgrund" className="flex-1" placeholder="z. B. Nachlass überschuldet" value={grund} onChange={(e) => setGrund(e.target.value)} />
+              <Button
+                variante="gefahr"
+                disabled={!grund.trim() || ausbuchen.isPending}
+                onClick={() => ausbuchen.mutate({ ...ids, grund }, { onSuccess: () => setAusbuchenOffen(false) })}
+              >
+                Ausbuchen
+              </Button>
+              <Button variante="leise" onClick={() => setAusbuchenOffen(false)}>
+                Abbrechen
+              </Button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-4 text-xs">
+              <button className="text-slate-600 hover:text-slate-900 hover:underline" disabled={pause.isPending} onClick={() => pause.mutate({ ...ids, pausiert: !m.pausiert })}>
+                {m.pausiert ? 'Mahnen wieder aufnehmen' : 'Mahnen pausieren'}
+              </button>
+              {p.tage_ueberfaellig > 0 && (
+                <button className="text-slate-600 hover:text-rose-800 hover:underline" onClick={() => setAusbuchenOffen(true)}>
+                  Ausbuchen (uneinbringlich) …
+                </button>
+              )}
+            </div>
+          )}
+        </>
+      )}
+
+      {auftrag.mahnschreiben.length > 0 && (
+        <ul className="space-y-1 border-t border-slate-100 pt-3">
+          {auftrag.mahnschreiben.map((s) => (
+            <li key={s.versand_id} className="flex flex-wrap justify-between gap-2">
+              <span>
+                {stufeText(s.stufe === 'mahnung' ? 2 : 1)}
+                <span className="text-slate-500">
+                  {' '}
+                  · {s.am ? `versendet am ${datum(s.am)}` : 'noch nicht versendet'} · {s.weg === 'email' ? 'E-Mail' : 'Post'}
+                  {s.frist && ` · Frist ${datum(s.frist)}`}
+                </span>
+              </span>
+              <a href={`/api/versand/${s.versand_id}/pdf`} target="_blank" rel="noreferrer" className="text-akzent-700 hover:underline">
+                PDF
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {fehler && <p className="text-red-600">{meldungAus(fehler)}</p>}
+    </div>
+  )
+}
+
 function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
   const rechnungen = [...auftrag.rechnungen].reverse()
   // Während ein Versand geplant ist, gibt es nur „abbrechen“ – kein Bezahlen oder Stornieren.
@@ -355,6 +464,7 @@ function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
     <Karte titel="Rechnung">
       <div className="space-y-6">
         <VersandStand auftrag={auftrag} />
+        <MahnBereich auftrag={auftrag} />
         {auftrag.status === 'erfasst' && <RechnungErstellen auftrag={auftrag} />}
         {auftrag.status === 'abgerechnet' && <FreigabeKnopf auftrag={auftrag} />}
         {rechnungen.length > 0 && (
