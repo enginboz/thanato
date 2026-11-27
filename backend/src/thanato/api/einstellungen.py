@@ -1,4 +1,3 @@
-from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, status
@@ -9,6 +8,7 @@ from thanato.anwendung.worker import mailer_fuer
 from thanato.api.deps import AktuellerBenutzer, BuchhaltungFuerDep, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
 from thanato.config import get_settings
+from thanato.domain import zeit
 from thanato.domain.buchung import Anteil, pruefe_anteile
 from thanato.domain.fehler import FachlicherFehler
 from thanato.integrationen.mail import Nachricht
@@ -91,7 +91,7 @@ def mail_testen(benutzer: AktuellerBenutzer, db: DbSession) -> Meldung:
                 absender=absender,
                 empfaenger=absender,
                 betreff="Thanato: Testmail",
-                text=f"Der E-Mail-Versand funktioniert ({date.today():%d.%m.%Y}).",
+                text=f"Der E-Mail-Versand funktioniert ({zeit.heute():%d.%m.%Y}).",
             )
         )
     except FachlicherFehler as e:
@@ -204,7 +204,7 @@ def actual_testen(benutzer: AktuellerBenutzer, db: DbSession, fuer: BuchhaltungF
     e = db.get(ActualEinstellungen, benutzer.mandant_id)
     if e is None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Actual ist noch nicht eingerichtet.")
-    heute = date.today()
+    heute = zeit.heute()
     try:
         probleme = fuer(e).pruefen(e.konto, kategorien(e, heute))
     except Exception as fehler:

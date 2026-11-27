@@ -7,11 +7,11 @@ festen, vernünftigen Uhrzeit, nie nachts.
 """
 
 from datetime import date, datetime, time, timedelta
-from zoneinfo import ZoneInfo
 
 from thanato.domain.feiertage import ist_feiertag
+from thanato.domain.zeit import ZEITZONE
 
-ZEITZONE = ZoneInfo("Europe/Berlin")
+__all__ = ["ZEITZONE"]  # bisheriger Importort
 VERSANDZEIT = time(9, 0)
 # Liegt der Termin schon zurück, wird innerhalb dieses Fensters sofort versendet, sonst am
 # nächsten Werktag um VERSANDZEIT.

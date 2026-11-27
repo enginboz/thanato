@@ -9,6 +9,7 @@ from thanato.anwendung.worker import mailer_fuer
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.organisationen import lade_organisation
 from thanato.api.schemas import Meldung, Modell
+from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.models import Auftrag, Beauftragung, Stammdaten
 
@@ -46,7 +47,7 @@ def liste(benutzer: AktuellerBenutzer, db: DbSession) -> list[AnfrageInstitut]:
     """Fälle mit offener oder laufender Anfrage, nach Institut gruppiert."""
     gruppen: dict[uuid.UUID, AnfrageInstitut] = {}
     plan = geplante(db)
-    for f in offene_faelle(db, db.get(Stammdaten, benutzer.mandant_id), date.today()):
+    for f in offene_faelle(db, db.get(Stammdaten, benutzer.mandant_id), zeit.heute()):
         a, inst = f.auftrag, f.auftrag.bestattungsinstitut
         if inst is None:
             continue
@@ -92,7 +93,7 @@ def senden(eingabe: AnfrageEingabe, benutzer: AktuellerBenutzer, db: DbSession) 
             mailer=mailer,
             absender=absender,
             benutzer=benutzer,
-            heute=date.today(),
+            heute=zeit.heute(),
         )
     except FachlicherFehler as e:
         db.rollback()

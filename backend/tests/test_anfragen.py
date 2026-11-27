@@ -1,6 +1,6 @@
 """Anfragen an Institute zur Beauftragung."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -11,6 +11,7 @@ from tests.test_mahnwesen import _sql
 from thanato.anwendung.anfragen import naechste_anfragen
 from thanato.anwendung.worker import _fake_mailer
 from thanato.db import get_sessionmaker
+from thanato.domain import zeit
 from thanato.integrationen.mail import FakeMailer
 
 ANGEHOERIGE = [
@@ -82,7 +83,7 @@ def test_anfrage_und_bestaetigung(client: TestClient, db: Session) -> None:
 
     detail = client.get(f"/api/auftraege/{a['id']}").json()
     assert detail["beauftragung"] == "angefragt"
-    frist = (date.today() + timedelta(days=7)).isoformat()
+    frist = (zeit.heute() + timedelta(days=7)).isoformat()
     assert detail["wiedervorlage"]["am"] == frist
     assert "Antwort von Lindner" in detail["wiedervorlage"]["notiz"]
 
@@ -140,8 +141,8 @@ def test_formular_und_ohne_anfrage(client: TestClient, db: Session) -> None:
     )
 
     # Frisch erfasste Leichenschau: noch nicht anfragbar
-    heute = _auftrag(client, lindner, erfragen=True, datum=date.today().isoformat())
-    assert heute["beauftragung_ab"] > date.today().isoformat()
+    heute = _auftrag(client, lindner, erfragen=True, datum=zeit.heute().isoformat())
+    assert heute["beauftragung_ab"] > zeit.heute().isoformat()
     faelle = {f["nummer"]: f for g in client.get("/api/anfragen").json() for f in g["faelle"]}
     assert faelle[heute["nummer"]]["faellig"] is False
 

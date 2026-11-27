@@ -12,6 +12,7 @@ from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell
+from thanato.domain import zeit
 from thanato.domain.empfaenger import EmpfaengerArt
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.gebuehren import summe
@@ -291,7 +292,7 @@ def freigeben(
 def abbrechen(vid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession) -> Versand:
     va = lade_versand(db, vid)
     try:
-        versandlogik.abbrechen(db, va, benutzer, date.today())
+        versandlogik.abbrechen(db, va, benutzer, zeit.heute())
     except FachlicherFehler as e:
         raise _fachlich(e) from e
     db.commit()
@@ -355,7 +356,7 @@ def versand_pdf(vid: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession) -> R
             inhalt = va.pdf_archiv if gesendet and va.pdf_archiv else versandlogik.versendet_pdf(va)
         elif r is None:
             inhalt = versandlogik.entwurf_pdf(
-                va, db.get(Stammdaten, benutzer.mandant_id), date.today()
+                va, db.get(Stammdaten, benutzer.mandant_id), zeit.heute()
             )
         elif va.status == VersandStatus.GESENDET and r.pdf_archiv:
             inhalt = r.pdf_archiv

@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from fastapi.testclient import TestClient
@@ -8,6 +8,13 @@ from sqlalchemy.orm import Session
 from tests.conftest import angemeldet_mit_praxis
 from tests.test_versand import MIT_EMAIL, NUR_POST, _auftrag, _freigeben, _mandant
 from thanato.db import get_engine
+from thanato.domain import zeit
+
+
+def vor_tagen(tage: int) -> datetime:
+    """Mittags vor so vielen Kalendertagen (deutsche Zeit) – unabhängig von Uhrzeit und
+    Zeitumstellung dazwischen."""
+    return datetime.combine(zeit.heute() - timedelta(days=tage), time(12), tzinfo=zeit.ZEITZONE)
 
 
 def _versendet_vor(db: Session, rechnungsnummer: str, tage: int) -> None:
@@ -18,7 +25,7 @@ def _versendet_vor(db: Session, rechnungsnummer: str, tage: int) -> None:
         )
         conn.execute(
             text("UPDATE rechnung SET versendet_am = :t WHERE nummer = :n"),
-            {"t": datetime.now(UTC) - timedelta(days=tage), "n": rechnungsnummer},
+            {"t": vor_tagen(tage), "n": rechnungsnummer},
         )
 
 
@@ -59,7 +66,7 @@ def test_offene_posten_mit_ueberfaelligen(client: TestClient, db: Session) -> No
     # Bezahlt → kein offener Posten mehr
     client.post(
         f"/api/rechnungen/{alt_mail['rechnungen'][0]['id']}/bezahlt",
-        json={"am": date.today().isoformat()},
+        json={"am": zeit.heute().isoformat()},
     )
     op = client.get("/api/offene-posten").json()
     assert (op["anzahl"], op["anzahl_ueberfaellig"]) == (2, 0)

@@ -13,6 +13,7 @@ from thanato.anwendung.buchungen import erneut_buchen
 from thanato.anwendung.zahlungen import zahlung_erfassen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, OptText
+from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.kontoauszug import Bankzeile, Offen, lese_csv, zuordnen
 from thanato.models import BuchungStatus, Rechnung, RechnungStatus, Zahlung, ZahlungQuelle
@@ -75,7 +76,7 @@ def erneut(eingabe: ErneutBuchen, _b: AktuellerBenutzer, db: DbSession) -> Meldu
 @router.post("", status_code=status.HTTP_201_CREATED, responses={409: {"model": Meldung}})
 def erfassen(eingabe: ZahlungEingabe, benutzer: AktuellerBenutzer, db: DbSession) -> ZahlungDaten:
     """Zahlungseingang für eine oder mehrere Rechnungen."""
-    if eingabe.eingang_am > date.today():
+    if eingabe.eingang_am > zeit.heute():
         raise HTTPException(status.HTTP_409_CONFLICT, "Der Zahlungseingang liegt in der Zukunft.")
     rechnungen = []
     for rid in eingabe.rechnung_ids:

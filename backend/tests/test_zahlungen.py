@@ -1,6 +1,6 @@
 """Zahlungseingänge: einzeln, als Sammelzahlung, mit abweichendem Betrag."""
 
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -11,10 +11,11 @@ from sqlalchemy.orm import Session
 from tests.conftest import angemeldet_mit_praxis
 from tests.test_offene_posten import _versenden
 from tests.test_versand import MIT_EMAIL
+from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.zahlung import zuordnen
 
-HEUTE = date.today().isoformat()
+HEUTE = zeit.heute().isoformat()
 
 
 def test_zuordnen() -> None:
@@ -99,7 +100,7 @@ def test_ungueltige_zahlungen(client: TestClient, db: Session) -> None:
     r = _rechnung(_versenden(client, MIT_EMAIL))
     doppelt = _zahlen(client, rechnung_ids=[r["id"], r["id"]], betrag=r["summe"])
     assert doppelt.status_code == 409
-    morgen = (date.today() + timedelta(days=1)).isoformat()
+    morgen = (zeit.heute() + timedelta(days=1)).isoformat()
     zukunft = client.post(
         "/api/zahlungen",
         json={"rechnung_ids": [r["id"]], "betrag": r["summe"], "eingang_am": morgen},

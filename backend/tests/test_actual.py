@@ -1,6 +1,5 @@
 """Buchung von Zahlungseingängen in Actual – gegen einen Fake."""
 
-from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -13,9 +12,10 @@ from tests.test_versand import MIT_EMAIL
 from thanato.anwendung.buchungen import naechste_buchung
 from thanato.api.deps import get_buchhaltung_fuer
 from thanato.db import get_sessionmaker
+from thanato.domain import zeit
 from thanato.integrationen.buchhaltung import FakeBuchhaltung
 
-HEUTE = date.today()
+HEUTE = zeit.heute()
 JJ = f"{HEUTE.year % 100:02d}"
 
 EINSTELLUNGEN = {

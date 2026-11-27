@@ -40,6 +40,7 @@ from thanato.api.offene_posten import (
 from thanato.api.organisationen import OrganisationDaten, OrganisationKurz, lade_organisation
 from thanato.api.rechnungen import RechnungDaten
 from thanato.api.schemas import Adresse, Meldung, Modell, OptionaleAdresse, OptText, Text
+from thanato.domain import zeit
 from thanato.domain.anfrage import anfragbar_ab
 from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt
@@ -358,7 +359,7 @@ def _wiedervorlage(a: Auftrag) -> WiedervorlageDaten | None:
     w = wiedervorlage(a)
     if w is None:
         return None
-    return WiedervorlageDaten(am=w.am, notiz=w.notiz, faellig=ist_faellig(w, date.today()))
+    return WiedervorlageDaten(am=w.am, notiz=w.notiz, faellig=ist_faellig(w, zeit.heute()))
 
 
 def _beauftragung_ab(a: Auftrag) -> date | None:
@@ -392,7 +393,7 @@ def _offener_posten(a: Auftrag) -> Posten | None:
         return None
     db = object_session(a)
     stammdaten = db.get(Stammdaten, a.mandant_id) if db else None
-    return posten(gueltig, stammdaten, date.today())
+    return posten(gueltig, stammdaten, zeit.heute())
 
 
 def _mahnschreiben(a: Auftrag) -> list[Mahnschreiben]:
@@ -480,13 +481,13 @@ def _zeile(a: Auftrag) -> AuftragZeile:
         rechnungsnummer=gueltig.nummer if gueltig else None,
         summe=gueltig.summe if gueltig else None,
         tage_ueberfaellig=(
-            tage_ueberfaellig(gueltig, date.today())
+            tage_ueberfaellig(gueltig, zeit.heute())
             if gueltig and gueltig.versendet_am and gueltig.status == RechnungStatus.OFFEN
             else None
         ),
         wiedervorlage_am=a.wiedervorlage_am,
         wiedervorlage_notiz=a.wiedervorlage_notiz,
-        wiedervorlage_faellig=ist_faellig(wiedervorlage(a), date.today()),
+        wiedervorlage_faellig=ist_faellig(wiedervorlage(a), zeit.heute()),
     )
 
 
@@ -746,7 +747,7 @@ def wiedervorlage_aendern(
     auftrag = lade_auftrag(db, aid)
     neu = Wiedervorlage(eingabe.am, eingabe.notiz) if eingabe.am else None
     try:
-        wiedervorlage_setzen(auftrag, benutzer, neu, eingabe.vermerk, date.today())
+        wiedervorlage_setzen(auftrag, benutzer, neu, eingabe.vermerk, zeit.heute())
     except FachlicherFehler as e:
         raise _fachlich(e) from e
     db.commit()
@@ -821,7 +822,7 @@ def beauftragung_antwort(
             neues_institut=neu,
             dort_erfragen=eingabe.dort_erfragen,
             notiz=eingabe.notiz or None,
-            heute=date.today(),
+            heute=zeit.heute(),
         )
         planen(db, auftrag, db.get(Stammdaten, benutzer.mandant_id), datetime.now(UTC))
     except FachlicherFehler as e:

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from tests.conftest import angemeldet_mit_praxis, auftrag_eingabe
 from thanato.anwendung.auftraege import wiedervorlage_setzen
+from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.wiedervorlage import Wiedervorlage, ist_faellig, protokolltexte, pruefe_neue
 from thanato.models import Auftrag
@@ -81,7 +82,7 @@ def test_setzen_aendern_erledigen(client: TestClient, db: Session) -> None:
     auftrag = _anlegen(client)
     assert auftrag["wiedervorlage"] is None
 
-    morgen = (date.today() + timedelta(days=1)).isoformat()
+    morgen = (zeit.heute() + timedelta(days=1)).isoformat()
     a = _setzen(client, auftrag["id"], am=morgen, notiz="Nachlassgericht anschreiben")
     assert a["wiedervorlage"] == {
         "am": morgen,
@@ -89,7 +90,7 @@ def test_setzen_aendern_erledigen(client: TestClient, db: Session) -> None:
         "faellig": False,
     }
 
-    heute = date.today().isoformat()
+    heute = zeit.heute().isoformat()
     a = _setzen(client, auftrag["id"], am=heute, notiz="Nachlassgericht anschreiben")
     assert a["wiedervorlage"]["faellig"] is True
 
@@ -98,8 +99,8 @@ def test_setzen_aendern_erledigen(client: TestClient, db: Session) -> None:
     texte = [e["text"] for e in a["verlauf"]]
     assert texte[:3] == [
         "Wiedervorlage erledigt: Sohn ermittelt",
-        f"Wiedervorlage geändert: {date.today():%d.%m.%Y}: Nachlassgericht anschreiben",
-        f"Neue Wiedervorlage am {date.today() + timedelta(days=1):%d.%m.%Y}: "
+        f"Wiedervorlage geändert: {zeit.heute():%d.%m.%Y}: Nachlassgericht anschreiben",
+        f"Neue Wiedervorlage am {zeit.heute() + timedelta(days=1):%d.%m.%Y}: "
         "Nachlassgericht anschreiben",
     ]
 
@@ -107,7 +108,7 @@ def test_setzen_aendern_erledigen(client: TestClient, db: Session) -> None:
 def test_vergangenes_datum_wird_abgelehnt(client: TestClient, db: Session) -> None:
     angemeldet_mit_praxis(client, db)
     auftrag = _anlegen(client)
-    gestern = (date.today() - timedelta(days=1)).isoformat()
+    gestern = (zeit.heute() - timedelta(days=1)).isoformat()
     antwort = client.put(f"/api/auftraege/{auftrag['id']}/wiedervorlage", json={"am": gestern})
     assert antwort.status_code == 409
 
@@ -129,8 +130,8 @@ def test_liste_filtert_und_sortiert_nach_termin(client: TestClient, db: Session)
     ohne = _anlegen(client, nummer=1)
     spaet = _anlegen(client, nummer=2)
     frueh = _anlegen(client, nummer=3)
-    _setzen(client, spaet["id"], am=(date.today() + timedelta(days=30)).isoformat())
-    _setzen(client, frueh["id"], am=date.today().isoformat(), notiz="Kripo anrufen")
+    _setzen(client, spaet["id"], am=(zeit.heute() + timedelta(days=30)).isoformat())
+    _setzen(client, frueh["id"], am=zeit.heute().isoformat(), notiz="Kripo anrufen")
 
     liste = client.get("/api/auftraege", params={"wiedervorlage": True}).json()
     assert [(z["nummer"], z["wiedervorlage_faellig"]) for z in liste] == [(3, True), (2, False)]
@@ -144,7 +145,7 @@ def test_liste_filtert_und_sortiert_nach_termin(client: TestClient, db: Session)
 def test_zahlung_erledigt_die_wiedervorlage(client: TestClient, db: Session) -> None:
     angemeldet_mit_praxis(client, db)
     auftrag = _anlegen(client)
-    _setzen(client, auftrag["id"], am=date.today().isoformat(), notiz="Beim Amt nachfragen")
+    _setzen(client, auftrag["id"], am=zeit.heute().isoformat(), notiz="Beim Amt nachfragen")
     rechnung = client.post(
         f"/api/auftraege/{auftrag['id']}/rechnungen", json={"rechnungsdatum": "2026-03-12"}
     ).json()

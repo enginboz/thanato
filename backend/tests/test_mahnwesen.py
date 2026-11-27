@@ -10,9 +10,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from tests.conftest import angemeldet_mit_praxis
-from tests.test_offene_posten import _versenden, _versendet_vor
+from tests.test_offene_posten import _versenden, _versendet_vor, vor_tagen
 from tests.test_versand import MIT_EMAIL, NUR_POST, Mailer, _auftrag, _mandant, _worker
 from thanato.db import get_engine
+from thanato.domain import zeit
 from thanato.domain.mahnwesen import GesendeteMahnung, Mahnstufe, frist, mahnstand
 from thanato.domain.versandtermin import mahnversandtermin
 from thanato.domain.zahlungsziel import Zustellweg
@@ -63,8 +64,8 @@ def _frist_abgelaufen(db: Session, stufe: int) -> None:
     _sql(
         db,
         "UPDATE versandauftrag SET frist = :f, gesendet_am = :g WHERE mahnstufe = :s",
-        f=date.today() - timedelta(days=1),
-        g=datetime.now(UTC) - timedelta(days=15),
+        f=zeit.heute() - timedelta(days=1),
+        g=vor_tagen(15),
         s=stufe,
     )
 
@@ -142,7 +143,7 @@ def test_erinnerung_mahnung_ausbuchen_per_email(client: TestClient, db: Session)
     assert _mahnen(client, rid)["meldung"].startswith(f"{nummer}: Mahnung geht am ")
     _worker(mailer, _nach_dem_termin)
     mahnung = mailer.gesendet[-1]
-    erinnert_am = date.today() - timedelta(days=15)
+    erinnert_am = zeit.heute() - timedelta(days=15)
     assert mahnung.betreff == f"Mahnung zur Rechnung {nummer}"
     assert f"trotz meiner Zahlungserinnerung vom {erinnert_am:%d.%m.%Y}" in mahnung.text
     assert "Ratenzahlung" in mahnung.text
@@ -160,7 +161,7 @@ def test_erinnerung_mahnung_ausbuchen_per_email(client: TestClient, db: Session)
     assert client.get(f"/api/auftraege/{auftrag['id']}").json()["status"] == "ausgebucht"
 
     # Zahlt doch noch jemand: erfassen
-    bezahlt = client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": date.today().isoformat()})
+    bezahlt = client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": zeit.heute().isoformat()})
     assert bezahlt.json()["status"] == "bezahlt"
     assert client.get(f"/api/auftraege/{auftrag['id']}").json()["status"] == "bezahlt"
 
@@ -182,7 +183,7 @@ def test_erinnerung_per_brief(client: TestClient, db: Session) -> None:
     pdf = client.post("/api/versand/druck", json={"versand_ids": [brief["id"]]}).content
     seiten = PdfReader(BytesIO(pdf)).pages
     anschreiben = seiten[0].extract_text()
-    frist = date.today() + timedelta(days=3 + 14)
+    frist = zeit.heute() + timedelta(days=3 + 14)
     assert "Sehr geehrter Herr Post" in anschreiben
     assert f"bis zum {frist:%d.%m.%Y}" in anschreiben
     assert "Die Rechnung liegt noch einmal bei." in anschreiben
@@ -208,7 +209,7 @@ def test_zahlung_bricht_offenes_mahnschreiben_ab(client: TestClient, db: Session
     _mahnen(client, rid)
     assert len(client.get("/api/versand").json()["zu_drucken"]) == 1
 
-    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": date.today().isoformat()})
+    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": zeit.heute().isoformat()})
     assert client.get("/api/versand").json()["zu_drucken"] == []
     verlauf = client.get(f"/api/auftraege/{auftrag['id']}").json()["verlauf"]
     assert any("abgebrochen (nicht mehr nötig)" in e["text"] for e in verlauf)
@@ -267,7 +268,7 @@ def test_auftrag_zeigt_mahnstand_wie_die_offenen_posten(client: TestClient, db: 
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
     assert detail["mahnschreiben"][0]["am"] == _termin().date().isoformat()
 
-    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": date.today().isoformat()})
+    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": zeit.heute().isoformat()})
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
     assert detail["offener_posten"] is None
     assert len(detail["mahnschreiben"]) == 1  # bleibt nachvollziehbar
@@ -281,7 +282,7 @@ def test_zahlung_vor_dem_termin_bricht_die_erinnerung_ab(client: TestClient, db:
     nummer, rid = auftrag["rechnungen"][0]["nummer"], auftrag["rechnungen"][0]["id"]
     _versendet_vor(db, nummer, 40)
     _mahnen(client, rid)
-    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": date.today().isoformat()})
+    client.post(f"/api/rechnungen/{rid}/bezahlt", json={"am": zeit.heute().isoformat()})
 
     mailer = Mailer()
     _worker(mailer, _nach_dem_termin)

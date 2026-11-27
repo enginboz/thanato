@@ -1,7 +1,7 @@
 """Freigabe, Versand-Worker, Post und Übersicht (ADR 0006)."""
 
 from collections.abc import Callable
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import Any
 
@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from tests.conftest import angemeldet_mit_praxis, auftrag_eingabe
 from thanato.anwendung.worker import WIEDERHOLUNGEN, naechsten_abarbeiten
 from thanato.db import bind_mandant, get_engine, get_sessionmaker
+from thanato.domain import zeit
 from thanato.integrationen.mail import FakeMailer, Nachricht
 from thanato.models import Rechnung, Versandauftrag, VersandStatus
 
@@ -279,7 +280,7 @@ def test_brief_rechnung_entsteht_erst_beim_druck(client: TestClient, db: Session
     detail = client.get(f"/api/auftraege/{auftrag['id']}").json()
     [rechnung] = detail["rechnungen"]
     assert rechnung["nummer"] == "LS-0001"
-    assert rechnung["rechnungsdatum"] == date.today().isoformat()  # Drucktag
+    assert rechnung["rechnungsdatum"] == zeit.heute().isoformat()  # Drucktag
     assert detail["versand"]["gedruckt_am"] is not None
     assert "gedruckt" in detail["verlauf"][0]["text"]
     [brief] = client.get("/api/versand").json()["zu_drucken"]

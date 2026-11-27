@@ -27,6 +27,7 @@ from thanato.anwendung.rechnungen import (
     storniere,
 )
 from thanato.db import bind_mandant
+from thanato.domain import zeit
 from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt, InstitutRechnungen
 from thanato.models import (
@@ -185,7 +186,7 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
     """Legt die Demo-Praxis mit Beispieldaten an. Gibt None zurück, wenn es sie schon gibt."""
     if db.scalar(select(Benutzer).where(Benutzer.email == DEMO_EMAIL)):
         return None
-    heute = heute or date.today()
+    heute = heute or zeit.heute()
     rng = random.Random(7)
     rng_melde = random.Random(11)  # eigener Generator: ändert die übrigen Demodaten nicht
 

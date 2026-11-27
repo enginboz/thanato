@@ -10,6 +10,7 @@ from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung.zahlungen import zahlung_erfassen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
+from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.models import BuchungStatus, Rechnung, RechnungStatus, ZahlungQuelle
 from thanato.pdf import rechnung_dokument
@@ -117,7 +118,7 @@ def storno(
 ) -> RechnungDaten:
     rechnung = _lade(db, rid)
     try:
-        rechnungslogik.storniere(rechnung, benutzer, eingabe.grund, eingabe.am or date.today())
+        rechnungslogik.storniere(rechnung, benutzer, eingabe.grund, eingabe.am or zeit.heute())
         mahnwesen.offene_mahnschreiben_abbrechen(db, rechnung)
     except FachlicherFehler as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
@@ -132,7 +133,7 @@ def ausbuchen(
     """Forderung als uneinbringlich ausbuchen. Eine spätere Zahlung lässt sich weiter erfassen."""
     rechnung = _lade(db, rid)
     try:
-        mahnwesen.ausbuchen(db, rechnung, benutzer, eingabe.grund, date.today())
+        mahnwesen.ausbuchen(db, rechnung, benutzer, eingabe.grund, zeit.heute())
     except FachlicherFehler as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
     db.commit()

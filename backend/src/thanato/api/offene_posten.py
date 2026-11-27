@@ -10,6 +10,7 @@ from sqlalchemy import select
 from thanato.anwendung import mahnwesen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Modell
+from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.mahnwesen import Mahnstufe
 from thanato.domain.versandtermin import ZEITZONE
@@ -151,7 +152,7 @@ def posten(rechnung: Rechnung, stammdaten: Stammdaten | None, heute: date) -> Po
 @router.get("")
 def offene_posten(benutzer: AktuellerBenutzer, db: DbSession) -> OffenePosten:
     """Versendete, noch nicht bezahlte Rechnungen – älteste zuerst."""
-    heute = date.today()
+    heute = zeit.heute()
     stammdaten = db.get(Stammdaten, benutzer.mandant_id)
     rechnungen = db.scalars(
         select(Rechnung)
