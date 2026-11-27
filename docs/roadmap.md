@@ -17,6 +17,8 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 
 ## Bewusst später
 
+- Sicherung außer Haus (die nächtliche Sicherung liegt bisher nur auf dem Server selbst)
+
 - Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt), inkl. Postversand an
   Behörden (Begleitschreiben ja/nein)
 - Institute, die die Rechnung auf die Angehörigen ausgestellt, aber an sich selbst geschickt

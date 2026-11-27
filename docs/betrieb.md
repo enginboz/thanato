@@ -51,7 +51,40 @@ docker compose -f compose.prod.yaml pull && docker compose -f compose.prod.yaml 
 
 Migrationen laufen beim Start automatisch.
 
-## Backup
+## Sicherung
 
-Vor dem ersten produktiven Einsatz einrichten (Stufe 2): täglicher `pg_dump` plus die
-Dokumentenablage, verschlüsselt außer Haus (z. B. restic).
+Thanato hat keine Dateiablage: Rechnungsdaten und die tatsächlich versendeten PDFs liegen in der
+Datenbank. Zu sichern sind daher nur
+
+- die Datenbank (`pg_dump`),
+- die `.env` – sie enthält `THANATO_GEHEIMSCHLUESSEL`, ohne den gespeicherte SMTP-Passwörter
+  nicht mehr lesbar sind,
+- die Compose-Dateien.
+
+Bewährt hat sich ein nächtlicher Cron-Lauf, der den Dump zusammen mit diesen Dateien in ein
+verschlüsseltes [Borg](https://www.borgbackup.org/)-Repository schreibt (`repokey-blake2`,
+Aufbewahrung z. B. 14 täglich, 8 wöchentlich, 24 monatlich) und bei einem Fehler eine Mail
+verschickt:
+
+```bash
+docker compose exec -T db pg_dump -U postgres --format=custom thanato > thanato.dump
+borg create --compression zstd,6 ::thanato-{now:%Y-%m-%dT%H:%M} thanato.dump .env compose*.yaml
+borg prune --keep-daily 14 --keep-weekly 8 --keep-monthly 24 && borg compact
+```
+
+**Passphrase und Schlüssel** (`borg key export <repo>`) gehören zusätzlich in einen
+Passwortmanager – ohne beide ist die Sicherung wertlos. Eine Kopie **außer Haus** (z. B. Borg auf
+einen Speicherdienst in der EU) schützt zusätzlich vor Defekt, Diebstahl oder Brand.
+
+### Wiederherstellen
+
+```bash
+borg key import <repo> schluessel.txt        # nur nötig, wenn das Repository neu kopiert wurde
+borg extract <repo>::<archiv>                 # legt thanato.dump, .env und Compose-Dateien ab
+docker compose up -d db                       # mit der wiederhergestellten .env
+docker compose exec -T db pg_restore -U postgres -d thanato --clean --if-exists < thanato.dump
+docker compose up -d
+```
+
+Probe aufs Exempel: den Dump gelegentlich in einen Wegwerf-Container
+(`docker run -d -e POSTGRES_PASSWORD=x postgres:17`) einspielen und Zeilenzahlen vergleichen.
