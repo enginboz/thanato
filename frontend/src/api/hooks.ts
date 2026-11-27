@@ -293,18 +293,28 @@ export function useWiedervorlage() {
   })
 }
 
-export function useRechnungBezahlt() {
-  const neuLaden = useAuftragNeuLaden()
+export function useZahlungErfassen() {
+  const client = useQueryClient()
   return useMutation({
-    mutationFn: async (v: { auftragId: string; rechnungId: string; am: string }) => {
-      const { data, error } = await api.POST('/api/rechnungen/{rid}/bezahlt', {
-        params: { path: { rid: v.rechnungId } },
-        body: { am: v.am },
+    mutationFn: async (v: { rechnungIds: string[]; eingangAm: string; betrag: string; zahler?: string; abweichungBestaetigt: boolean }) => {
+      const { data, error } = await api.POST('/api/zahlungen', {
+        body: {
+          rechnung_ids: v.rechnungIds,
+          eingang_am: v.eingangAm,
+          betrag: v.betrag,
+          zahler: v.zahler || null,
+          abweichung_bestaetigt: v.abweichungBestaetigt,
+        },
       })
       if (error) throw error
       return data
     },
-    onSuccess: (_r, v) => neuLaden(v.auftragId),
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: schluessel.auftraege }),
+        client.invalidateQueries({ queryKey: offenePostenSchluessel }),
+        client.invalidateQueries({ queryKey: ['versand'] }),
+      ]),
   })
 }
 

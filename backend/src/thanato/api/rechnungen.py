@@ -7,10 +7,11 @@ from pydantic import Field
 
 from thanato.anwendung import mahnwesen
 from thanato.anwendung import rechnungen as rechnungslogik
+from thanato.anwendung.zahlungen import zahlung_erfassen
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
 from thanato.domain.fehler import FachlicherFehler
-from thanato.models import Rechnung, RechnungStatus
+from thanato.models import Rechnung, RechnungStatus, ZahlungQuelle
 from thanato.pdf import rechnung_dokument
 
 router = APIRouter(prefix="/rechnungen", tags=["rechnungen"])
@@ -20,6 +21,15 @@ class PositionDaten(Modell):
     kurz: str
     beschreibung: str
     betrag: Decimal
+
+
+class ZahlungKurz(Modell):
+    id: uuid.UUID
+    eingang_am: date
+    betrag: Decimal
+    zahler: str | None
+    quelle: ZahlungQuelle
+    rechnungsnummern: list[str] = Field(description="Bei Sammelzahlungen alle beglichenen")
 
 
 class RechnungDaten(Modell):
@@ -38,6 +48,7 @@ class RechnungDaten(Modell):
     ausgebucht_am: date | None
     ausbuchungsgrund: str | None
     mahnpause: bool
+    zahlungen: list[ZahlungKurz]
 
 
 class Bezahlt(Modell):
@@ -85,13 +96,16 @@ def pdf(rid: uuid.UUID, _b: AktuellerBenutzer, db: DbSession) -> Response:
 def bezahlt(
     rid: uuid.UUID, eingabe: Bezahlt, benutzer: AktuellerBenutzer, db: DbSession
 ) -> RechnungDaten:
+    """Kurzform: Zahlung über genau die Rechnungssumme (sonst POST /zahlungen)."""
     rechnung = _lade(db, rid)
     try:
-        rechnungslogik.markiere_bezahlt(rechnung, benutzer, eingabe.am)
-        mahnwesen.offene_mahnschreiben_abbrechen(db, rechnung)
+        zahlung_erfassen(
+            db, [rechnung], eingang_am=eingabe.am, betrag=rechnung.summe, benutzer=benutzer
+        )
     except FachlicherFehler as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
     db.commit()
+    db.refresh(rechnung)
     return RechnungDaten.model_validate(rechnung)
 
 

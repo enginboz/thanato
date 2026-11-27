@@ -1,18 +1,34 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Posten } from '../api/client'
-import { useAusbuchen, useMahnpause, useMahnungenFreigeben, useOffenePosten, useRechnungBezahlt } from '../api/hooks'
+import { useAusbuchen, useMahnpause, useMahnungenFreigeben, useOffenePosten } from '../api/hooks'
+import { ZahlungDialog, type ZuZahlen } from '../components/ZahlungDialog'
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
-import { datum, euro, heuteIso } from '../lib/format'
+import { datum, euro } from '../lib/format'
+import { summeBetraege } from '../lib/geld'
 import { TON_STIL, mahnStand } from '../lib/mahnung'
 
 export function OffenePostenSeite() {
   const { data, isLoading, error } = useOffenePosten()
   const [nurUeberfaellig, setNurUeberfaellig] = useState(false)
+  const [auswahl, setAuswahl] = useState<Set<string>>(new Set())
+  const [zuZahlen, setZuZahlen] = useState<ZuZahlen[]>([])
   if (isLoading) return <Laedt />
   if (!data) return <Hinweis art="fehler">{meldungAus(error, 'Offene Posten konnten nicht geladen werden')}</Hinweis>
   const posten = nurUeberfaellig ? data.posten.filter((p) => p.tage_ueberfaellig > 0) : data.posten
+  const ausgewaehlt = data.posten.filter((p) => auswahl.has(p.rechnung_id))
+  const alleSichtbarenGewaehlt = posten.length > 0 && posten.every((p) => auswahl.has(p.rechnung_id))
+  const umschalten = (ids: string[], an: boolean) =>
+    setAuswahl((alt) => {
+      const neu = new Set(alt)
+      for (const id of ids) {
+        if (an) neu.add(id)
+        else neu.delete(id)
+      }
+      return neu
+    })
+  const alsZuZahlen = (p: Posten): ZuZahlen => ({ id: p.rechnung_id, nummer: p.rechnungsnummer, summe: p.summe })
 
   return (
     <div className="space-y-6">
@@ -51,10 +67,42 @@ export function OffenePostenSeite() {
               </button>
             ))}
           </div>
+          {ausgewaehlt.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-akzent-600/30 bg-akzent-50 px-4 py-2 text-sm">
+              <span>
+                {ausgewaehlt.length === 1 ? '1 Rechnung' : `${ausgewaehlt.length} Rechnungen`} ausgewählt ·{' '}
+                <span className="font-medium tabular-nums">{euro(summeBetraege(ausgewaehlt.map((p) => p.summe)))}</span>
+              </span>
+              <span className="flex gap-2">
+                <Button variante="leise" className="px-3 py-1.5" onClick={() => setAuswahl(new Set())}>
+                  Auswahl aufheben
+                </Button>
+                <Button className="px-3 py-1.5" onClick={() => setZuZahlen(ausgewaehlt.map(alsZuZahlen))}>
+                  {ausgewaehlt.length > 1 ? 'Sammelzahlung erfassen' : 'Zahlung erfassen'}
+                </Button>
+              </span>
+            </div>
+          )}
+          <ZahlungDialog
+            rechnungen={zuZahlen}
+            onSchliessen={(erfasst) => {
+              if (erfasst) umschalten(zuZahlen.map((r) => r.id), false)
+              setZuZahlen([])
+            }}
+          />
           <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
             <table className="w-full text-sm">
               <thead className="border-b border-slate-200 bg-slate-50 text-left text-slate-600">
                 <tr>
+                  <th className="w-10 px-4 py-3">
+                    <input
+                      type="checkbox"
+                      aria-label="Alle auswählen"
+                      checked={alleSichtbarenGewaehlt}
+                      onChange={(e) => umschalten(posten.map((p) => p.rechnung_id), e.target.checked)}
+                      className="h-4 w-4 accent-akzent-600"
+                    />
+                  </th>
                   <th className="px-4 py-3 font-medium">Rechnung</th>
                   <th className="px-4 py-3 font-medium">An</th>
                   <th className="px-4 py-3 font-medium">Versendet</th>
@@ -66,7 +114,13 @@ export function OffenePostenSeite() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {posten.map((p) => (
-                  <Zeile key={p.rechnung_id} posten={p} />
+                  <Zeile
+                    key={p.rechnung_id}
+                    posten={p}
+                    ausgewaehlt={auswahl.has(p.rechnung_id)}
+                    onAuswahl={(an) => umschalten([p.rechnung_id], an)}
+                    onBezahlt={() => setZuZahlen([alsZuZahlen(p)])}
+                  />
                 ))}
               </tbody>
             </table>
@@ -141,18 +195,35 @@ function Kennzahl({ titel, anzahl, summe, warnung = false }: { titel: string; an
   )
 }
 
-function Zeile({ posten: p }: { posten: Posten }) {
-  const [modus, setModus] = useState<'bezahlt' | 'ausbuchen' | null>(null)
-  const [am, setAm] = useState(heuteIso())
+function Zeile({
+  posten: p,
+  ausgewaehlt,
+  onAuswahl,
+  onBezahlt,
+}: {
+  posten: Posten
+  ausgewaehlt: boolean
+  onAuswahl: (an: boolean) => void
+  onBezahlt: () => void
+}) {
+  const [modus, setModus] = useState<'ausbuchen' | null>(null)
   const [grund, setGrund] = useState('')
-  const bezahlt = useRechnungBezahlt()
   const ausbuchen = useAusbuchen()
   const pause = useMahnpause()
-  const fehler = bezahlt.error ?? ausbuchen.error ?? pause.error
+  const fehler = ausbuchen.error ?? pause.error
   const stand = mahnStand(p.mahnung)
   const ids = { auftragId: p.auftrag_id, rechnungId: p.rechnung_id }
   return (
-    <tr className={p.tage_ueberfaellig > 0 ? 'bg-red-50/40' : undefined}>
+    <tr className={ausgewaehlt ? 'bg-akzent-50/60' : p.tage_ueberfaellig > 0 ? 'bg-red-50/40' : undefined}>
+      <td className="px-4 py-3">
+        <input
+          type="checkbox"
+          aria-label={`${p.rechnungsnummer} auswählen`}
+          checked={ausgewaehlt}
+          onChange={(e) => onAuswahl(e.target.checked)}
+          className="h-4 w-4 accent-akzent-600"
+        />
+      </td>
       <td className="px-4 py-3">
         <a href={`/api/rechnungen/${p.rechnung_id}/pdf`} target="_blank" rel="noreferrer" className="font-medium hover:underline">
           {p.rechnungsnummer}
@@ -196,17 +267,6 @@ function Zeile({ posten: p }: { posten: Posten }) {
       </td>
       <td className="px-4 py-3 text-right tabular-nums">{euro(p.summe)}</td>
       <td className="px-4 py-3 text-right">
-        {modus === 'bezahlt' && (
-          <div className="flex items-end justify-end gap-2">
-            <Feld label="Eingang am" type="date" name={`bezahlt_${p.rechnung_id}`} value={am} onChange={(e) => setAm(e.target.value)} />
-            <Button className="px-3 py-2" disabled={bezahlt.isPending} onClick={() => bezahlt.mutate({ ...ids, am })}>
-              OK
-            </Button>
-            <Button variante="leise" className="px-2 py-2" onClick={() => setModus(null)}>
-              ×
-            </Button>
-          </div>
-        )}
         {modus === 'ausbuchen' && (
           <div className="flex items-end justify-end gap-2">
             <Feld label="Grund" name={`grund_${p.rechnung_id}`} placeholder="z. B. Nachlass überschuldet" value={grund} onChange={(e) => setGrund(e.target.value)} />
@@ -220,7 +280,7 @@ function Zeile({ posten: p }: { posten: Posten }) {
         )}
         {!modus && (
           <div className="flex flex-col items-end gap-1">
-            <Button variante="zweitrangig" className="px-3 py-1" onClick={() => setModus('bezahlt')}>
+            <Button variante="zweitrangig" className="px-3 py-1" onClick={onBezahlt}>
               Bezahlt
             </Button>
             {p.tage_ueberfaellig > 0 && (

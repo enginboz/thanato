@@ -388,6 +388,71 @@ class RechnungStatus(StrEnum):
     AUSGEBUCHT = "ausgebucht"  # uneinbringlich – eine spätere Zahlung lässt sich noch erfassen
 
 
+class ZahlungQuelle(StrEnum):
+    VON_HAND = "von_hand"
+    KONTOAUSZUG = "kontoauszug"
+
+
+class Zahlung(MandantBezogen, Zeitstempel, Base):
+    """Ein Zahlungseingang. Er kann mehrere Rechnungen begleichen (Sammelzahlung, etwa wenn ein
+    Institut mehrere Fälle auf einmal überweist)."""
+
+    __tablename__ = "zahlung"
+    __table_args__ = (
+        UniqueConstraint("mandant_id", "id"),
+        CheckConstraint("betrag > 0", name="zahlung_betrag_positiv"),
+    )
+
+    eingang_am: Mapped[date] = mapped_column(Date)
+    betrag: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    zahler: Mapped[str | None] = mapped_column(String(200))
+    """Optional – beim Kontoauszug der Name laut Bank."""
+    verwendungszweck: Mapped[str | None] = mapped_column(Text)
+    quelle: Mapped[ZahlungQuelle] = mapped_column(_enum(ZahlungQuelle))
+    benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("benutzer.id", ondelete="SET NULL")
+    )
+
+    posten: Mapped[list["Zahlungsposten"]] = relationship(
+        back_populates="zahlung",
+        primaryjoin="Zahlung.id == Zahlungsposten.zahlung_id",
+        foreign_keys="Zahlungsposten.zahlung_id",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    @property
+    def rechnungsnummern(self) -> list[str]:
+        return sorted(p.rechnung.nummer for p in self.posten)
+
+
+class Zahlungsposten(MandantBezogen, Base):
+    """Welcher Teil einer Zahlung auf welche Rechnung entfällt."""
+
+    __tablename__ = "zahlungsposten"
+    __table_args__ = (
+        UniqueConstraint("zahlung_id", "rechnung_id"),
+        _mandant_fk("zahlung_id", "zahlung", ondelete="CASCADE"),
+        _mandant_fk("rechnung_id", "rechnung"),
+    )
+
+    zahlung_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    rechnung_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    betrag: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+
+    zahlung: Mapped[Zahlung] = relationship(
+        back_populates="posten",
+        foreign_keys=[zahlung_id],
+        primaryjoin="Zahlungsposten.zahlung_id == Zahlung.id",
+        lazy="joined",
+    )
+    rechnung: Mapped["Rechnung"] = relationship(
+        back_populates="zahlungsposten",
+        foreign_keys=[rechnung_id],
+        primaryjoin="Zahlungsposten.rechnung_id == Rechnung.id",
+    )
+
+
 class Versandweg(StrEnum):
     EMAIL = "email"
     POST = "post"
@@ -454,6 +519,17 @@ class Rechnung(MandantBezogen, Zeitstempel, Base):
         order_by="Versandauftrag.erstellt_am",
         lazy="selectin",
     )
+    zahlungsposten: Mapped[list[Zahlungsposten]] = relationship(
+        back_populates="rechnung",
+        primaryjoin="Rechnung.id == Zahlungsposten.rechnung_id",
+        foreign_keys="Zahlungsposten.rechnung_id",
+        lazy="selectin",
+    )
+
+    @property
+    def zahlungen(self) -> list[Zahlung]:
+        return sorted((p.zahlung for p in self.zahlungsposten), key=lambda z: z.eingang_am)
+
     positionen: Mapped[list["Rechnungsposition"]] = relationship(
         primaryjoin="Rechnung.id == Rechnungsposition.rechnung_id",
         foreign_keys="Rechnungsposition.rechnung_id",

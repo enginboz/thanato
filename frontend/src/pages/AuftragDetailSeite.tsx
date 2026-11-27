@@ -12,13 +12,13 @@ import {
   useFahrstreckeBerechnen,
   useMahnpause,
   useMahnungenFreigeben,
-  useRechnungBezahlt,
   useRechnungErstellen,
   useRechnungStornieren,
   useRechnungsvorschau,
   useWiedervorlage,
 } from '../api/hooks'
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen, Textbereich } from '../components/ui'
+import { ZahlungDialog } from '../components/ZahlungDialog'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
 import { TON_STIL, mahnStand, mahnTermin, stufeText } from '../lib/mahnung'
@@ -763,12 +763,11 @@ function RechnungEintrag({
   rechnung: Rechnung
   aktionenErlaubt: boolean
 }) {
-  const [modus, setModus] = useState<'bezahlt' | 'storno' | null>(null)
-  const [am, setAm] = useState(heuteIso())
+  const [modus, setModus] = useState<'storno' | null>(null)
+  const [zahlen, setZahlen] = useState(false)
   const [grund, setGrund] = useState('')
-  const bezahlt = useRechnungBezahlt()
   const storno = useRechnungStornieren()
-  const fehler = bezahlt.error ?? storno.error
+  const fehler = storno.error
 
   return (
     <li className="rounded-lg border border-slate-200 p-4">
@@ -784,6 +783,13 @@ function RechnungEintrag({
             {r.ausbuchungsgrund && ` · ausgebucht am ${datum(r.ausgebucht_am)}: ${r.ausbuchungsgrund}`}
             {r.mahnpause && r.status === 'offen' && ' · Mahnen pausiert'}
           </p>
+          {r.zahlungen.map((z) => (
+            <p key={z.id} className="text-sm text-emerald-800">
+              Zahlungseingang {euro(z.betrag)} am {datum(z.eingang_am)}
+              {z.zahler && ` · ${z.zahler}`}
+              {z.rechnungsnummern.length > 1 && ` · Sammelzahlung mit ${z.rechnungsnummern.filter((n) => n !== r.nummer).join(', ')}`}
+            </p>
+          ))}
         </div>
         <div className="flex gap-2">
           <a
@@ -795,13 +801,13 @@ function RechnungEintrag({
             PDF
           </a>
           {r.status === 'ausgebucht' && !modus && (
-            <Button className="px-3 py-1.5" onClick={() => setModus('bezahlt')}>
+            <Button className="px-3 py-1.5" onClick={() => setZahlen(true)}>
               Doch bezahlt
             </Button>
           )}
           {r.status === 'offen' && aktionenErlaubt && !modus && (
             <>
-              <Button className="px-3 py-1.5" onClick={() => setModus('bezahlt')}>
+              <Button className="px-3 py-1.5" onClick={() => setZahlen(true)}>
                 Bezahlt
               </Button>
               <Button variante="gefahr" className="px-3 py-1.5" onClick={() => setModus('storno')}>
@@ -812,17 +818,6 @@ function RechnungEintrag({
         </div>
       </div>
 
-      {modus === 'bezahlt' && (
-        <div className="mt-4 flex items-end gap-3">
-          <Feld label="Zahlungseingang am" type="date" name="bezahlt_am" value={am} onChange={(e) => setAm(e.target.value)} />
-          <Button disabled={bezahlt.isPending} onClick={() => bezahlt.mutate({ auftragId, rechnungId: r.id, am }, { onSuccess: () => setModus(null) })}>
-            Bestätigen
-          </Button>
-          <Button variante="leise" onClick={() => setModus(null)}>
-            Abbrechen
-          </Button>
-        </div>
-      )}
       {modus === 'storno' && (
         <div className="mt-4 flex items-end gap-3">
           <Feld label="Grund" name="storno_grund" className="flex-1" placeholder="z. B. falscher Empfänger" value={grund} onChange={(e) => setGrund(e.target.value)} />
@@ -839,6 +834,7 @@ function RechnungEintrag({
         </div>
       )}
       {fehler && <p className="mt-2 text-sm text-red-600">{meldungAus(fehler)}</p>}
+      <ZahlungDialog rechnungen={zahlen ? [{ id: r.id, nummer: r.nummer, summe: r.summe }] : []} onSchliessen={() => setZahlen(false)} />
     </li>
   )
 }

@@ -1567,6 +1567,7 @@
           "rechnungen"
         ],
         "summary": "Bezahlt",
+        "description": "Kurzform: Zahlung über genau die Rechnungssumme (sonst POST /zahlungen).",
         "operationId": "bezahlt_api_rechnungen__rid__bezahlt_post",
         "parameters": [
           {
@@ -2725,6 +2726,76 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zahlungen": {
+      "post": {
+        "tags": [
+          "zahlungen"
+        ],
+        "summary": "Erfassen",
+        "description": "Zahlungseingang für eine oder mehrere Rechnungen.",
+        "operationId": "erfassen_api_zahlungen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ZahlungEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZahlungDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "description": "Validation Error",
@@ -5177,6 +5248,13 @@
           "mahnpause": {
             "type": "boolean",
             "title": "Mahnpause"
+          },
+          "zahlungen": {
+            "items": {
+              "$ref": "#/components/schemas/ZahlungKurz"
+            },
+            "type": "array",
+            "title": "Zahlungen"
           }
         },
         "type": "object",
@@ -5195,7 +5273,8 @@
           "storno_grund",
           "ausgebucht_am",
           "ausbuchungsgrund",
-          "mahnpause"
+          "mahnpause",
+          "zahlungen"
         ],
         "title": "RechnungDaten"
       },
@@ -5983,6 +6062,181 @@
           "am"
         ],
         "title": "WiedervorlageEingabe"
+      },
+      "ZahlungDaten": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "eingang_am": {
+            "type": "string",
+            "format": "date",
+            "title": "Eingang Am"
+          },
+          "betrag": {
+            "type": "string",
+            "title": "Betrag"
+          },
+          "zahler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zahler"
+          },
+          "verwendungszweck": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verwendungszweck"
+          },
+          "quelle": {
+            "$ref": "#/components/schemas/ZahlungQuelle"
+          },
+          "rechnungsnummern": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rechnungsnummern"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "eingang_am",
+          "betrag",
+          "zahler",
+          "verwendungszweck",
+          "quelle",
+          "rechnungsnummern"
+        ],
+        "title": "ZahlungDaten"
+      },
+      "ZahlungEingabe": {
+        "properties": {
+          "rechnung_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Rechnung Ids",
+            "description": "Mehrere = Sammelzahlung"
+          },
+          "eingang_am": {
+            "type": "string",
+            "format": "date",
+            "title": "Eingang Am"
+          },
+          "betrag": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Betrag"
+          },
+          "zahler": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zahler"
+          },
+          "abweichung_bestaetigt": {
+            "type": "boolean",
+            "title": "Abweichung Bestaetigt",
+            "description": "Betrag weicht von der Summe der Rechnungen ab – gewollt",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "rechnung_ids",
+          "eingang_am",
+          "betrag"
+        ],
+        "title": "ZahlungEingabe"
+      },
+      "ZahlungKurz": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "eingang_am": {
+            "type": "string",
+            "format": "date",
+            "title": "Eingang Am"
+          },
+          "betrag": {
+            "type": "string",
+            "title": "Betrag"
+          },
+          "zahler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zahler"
+          },
+          "quelle": {
+            "$ref": "#/components/schemas/ZahlungQuelle"
+          },
+          "rechnungsnummern": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rechnungsnummern",
+            "description": "Bei Sammelzahlungen alle beglichenen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "eingang_am",
+          "betrag",
+          "zahler",
+          "quelle",
+          "rechnungsnummern"
+        ],
+        "title": "ZahlungKurz"
+      },
+      "ZahlungQuelle": {
+        "type": "string",
+        "enum": [
+          "von_hand",
+          "kontoauszug"
+        ],
+        "title": "ZahlungQuelle"
       }
     }
   }

@@ -367,7 +367,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Bezahlt */
+        /**
+         * Bezahlt
+         * @description Kurzform: Zahlung über genau die Rechnungssumme (sonst POST /zahlungen).
+         */
         post: operations["bezahlt_api_rechnungen__rid__bezahlt_post"];
         delete?: never;
         options?: never;
@@ -679,6 +682,26 @@ export interface paths {
          *     Druckliste. Jede Rechnung für sich: Ein Fehler hält die anderen nicht auf.
          */
         post: operations["mahnungen_freigeben_api_offene_posten_mahnungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zahlungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Erfassen
+         * @description Zahlungseingang für eine oder mehrere Rechnungen.
+         */
+        post: operations["erfassen_api_zahlungen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1548,6 +1571,8 @@ export interface components {
             ausbuchungsgrund: string | null;
             /** Mahnpause */
             mahnpause: boolean;
+            /** Zahlungen */
+            zahlungen: components["schemas"]["ZahlungKurz"][];
         };
         /**
          * RechnungStatus
@@ -1836,6 +1861,79 @@ export interface components {
              */
             vermerk?: string | null;
         };
+        /** ZahlungDaten */
+        ZahlungDaten: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Eingang Am
+             * Format: date
+             */
+            eingang_am: string;
+            /** Betrag */
+            betrag: string;
+            /** Zahler */
+            zahler: string | null;
+            /** Verwendungszweck */
+            verwendungszweck: string | null;
+            quelle: components["schemas"]["ZahlungQuelle"];
+            /** Rechnungsnummern */
+            rechnungsnummern: string[];
+        };
+        /** ZahlungEingabe */
+        ZahlungEingabe: {
+            /**
+             * Rechnung Ids
+             * @description Mehrere = Sammelzahlung
+             */
+            rechnung_ids: string[];
+            /**
+             * Eingang Am
+             * Format: date
+             */
+            eingang_am: string;
+            /** Betrag */
+            betrag: number | string;
+            /** Zahler */
+            zahler?: string | null;
+            /**
+             * Abweichung Bestaetigt
+             * @description Betrag weicht von der Summe der Rechnungen ab – gewollt
+             * @default false
+             */
+            abweichung_bestaetigt: boolean;
+        };
+        /** ZahlungKurz */
+        ZahlungKurz: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Eingang Am
+             * Format: date
+             */
+            eingang_am: string;
+            /** Betrag */
+            betrag: string;
+            /** Zahler */
+            zahler: string | null;
+            quelle: components["schemas"]["ZahlungQuelle"];
+            /**
+             * Rechnungsnummern
+             * @description Bei Sammelzahlungen alle beglichenen
+             */
+            rechnungsnummern: string[];
+        };
+        /**
+         * ZahlungQuelle
+         * @enum {string}
+         */
+        ZahlungQuelle: "von_hand" | "kontoauszug";
     };
     responses: never;
     parameters: never;
@@ -3406,6 +3504,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MahnErgebnis"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    erfassen_api_zahlungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZahlungEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZahlungDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
                 };
             };
             /** @description Validation Error */

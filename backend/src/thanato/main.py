@@ -17,6 +17,7 @@ from thanato.api import (
     stammdaten,
     system,
     versand,
+    zahlungen,
 )
 from thanato.config import get_settings
 from thanato.db import assert_role_respects_rls, get_engine
@@ -63,6 +64,7 @@ def create_app(*, pruefe_db_rolle: bool = True) -> FastAPI:
     api.include_router(versand.router)
     api.include_router(einstellungen.router)
     api.include_router(offene_posten.router)
+    api.include_router(zahlungen.router)
     app.include_router(api)
 
     static_dir = get_settings().static_dir

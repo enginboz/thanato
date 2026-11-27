@@ -42,6 +42,7 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0006 – Versand über Outbox, Worker und geplante Termine](docs/adr/0006-versand-outbox.md)
 - [0007 – Mahnwesen](docs/adr/0007-mahnwesen.md)
 - [0008 – Wiedervorlage](docs/adr/0008-wiedervorlage.md)
+- [0009 – Zahlungen](docs/adr/0009-zahlungen.md)
 
 ## Was schon da ist
 
@@ -51,6 +52,8 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - **Wiedervorlage:** Datum und Notiz am Auftrag für Fälle, die warten (Angehörige unbekannt,
   Zahlung beim Amt). Fällige erscheinen über der Auftragsliste; erledigen mit Ergebnis im Verlauf
   (ADR 0008).
+- **Zahlungen:** Zahlungseingang als eigener Datensatz, einzeln oder als Sammelzahlung über mehrere
+  Rechnungen; ein abweichender Betrag muss bestätigt werden (ADR 0009).
 - **Offene Posten:** versendete, unbezahlte Rechnungen mit Tagen seit Versand und Verzug
   (30 Tage nach Zugang, bei Post mit Laufzeit) – berechnet, nie gespeichert.
 - **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist
