@@ -906,6 +906,8 @@ export interface components {
             tage_ueberfaellig: number | null;
             /** Wiedervorlage Am */
             wiedervorlage_am: string | null;
+            /** Wiedervorlage Notiz */
+            wiedervorlage_notiz: string | null;
             /** Wiedervorlage Faellig */
             wiedervorlage_faellig: boolean;
         };

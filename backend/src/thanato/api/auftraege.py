@@ -246,6 +246,7 @@ class AuftragZeile(Modell):
     summe: Decimal | None
     tage_ueberfaellig: int | None = Field(description="Nur bei versendeten, unbezahlten Rechnungen")
     wiedervorlage_am: date | None
+    wiedervorlage_notiz: str | None
     wiedervorlage_faellig: bool
 
 
@@ -442,6 +443,7 @@ def _zeile(a: Auftrag) -> AuftragZeile:
             else None
         ),
         wiedervorlage_am=a.wiedervorlage_am,
+        wiedervorlage_notiz=a.wiedervorlage_notiz,
         wiedervorlage_faellig=ist_faellig(wiedervorlage(a), date.today()),
     )
 

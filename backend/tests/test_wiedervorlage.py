@@ -130,10 +130,11 @@ def test_liste_filtert_und_sortiert_nach_termin(client: TestClient, db: Session)
     spaet = _anlegen(client, nummer=2)
     frueh = _anlegen(client, nummer=3)
     _setzen(client, spaet["id"], am=(date.today() + timedelta(days=30)).isoformat())
-    _setzen(client, frueh["id"], am=date.today().isoformat())
+    _setzen(client, frueh["id"], am=date.today().isoformat(), notiz="Kripo anrufen")
 
     liste = client.get("/api/auftraege", params={"wiedervorlage": True}).json()
     assert [(z["nummer"], z["wiedervorlage_faellig"]) for z in liste] == [(3, True), (2, False)]
+    assert [z["wiedervorlage_notiz"] for z in liste] == ["Kripo anrufen", None]
 
     alle = client.get("/api/auftraege").json()
     assert [z["nummer"] for z in alle] == [3, 2, 1]

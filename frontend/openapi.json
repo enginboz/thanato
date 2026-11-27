@@ -3532,6 +3532,17 @@
             ],
             "title": "Wiedervorlage Am"
           },
+          "wiedervorlage_notiz": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wiedervorlage Notiz"
+          },
           "wiedervorlage_faellig": {
             "type": "boolean",
             "title": "Wiedervorlage Faellig"
@@ -3549,6 +3560,7 @@
           "summe",
           "tage_ueberfaellig",
           "wiedervorlage_am",
+          "wiedervorlage_notiz",
           "wiedervorlage_faellig"
         ],
         "title": "AuftragZeile"

@@ -114,7 +114,11 @@ export function AuftraegeSeite() {
                 <th className="px-4 py-3 font-medium">Verstorbene Person</th>
                 <th className="px-4 py-3 font-medium">Rechnung an</th>
                 <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 text-right font-medium">Betrag</th>
+                {nurWiedervorlage ? (
+                  <th className="px-4 py-3 font-medium">Wiedervorlage</th>
+                ) : (
+                  <th className="px-4 py-3 text-right font-medium">Betrag</th>
+                )}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -137,13 +141,28 @@ export function AuftraegeSeite() {
                     {!!a.tage_ueberfaellig && (
                       <span className="block text-xs font-medium text-red-700">{a.tage_ueberfaellig} Tage überfällig</span>
                     )}
-                    {a.wiedervorlage_am && (
+                    {a.wiedervorlage_am && !nurWiedervorlage && (
                       <span className={`block text-xs ${a.wiedervorlage_faellig ? 'font-medium text-amber-700' : 'text-slate-500'}`}>
                         Wiedervorlage {terminText(a.wiedervorlage_am, heute)}
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{a.summe ? euro(a.summe) : '–'}</td>
+                  {nurWiedervorlage ? (
+                    <td className="max-w-xs px-4 py-3">
+                      {a.wiedervorlage_am && (
+                        <span className={`block ${a.wiedervorlage_faellig ? 'font-medium text-amber-700' : 'text-slate-600'}`}>
+                          {terminText(a.wiedervorlage_am, heute)}
+                        </span>
+                      )}
+                      {a.wiedervorlage_notiz && (
+                        <span className="line-clamp-2 text-slate-600" title={a.wiedervorlage_notiz}>
+                          {a.wiedervorlage_notiz}
+                        </span>
+                      )}
+                    </td>
+                  ) : (
+                    <td className="px-4 py-3 text-right tabular-nums">{a.summe ? euro(a.summe) : '–'}</td>
+                  )}
                 </tr>
               ))}
             </tbody>
