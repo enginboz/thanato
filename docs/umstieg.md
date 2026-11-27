@@ -15,6 +15,28 @@ Daten.
 3. Altanwendung einfrieren (keine Änderungen mehr), echter Import.
 4. Nacharbeiten in Thanato (siehe unten), danach nur noch Thanato.
 
+## Durchführung auf dem Server
+
+Die Altdatenbank wird als Kopie in den Postgres-Container von Thanato eingespielt – die laufende
+Altanwendung bleibt unberührt, der Import erreicht die Kopie im Compose-Netz. Die Rechnungs-PDFs
+werden schreibgeschützt eingebunden.
+
+```bash
+cd ~/thanato
+sudo -u postgres pg_dump --format=custom lsb_db > /tmp/lsb.dump          # nur lesend
+docker compose exec -T db createdb -U postgres lsb_alt
+docker compose exec -T db pg_restore -U postgres -d lsb_alt --no-owner --no-privileges < /tmp/lsb.dump
+rm /tmp/lsb.dump
+
+( set -a; . ./.env; set +a
+  docker compose run --rm -v <instance-Ordner der Altanwendung>:/alt:ro \
+    -e THANATO_ALT_DATABASE_URL="postgresql://postgres:$POSTGRES_ADMIN_PASSWORD@db:5432/lsb_alt" \
+    app thanato altdaten-importieren --mandant <ID> --pdf-basis /alt )   # Probelauf
+# … und nach Prüfung des Berichts derselbe Aufruf mit --ausfuehren
+```
+
+Danach die Kopie löschen: `docker compose exec -T db dropdb -U postgres lsb_alt`.
+
 ## Regeln
 
 ### Stammdaten
@@ -38,7 +60,8 @@ Namen und Adressen werden von überzähligen Leerzeichen befreit. Inaktive bleib
   gleich sind, sonst „abweichend“.
 - Fahrstrecke aus der gespeicherten Entfernung des Einsatzorts (sonst leer).
 - Verknüpfte Behörden werden zu **beteiligten Stellen**.
-- Angehörige mit allen Angaben; die markierte Rechnungsempfängerin bleibt markiert. Einträge ohne
+- Angehörige mit allen Angaben, die Anrede aus dem gespeicherten Geschlecht (weiblich → Frau,
+  männlich → Herr, sonst leer); die markierte Rechnungsempfängerin bleibt markiert. Einträge ohne
   Namen (bisher mit dem Familiennamen der verstorbenen Person adressiert) heißen „Familie
   <Nachname der verstorbenen Person>“ – so lauten Anschrift und Anrede („Guten Tag Familie …“).
 - Der Rechnungsempfänger folgt der alten **Kostenstelle**: Angehörige → die markierte bzw. erste

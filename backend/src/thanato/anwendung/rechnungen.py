@@ -58,7 +58,7 @@ def empfaenger(auftrag: Auftrag) -> tuple[list[str], str | None]:
     return wirksam.anschrift(), wirksam.email
 
 
-def _praxis_schnappschuss(s: Stammdaten) -> dict[str, Any]:
+def praxis_schnappschuss(s: Stammdaten) -> dict[str, Any]:
     return {
         "praxisname": s.praxisname,
         "berufsbezeichnung": s.berufsbezeichnung,
@@ -73,7 +73,7 @@ def _praxis_schnappschuss(s: Stammdaten) -> dict[str, Any]:
     }
 
 
-def _leistung_schnappschuss(a: Auftrag) -> dict[str, Any]:
+def leistung_schnappschuss(a: Auftrag) -> dict[str, Any]:
     return {
         "auftragsnummer": a.nummer,
         "datum": a.datum.isoformat(),
@@ -108,8 +108,8 @@ def rechnung_entwurf(
         status=RechnungStatus.OFFEN,
         empfaenger_zeilen=zeilen,
         empfaenger_email=email,
-        praxis=_praxis_schnappschuss(stammdaten),
-        leistung=_leistung_schnappschuss(auftrag),
+        praxis=praxis_schnappschuss(stammdaten),
+        leistung=leistung_schnappschuss(auftrag),
         positionen=[
             Rechnungsposition(
                 reihenfolge=i, kurz=p.kurz, beschreibung=p.beschreibung, betrag=p.betrag

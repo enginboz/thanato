@@ -104,3 +104,31 @@ def schluessel_erzeugen() -> None:
     from thanato.security import neuer_geheimschluessel
 
     typer.echo(neuer_geheimschluessel())
+
+
+@app.command("altdaten-importieren")
+def altdaten_importieren(
+    mandant_id: Annotated[uuid.UUID, typer.Option("--mandant", help="Leerer Ziel-Mandant")],
+    pdf_basis: Annotated[
+        Path, typer.Option(help="Ordner „instance“ der Altanwendung (Rechnungs-PDFs)")
+    ],
+    quelle: Annotated[
+        str,
+        typer.Option(envvar="THANATO_ALT_DATABASE_URL", help="Datenbank der Altanwendung"),
+    ],
+    ausfuehren: Annotated[
+        bool, typer.Option("--ausfuehren", help="Wirklich speichern (sonst nur Probelauf)")
+    ] = False,
+) -> None:
+    """Übernimmt die Daten der Altanwendung (docs/umstieg.md). Ohne --ausfuehren: Probelauf."""
+    from thanato.altdaten.importieren import ImportFehler, importieren
+
+    try:
+        bericht = importieren(quelle, mandant_id, pdf_basis, ausfuehren=ausfuehren)
+    except ImportFehler as e:
+        typer.echo(f"Abgebrochen: {e}", err=True)
+        raise typer.Exit(2) from e
+    for zeile in bericht.zeilen():
+        typer.echo(zeile)
+    if bericht.fehler:
+        raise typer.Exit(1)
