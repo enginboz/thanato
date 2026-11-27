@@ -28,6 +28,7 @@ from thanato.anwendung.auftraege import (
 )
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
+from thanato.api.anlagen import AnlageDaten
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
 from thanato.api.offene_posten import (
     Mahnschreiben,
@@ -234,6 +235,7 @@ class AuftragDaten(Modell):
     )
     angehoerige: list[AngehoerigerDaten]
     beteiligte: list[OrganisationDaten]
+    anlagen: list[AnlageDaten]
     empfaenger_wahl: EmpfaengerArt
     empfaenger_behoerde_id: uuid.UUID | None
     empfaenger: Empfaenger | None = Field(description="Wirksamer Empfänger; leer = noch offen")
@@ -438,6 +440,7 @@ def _daten(a: Auftrag) -> AuftragDaten:
         anfrage_geplant_fuer=_anfrage_geplant(a),
         angehoerige=[AngehoerigerDaten.model_validate(x) for x in a.angehoerige],
         beteiligte=[OrganisationDaten.model_validate(b.organisation) for b in a.beteiligungen],
+        anlagen=[AnlageDaten.aus(x) for x in a.anlagen],
         empfaenger_wahl=a.empfaenger_art,
         empfaenger_behoerde_id=a.empfaenger_behoerde_id,
         empfaenger=_empfaenger(a),

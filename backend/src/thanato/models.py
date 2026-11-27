@@ -340,6 +340,13 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
     )
     """Beteiligte Behörden und Betreuungen – etwa die Polizei, die im Sonderfall die Rechnung
     bekommt. Der Empfänger „Behörde“ wird aus ihnen gewählt."""
+    anlagen: Mapped[list["Anlage"]] = relationship(
+        primaryjoin="Auftrag.id == Anlage.auftrag_id",
+        foreign_keys="Anlage.auftrag_id",
+        cascade="all, delete-orphan",
+        order_by="Anlage.erstellt_am.desc()",
+        lazy="selectin",
+    )
     ereignisse: Mapped[list["Ereignis"]] = relationship(
         back_populates="auftrag",
         primaryjoin="Auftrag.id == Ereignis.auftrag_id",
@@ -402,6 +409,29 @@ class Beteiligung(MandantBezogen, Base):
         primaryjoin="Beteiligung.organisation_id == Organisation.id",
         lazy="joined",
     )
+
+
+class Anlage(MandantBezogen, Zeitstempel, Base):
+    """Datei zum Auftrag (Schreiben, Foto, E-Mail als .eml). Liegt in der Datenbank – damit gilt die
+    Mandantentrennung, und sie ist in der nächtlichen Sicherung."""
+
+    __tablename__ = "anlage"
+    __table_args__ = (
+        _mandant_fk("auftrag_id", "auftrag", ondelete="CASCADE"),
+        CheckConstraint("groesse >= 0", name="anlage_groesse"),
+    )
+
+    auftrag_id: Mapped[uuid.UUID] = mapped_column(index=True)
+    dateiname: Mapped[str] = mapped_column(String(255))
+    beschreibung: Mapped[str | None] = mapped_column(String(255))
+    art: Mapped[str] = mapped_column(String(20))
+    """Erkannt am Inhalt: pdf, png, jpeg, gif, webp – sonst „datei“ (nur zum Herunterladen)."""
+    groesse: Mapped[int]
+    inhalt: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("benutzer.id", ondelete="SET NULL")
+    )
+    benutzer: Mapped[Benutzer | None] = relationship(lazy="joined")
 
 
 class RechnungStatus(StrEnum):

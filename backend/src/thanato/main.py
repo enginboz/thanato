@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from thanato.api import (
     adressen,
     anfragen,
+    anlagen,
     auftraege,
     auth,
     einstellungen,
@@ -67,6 +68,7 @@ def create_app(*, pruefe_db_rolle: bool = True) -> FastAPI:
     api.include_router(offene_posten.router)
     api.include_router(zahlungen.router)
     api.include_router(anfragen.router)
+    api.include_router(anlagen.router)
     app.include_router(api)
 
     static_dir = get_settings().static_dir

@@ -62,6 +62,9 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - **Anfragen an Institute:** Vor der Rechnung bestätigen lassen, dass ein Institut wirklich
   beauftragt wurde – eine Mail je Institut mit allen Fällen, Wiedervorlage für die Antwort, bis
   dahin keine Rechnung an das Institut (ADR 0010).
+- **Anlagen:** Dateien am Auftrag (Schreiben, Fotos, E-Mails als `.eml`) in der Datenbank – mit
+  Mandantentrennung und Sicherung. Im Browser angezeigt werden nur am Inhalt erkannte PDFs und
+  Bilder, alles andere wird heruntergeladen.
 - **Offene Posten:** versendete, unbezahlte Rechnungen mit Tagen seit Versand und Verzug
   (30 Tage nach Zugang, bei Post mit Laufzeit) – berechnet, nie gespeichert.
 - **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist

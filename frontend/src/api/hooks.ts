@@ -670,3 +670,39 @@ export function useBeauftragungAntwort() {
       ]),
   })
 }
+
+// --- Anlagen -------------------------------------------------------------------------------
+
+export function useAnlageHochladen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; datei: File; beschreibung?: string }) => {
+      const params = new URLSearchParams({ dateiname: v.datei.name })
+      if (v.beschreibung?.trim()) params.set('beschreibung', v.beschreibung.trim())
+      // Rohdaten statt JSON (Dateien bis 20 MB); openapi-fetch kennt keinen Binär-Body
+      const antwort = await fetch(`/api/auftraege/${v.auftragId}/anlagen?${params}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream', 'X-Requested-With': 'thanato' },
+        body: v.datei,
+      })
+      if (!antwort.ok) {
+        if (antwort.status === 413) throw new Error('Die Datei ist zu groß (höchstens 20 MB).')
+        throw await antwort.json().catch(() => new Error('Hochladen fehlgeschlagen'))
+      }
+      return antwort.json()
+    },
+    onSuccess: (_r, v) => client.invalidateQueries({ queryKey: schluessel.auftrag(v.auftragId) }),
+  })
+}
+
+export function useAnlageLoeschen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; anlageId: string }) => {
+      const { data, error } = await api.DELETE('/api/anlagen/{anlage_id}', { params: { path: { anlage_id: v.anlageId } } })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => client.invalidateQueries({ queryKey: schluessel.auftrag(v.auftragId) }),
+  })
+}

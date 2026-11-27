@@ -4,6 +4,8 @@ import type { Auftrag, Organisation, Rechnung } from '../api/client'
 import {
   useAuftragFreigeben,
   useVersandAktion,
+  useAnlageHochladen,
+  useAnlageLoeschen,
   useAuftrag,
   useAusbuchen,
   useBeauftragungAntwort,
@@ -25,7 +27,7 @@ import { InstitutFeld } from '../components/InstitutFeld'
 import { OrganisationFormular } from '../components/OrganisationFormular'
 import { ZahlungDialog } from '../components/ZahlungDialog'
 import { meldungAus } from '../lib/fehler'
-import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
+import { datum, euro, groesse, heuteIso, zeitpunkt } from '../lib/format'
 import { TON_STIL, mahnStand, mahnTermin, stufeText } from '../lib/mahnung'
 import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 import { SCHNELLWAHL, inTagen, terminText } from '../lib/wiedervorlage'
@@ -148,10 +150,104 @@ export function AuftragDetailSeite() {
 
         <div className="space-y-6 lg:col-span-2">
           <WiedervorlageKarte auftrag={auftrag} />
+          <AnlagenKarte auftrag={auftrag} />
           <VerlaufKarte auftrag={auftrag} />
         </div>
       </div>
     </div>
+  )
+}
+
+const ART_TEXT: Record<string, string> = { pdf: 'PDF', png: 'Bild', jpeg: 'Bild', gif: 'Bild', webp: 'Bild' }
+
+/** Dateien zum Auftrag – Schreiben, Fotos, E-Mails als .eml. PDF und Bilder öffnen im Browser,
+ *  alles andere wird heruntergeladen. */
+function AnlagenKarte({ auftrag }: { auftrag: Auftrag }) {
+  const [datei, setDatei] = useState<File | null>(null)
+  const [beschreibung, setBeschreibung] = useState('')
+  const [eingabeSchluessel, setEingabeSchluessel] = useState(0)
+  const hochladen = useAnlageHochladen()
+  const loeschen = useAnlageLoeschen()
+  const fehler = hochladen.error ?? loeschen.error
+
+  return (
+    <Karte titel="Anlagen">
+      <div className="space-y-2">
+        <input
+          key={eingabeSchluessel}
+          type="file"
+          aria-label="Datei auswählen"
+          onChange={(e) => setDatei(e.target.files?.[0] ?? null)}
+          className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
+        />
+        {datei && (
+          <div className="flex flex-wrap items-end gap-2">
+            <Feld
+              label="Beschreibung (optional)"
+              name="anlage_beschreibung"
+              className="min-w-0 flex-1"
+              maxLength={255}
+              placeholder="z. B. Absage der Betreuerin"
+              value={beschreibung}
+              onChange={(e) => setBeschreibung(e.target.value)}
+            />
+            <Button
+              className="px-3 py-2"
+              disabled={hochladen.isPending}
+              onClick={() =>
+                hochladen.mutate(
+                  { auftragId: auftrag.id, datei, beschreibung },
+                  {
+                    onSuccess: () => {
+                      setDatei(null)
+                      setBeschreibung('')
+                      setEingabeSchluessel((k) => k + 1)
+                    },
+                  },
+                )
+              }
+            >
+              {hochladen.isPending ? 'Lädt hoch …' : 'Hochladen'}
+            </Button>
+          </div>
+        )}
+        {fehler && <p className="text-sm text-red-600">{meldungAus(fehler)}</p>}
+      </div>
+      {auftrag.anlagen.length > 0 && (
+        <ul className="mt-4 divide-y divide-slate-100 text-sm">
+          {auftrag.anlagen.map((a) => (
+            <li key={a.id} className="flex items-start justify-between gap-3 py-2">
+              <span className="min-w-0">
+                <a
+                  href={`/api/anlagen/${a.id}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block truncate font-medium text-akzent-700 hover:underline"
+                  title={a.dateiname}
+                >
+                  {a.dateiname}
+                </a>
+                {a.beschreibung && <span className="block text-slate-600">{a.beschreibung}</span>}
+                <span className="block text-xs text-slate-500">
+                  {ART_TEXT[a.art] ?? 'Datei (herunterladen)'} · {groesse(a.groesse)} · {zeitpunkt(a.erstellt_am)}
+                  {a.benutzer && ` · ${a.benutzer}`}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="shrink-0 text-xs text-slate-400 hover:text-red-700 hover:underline"
+                disabled={loeschen.isPending}
+                onClick={() => {
+                  if (window.confirm(`„${a.dateiname}“ löschen?`)) loeschen.mutate({ auftragId: auftrag.id, anlageId: a.id })
+                }}
+              >
+                löschen
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Karte>
   )
 }
 

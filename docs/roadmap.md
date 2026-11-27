@@ -11,7 +11,7 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 | 2c | Mahnwesen: Zahlungserinnerung und Mahnung mit Freigabe (E-Mail am nächsten Werktag, Brief über Druckliste), nur Angehörige, ohne Gebühren, Mahnpause, Ausbuchen | ✅ |
 | 2d | Betrieb auf dem Pi (HTTPS, nächtliche Sicherung) und Datenmigration aus der Altanwendung → **Umstieg** | ✅ |
 | 3 | Zahlungen erfassen und Sammelzahlungen, nach Actual Budget buchen, Abgleich mit dem Kontoauszug (CSV) | ✅ |
-| 4 | Anfragen an Institute ✅, Anlagen | 🚧 |
+| 4 | Anfragen an Institute (automatisch, gebündelt je Institut), Anlagen | ✅ |
 | 5 | Öffentliche Demo, Fallstudie, Screencast | |
 | 6+ | KI: Erfassung aus Fotos (mit Eval-Suite), Zahlungsabgleich, MCP-Server | |
 

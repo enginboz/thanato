@@ -3453,6 +3453,229 @@
           }
         }
       }
+    },
+    "/api/auftraege/{aid}/anlagen": {
+      "post": {
+        "tags": [
+          "anlagen"
+        ],
+        "summary": "Hochladen",
+        "description": "Datei als Rohdaten im Body; Name und Beschreibung als Parameter.",
+        "operationId": "hochladen_api_auftraege__aid__anlagen_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "dateiname",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 1000,
+              "title": "Dateiname"
+            }
+          },
+          {
+            "name": "beschreibung",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 255
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Beschreibung"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "contentMediaType": "application/octet-stream",
+                "default": "",
+                "title": "Inhalt",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnlageDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/anlagen/{anlage_id}": {
+      "get": {
+        "tags": [
+          "anlagen"
+        ],
+        "summary": "Abrufen",
+        "description": "PDF und Bilder (am Inhalt erkannt) im Browser, alles andere nur zum Herunterladen.",
+        "operationId": "abrufen_api_anlagen__anlage_id__get",
+        "parameters": [
+          {
+            "name": "anlage_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Anlage Id"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "anlagen"
+        ],
+        "summary": "Loeschen",
+        "operationId": "loeschen_api_anlagen__anlage_id__delete",
+        "parameters": [
+          {
+            "name": "anlage_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Anlage Id"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4104,6 +4327,65 @@
         ],
         "title": "AngehoerigerEingabe"
       },
+      "AnlageDaten": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dateiname": {
+            "type": "string",
+            "title": "Dateiname"
+          },
+          "beschreibung": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beschreibung"
+          },
+          "art": {
+            "type": "string",
+            "title": "Art"
+          },
+          "groesse": {
+            "type": "integer",
+            "title": "Groesse"
+          },
+          "erstellt_am": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Erstellt Am"
+          },
+          "benutzer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benutzer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dateiname",
+          "beschreibung",
+          "art",
+          "groesse",
+          "erstellt_am",
+          "benutzer"
+        ],
+        "title": "AnlageDaten"
+      },
       "Anrede": {
         "type": "string",
         "enum": [
@@ -4350,6 +4632,13 @@
             "type": "array",
             "title": "Beteiligte"
           },
+          "anlagen": {
+            "items": {
+              "$ref": "#/components/schemas/AnlageDaten"
+            },
+            "type": "array",
+            "title": "Anlagen"
+          },
           "empfaenger_wahl": {
             "$ref": "#/components/schemas/EmpfaengerArt"
           },
@@ -4463,6 +4752,7 @@
           "anfrage_geplant_fuer",
           "angehoerige",
           "beteiligte",
+          "anlagen",
           "empfaenger_wahl",
           "empfaenger_behoerde_id",
           "empfaenger",

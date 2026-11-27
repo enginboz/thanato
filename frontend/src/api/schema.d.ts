@@ -856,6 +856,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/anlagen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hochladen
+         * @description Datei als Rohdaten im Body; Name und Beschreibung als Parameter.
+         */
+        post: operations["hochladen_api_auftraege__aid__anlagen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/anlagen/{anlage_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Abrufen
+         * @description PDF und Bilder (am Inhalt erkannt) im Browser, alles andere nur zum Herunterladen.
+         */
+        get: operations["abrufen_api_anlagen__anlage_id__get"];
+        put?: never;
+        post?: never;
+        /** Loeschen */
+        delete: operations["loeschen_api_anlagen__anlage_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1069,6 +1110,29 @@ export interface components {
             /** Email */
             email?: string | null;
         };
+        /** AnlageDaten */
+        AnlageDaten: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Dateiname */
+            dateiname: string;
+            /** Beschreibung */
+            beschreibung: string | null;
+            /** Art */
+            art: string;
+            /** Groesse */
+            groesse: number;
+            /**
+             * Erstellt Am
+             * Format: date-time
+             */
+            erstellt_am: string;
+            /** Benutzer */
+            benutzer: string | null;
+        };
         /**
          * Anrede
          * @enum {string}
@@ -1161,6 +1225,8 @@ export interface components {
             angehoerige: components["schemas"]["AngehoerigerDaten"][];
             /** Beteiligte */
             beteiligte: components["schemas"]["OrganisationDaten"][];
+            /** Anlagen */
+            anlagen: components["schemas"]["AnlageDaten"][];
             empfaenger_wahl: components["schemas"]["EmpfaengerArt"];
             /** Empfaenger Behoerde Id */
             empfaenger_behoerde_id: string | null;
@@ -4420,6 +4486,121 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hochladen_api_auftraege__aid__anlagen_post: {
+        parameters: {
+            query: {
+                dateiname: string;
+                beschreibung?: string | null;
+            };
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnlageDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    abrufen_api_anlagen__anlage_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anlage_id: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    loeschen_api_anlagen__anlage_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                anlage_id: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
