@@ -20,6 +20,21 @@ export const schluessel = {
   vorschau: (id: string) => ['auftraege', id, 'vorschau'] as const,
 }
 
+// --- System --------------------------------------------------------------------------------
+
+/** Version, Lizenz und Quellcode der Instanz (für den Hinweis im Fuß, AGPL § 13). */
+export function useInfo() {
+  return useQuery({
+    queryKey: ['info'] as const,
+    queryFn: async () => {
+      const { data } = await api.GET('/api/info')
+      if (!data) throw new Error('Info konnte nicht geladen werden')
+      return data
+    },
+    staleTime: Infinity,
+  })
+}
+
 // --- Anmeldung -----------------------------------------------------------------------------
 
 export function useIch() {

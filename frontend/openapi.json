@@ -26,6 +26,28 @@
         }
       }
     },
+    "/api/info": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Info",
+        "description": "Version, Lizenz und Quellcode – ohne Anmeldung (AGPL § 13).",
+        "operationId": "info_api_info_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Info"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -5663,6 +5685,29 @@
           "mandant"
         ],
         "title": "Ich"
+      },
+      "Info": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "lizenz": {
+            "type": "string",
+            "title": "Lizenz"
+          },
+          "quellcode_url": {
+            "type": "string",
+            "title": "Quellcode Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "lizenz",
+          "quellcode_url"
+        ],
+        "title": "Info"
       },
       "InstitutRechnungen": {
         "type": "string",

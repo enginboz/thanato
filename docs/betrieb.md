@@ -23,6 +23,8 @@ THANATO_NOMINATIM_USER_AGENT=Thanato/1.0 (<Kontakt-E-Mail>)
 # E-Mail-Versand: ohne diese beiden Zeilen wird nichts verschickt (Fake-Modus)
 THANATO_MAILVERSAND=smtp
 THANATO_GEHEIMSCHLUESSEL=<Ausgabe von: docker run --rm ghcr.io/enginboz/thanato thanato schluessel-erzeugen>
+# Nur bei einer eigenen, veränderten Fassung (AGPL § 13: Link „Quellcode“ im Fuß der App):
+# THANATO_QUELLCODE_URL=https://github.com/<ihr-konto>/thanato
 ENV
 chmod 600 .env
 docker compose -f compose.prod.yaml up -d

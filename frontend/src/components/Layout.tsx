@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router'
-import { useIch, useLogout } from '../api/hooks'
+import { useIch, useInfo, useLogout } from '../api/hooks'
 import { Button } from './ui'
 
 const navigation = [
@@ -14,10 +14,11 @@ const navigation = [
 export function Layout() {
   const { data: ich } = useIch()
   const logout = useLogout()
+  const { data: info } = useInfo()
   const { pathname } = useLocation()
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
           <span className="flex items-center gap-2 font-semibold">
@@ -49,9 +50,21 @@ export function Layout() {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <Outlet />
       </main>
+      {info && (
+        <footer className="mx-auto w-full max-w-6xl px-6 pb-6 text-xs text-slate-400">
+          Thanato {info.version} · freie Software unter der{' '}
+          <a href="https://www.gnu.org/licenses/agpl-3.0.html" className="underline hover:text-slate-600">
+            AGPL-3.0
+          </a>{' '}
+          ·{' '}
+          <a href={info.quellcode_url} className="underline hover:text-slate-600">
+            Quellcode
+          </a>
+        </footer>
+      )}
     </div>
   )
 }

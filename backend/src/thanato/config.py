@@ -36,6 +36,10 @@ class Settings(BaseSettings):
     """Fernet-Schlüssel für Zugangsdaten in der Datenbank (SMTP-Passwort).
     Erzeugen mit `thanato schluessel-erzeugen`."""
 
+    quellcode_url: str = "https://github.com/enginboz/thanato"
+    """Wo der Quellcode dieser Instanz liegt – in der App verlinkt (AGPL § 13). Wer Thanato
+    verändert und anderen über das Netz anbietet, trägt hier seine eigene Fassung ein."""
+
     adresspruefung: Literal["aus", "nominatim", "fake"] | None = None
     """Adressprüfung beim Ausfüllen. Ohne Angabe folgt sie `entfernung`
     (`ors` → `nominatim`, `fake` → `fake`, `aus` → `aus`)."""
