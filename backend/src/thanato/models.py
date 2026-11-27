@@ -407,6 +407,7 @@ class Zahlung(MandantBezogen, Zeitstempel, Base):
     __tablename__ = "zahlung"
     __table_args__ = (
         UniqueConstraint("mandant_id", "id"),
+        UniqueConstraint("mandant_id", "bank_schluessel"),
         CheckConstraint("betrag > 0", name="zahlung_betrag_positiv"),
     )
 
@@ -416,6 +417,8 @@ class Zahlung(MandantBezogen, Zeitstempel, Base):
     """Optional – beim Kontoauszug der Name laut Bank."""
     verwendungszweck: Mapped[str | None] = mapped_column(Text)
     quelle: Mapped[ZahlungQuelle] = mapped_column(_enum(ZahlungQuelle))
+    bank_schluessel: Mapped[str | None] = mapped_column(String(64))
+    """Fingerabdruck der Bankzeile (Kontoauszug) – dieselbe Zeile wird nie zweimal übernommen."""
     benutzer_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("benutzer.id", ondelete="SET NULL")
     )

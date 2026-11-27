@@ -56,6 +56,7 @@ ignore = [
 "tests/**" = ["S101", "S105", "S106"]
 "migrations/**" = ["N999"]
 "src/thanato/demo.py" = ["S311"]  # Zufall nur für erfundene Demodaten
+"tests/test_kontoauszug.py" = ["E501"]  # Testdaten bilden Zeilen des Bank-Exports 1:1 nach
 
 [tool.mypy]
 strict = true

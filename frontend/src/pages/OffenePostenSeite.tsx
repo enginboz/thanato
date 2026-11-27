@@ -35,6 +35,14 @@ export function OffenePostenSeite() {
       <Seitenkopf
         titel="Offene Posten"
         unterzeile="Versendete Rechnungen, die noch nicht bezahlt sind. Überfällig ab 30 Tagen nach Zugang (Post: +3 Tage Laufzeit)."
+        aktion={
+          <Link
+            to="/offene-posten/kontoauszug"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Kontoauszug abgleichen
+          </Link>
+        }
       />
 
       {data.anzahl_mahnung_faellig > 0 && <MahnungenFaellig posten={data.posten.filter((p) => p.mahnung.faellig)} />}

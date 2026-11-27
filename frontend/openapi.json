@@ -3113,6 +3113,144 @@
           }
         }
       }
+    },
+    "/api/zahlungen/kontoauszug/pruefen": {
+      "post": {
+        "tags": [
+          "zahlungen"
+        ],
+        "summary": "Kontoauszug Pruefen",
+        "description": "Liest den Auszug und schlägt Zuordnungen vor – speichert nichts. Die Datei verlässt den\nArbeitsspeicher nicht; nur später übernommene Zahlungen werden gespeichert.",
+        "operationId": "kontoauszug_pruefen_api_zahlungen_kontoauszug_pruefen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuszugEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuszugZeile"
+                  },
+                  "title": "Response Kontoauszug Pruefen Api Zahlungen Kontoauszug Pruefen Post"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/zahlungen/kontoauszug/uebernehmen": {
+      "post": {
+        "tags": [
+          "zahlungen"
+        ],
+        "summary": "Kontoauszug Uebernehmen",
+        "description": "Erfasst die bestätigten Zuordnungen als Zahlungen – jede für sich: Ein Fehler hält die\nanderen nicht auf. Der Fingerabdruck wird hier neu berechnet, nicht vom Browser übernommen.",
+        "operationId": "kontoauszug_uebernehmen_api_zahlungen_kontoauszug_uebernehmen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UebernahmeEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UebernahmeErgebnis"
+                  },
+                  "title": "Response Kontoauszug Uebernehmen Api Zahlungen Kontoauszug Uebernehmen Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4200,6 +4338,133 @@
           "versand_ids"
         ],
         "title": "Auswahl"
+      },
+      "AuszugEingabe": {
+        "properties": {
+          "inhalt": {
+            "type": "string",
+            "maxLength": 7000000,
+            "title": "Inhalt",
+            "description": "CSV-Datei der Bank, Base64-kodiert"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inhalt"
+        ],
+        "title": "AuszugEingabe"
+      },
+      "AuszugRechnung": {
+        "properties": {
+          "rechnung_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Rechnung Id"
+          },
+          "nummer": {
+            "type": "string",
+            "title": "Nummer"
+          },
+          "summe": {
+            "type": "string",
+            "title": "Summe"
+          },
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rechnung_id",
+          "nummer",
+          "summe",
+          "auftrag_id",
+          "verstorbene"
+        ],
+        "title": "AuszugRechnung"
+      },
+      "AuszugZeile": {
+        "properties": {
+          "schluessel": {
+            "type": "string",
+            "title": "Schluessel"
+          },
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "zweck": {
+            "type": "string",
+            "title": "Zweck"
+          },
+          "betrag": {
+            "type": "string",
+            "title": "Betrag"
+          },
+          "saldo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo"
+          },
+          "treffer": {
+            "type": "string",
+            "enum": [
+              "sicher",
+              "vermutlich",
+              "keine",
+              "uebernommen"
+            ],
+            "title": "Treffer"
+          },
+          "hinweis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hinweis"
+          },
+          "rechnungen": {
+            "items": {
+              "$ref": "#/components/schemas/AuszugRechnung"
+            },
+            "type": "array",
+            "title": "Rechnungen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schluessel",
+          "datum",
+          "name",
+          "zweck",
+          "betrag",
+          "saldo",
+          "treffer",
+          "hinweis",
+          "rechnungen"
+        ],
+        "title": "AuszugZeile"
       },
       "Bereit": {
         "properties": {
@@ -6082,6 +6347,119 @@
           "ssl"
         ],
         "title": "TlsModus"
+      },
+      "Uebernahme": {
+        "properties": {
+          "datum": {
+            "type": "string",
+            "format": "date",
+            "title": "Datum"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "zweck": {
+            "type": "string",
+            "title": "Zweck"
+          },
+          "art": {
+            "type": "string",
+            "title": "Art",
+            "default": "Gutschrift"
+          },
+          "betrag": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Betrag"
+          },
+          "saldo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saldo"
+          },
+          "rechnung_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Rechnung Ids"
+          },
+          "abweichung_bestaetigt": {
+            "type": "boolean",
+            "title": "Abweichung Bestaetigt",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "datum",
+          "name",
+          "zweck",
+          "betrag",
+          "saldo",
+          "rechnung_ids"
+        ],
+        "title": "Uebernahme"
+      },
+      "UebernahmeEingabe": {
+        "properties": {
+          "zeilen": {
+            "items": {
+              "$ref": "#/components/schemas/Uebernahme"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Zeilen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "zeilen"
+        ],
+        "title": "UebernahmeEingabe"
+      },
+      "UebernahmeErgebnis": {
+        "properties": {
+          "schluessel": {
+            "type": "string",
+            "title": "Schluessel"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "meldung": {
+            "type": "string",
+            "title": "Meldung"
+          }
+        },
+        "type": "object",
+        "required": [
+          "schluessel",
+          "ok",
+          "meldung"
+        ],
+        "title": "UebernahmeErgebnis"
       },
       "Uebersicht": {
         "properties": {

@@ -3,6 +3,7 @@
 from datetime import UTC, date, datetime
 from decimal import Decimal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from thanato.anwendung.auftraege import protokolliere
@@ -32,6 +33,7 @@ def zahlung_erfassen(
     zahler: str | None = None,
     verwendungszweck: str | None = None,
     quelle: ZahlungQuelle = ZahlungQuelle.VON_HAND,
+    bank_schluessel: str | None = None,
     abweichung_bestaetigt: bool = False,
 ) -> Zahlung:
     """Ein Zahlungseingang für eine oder mehrere Rechnungen (Sammelzahlung)."""
@@ -43,7 +45,12 @@ def zahlung_erfassen(
             raise FachlicherFehler(f"Rechnung {r.nummer} ist nicht offen.")
     zuordnung = zuordnen(betrag, [r.summe for r in rechnungen], abweichung_bestaetigt)
 
+    if bank_schluessel and db.scalar(
+        select(Zahlung.id).where(Zahlung.bank_schluessel == bank_schluessel)
+    ):
+        raise FachlicherFehler("Diese Zahlung aus dem Kontoauszug ist schon übernommen.")
     zahlung = Zahlung(
+        bank_schluessel=bank_schluessel,
         eingang_am=eingang_am,
         betrag=betrag,
         zahler=zahler,

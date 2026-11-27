@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import {
   api,
   type ActualEingabe,
+  type Uebernahme,
   type MailEingabe,
   type AuftragEingabe,
   type AuftragStatus,
@@ -581,6 +582,36 @@ export function useErneutBuchen() {
       Promise.all([
         client.invalidateQueries({ queryKey: buchungenSchluessel }),
         client.invalidateQueries({ queryKey: schluessel.auftraege }),
+      ]),
+  })
+}
+
+// --- Kontoauszug ---------------------------------------------------------------------------
+
+export function useKontoauszugPruefen() {
+  return useMutation({
+    mutationFn: async (inhalt: string) => {
+      const { data, error } = await api.POST('/api/zahlungen/kontoauszug/pruefen', { body: { inhalt } })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useKontoauszugUebernehmen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (zeilen: Uebernahme[]) => {
+      const { data, error } = await api.POST('/api/zahlungen/kontoauszug/uebernehmen', { body: { zeilen } })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: schluessel.auftraege }),
+        client.invalidateQueries({ queryKey: offenePostenSchluessel }),
+        client.invalidateQueries({ queryKey: ['zahlungen'] }),
+        client.invalidateQueries({ queryKey: ['versand'] }),
       ]),
   })
 }

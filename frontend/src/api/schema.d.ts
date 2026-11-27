@@ -770,6 +770,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/zahlungen/kontoauszug/pruefen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kontoauszug Pruefen
+         * @description Liest den Auszug und schlägt Zuordnungen vor – speichert nichts. Die Datei verlässt den
+         *     Arbeitsspeicher nicht; nur später übernommene Zahlungen werden gespeichert.
+         */
+        post: operations["kontoauszug_pruefen_api_zahlungen_kontoauszug_pruefen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/zahlungen/kontoauszug/uebernehmen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kontoauszug Uebernehmen
+         * @description Erfasst die bestätigten Zuordnungen als Zahlungen – jede für sich: Ein Fehler hält die
+         *     anderen nicht auf. Der Fingerabdruck wird hier neu berechnet, nicht vom Browser übernommen.
+         */
+        post: operations["kontoauszug_uebernehmen_api_zahlungen_kontoauszug_uebernehmen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1098,6 +1140,60 @@ export interface components {
         Auswahl: {
             /** Versand Ids */
             versand_ids: string[];
+        };
+        /** AuszugEingabe */
+        AuszugEingabe: {
+            /**
+             * Inhalt
+             * @description CSV-Datei der Bank, Base64-kodiert
+             */
+            inhalt: string;
+        };
+        /** AuszugRechnung */
+        AuszugRechnung: {
+            /**
+             * Rechnung Id
+             * Format: uuid
+             */
+            rechnung_id: string;
+            /** Nummer */
+            nummer: string;
+            /** Summe */
+            summe: string;
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Verstorbene */
+            verstorbene: string;
+        };
+        /** AuszugZeile */
+        AuszugZeile: {
+            /** Schluessel */
+            schluessel: string;
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Name */
+            name: string;
+            /** Zweck */
+            zweck: string;
+            /** Betrag */
+            betrag: string;
+            /** Saldo */
+            saldo: string | null;
+            /**
+             * Treffer
+             * @enum {string}
+             */
+            treffer: "sicher" | "vermutlich" | "keine" | "uebernommen";
+            /** Hinweis */
+            hinweis: string | null;
+            /** Rechnungen */
+            rechnungen: components["schemas"]["AuszugRechnung"][];
         };
         /**
          * Bereit
@@ -1826,6 +1922,48 @@ export interface components {
          * @enum {string}
          */
         TlsModus: "starttls" | "ssl";
+        /** Uebernahme */
+        Uebernahme: {
+            /**
+             * Datum
+             * Format: date
+             */
+            datum: string;
+            /** Name */
+            name: string;
+            /** Zweck */
+            zweck: string;
+            /**
+             * Art
+             * @default Gutschrift
+             */
+            art: string;
+            /** Betrag */
+            betrag: number | string;
+            /** Saldo */
+            saldo: number | string | null;
+            /** Rechnung Ids */
+            rechnung_ids: string[];
+            /**
+             * Abweichung Bestaetigt
+             * @default false
+             */
+            abweichung_bestaetigt: boolean;
+        };
+        /** UebernahmeEingabe */
+        UebernahmeEingabe: {
+            /** Zeilen */
+            zeilen: components["schemas"]["Uebernahme"][];
+        };
+        /** UebernahmeErgebnis */
+        UebernahmeErgebnis: {
+            /** Schluessel */
+            schluessel: string;
+            /** Ok */
+            ok: boolean;
+            /** Meldung */
+            meldung: string;
+        };
         /** Uebersicht */
         Uebersicht: {
             /** Bereit */
@@ -3905,6 +4043,85 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_pruefen_api_zahlungen_kontoauszug_pruefen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AuszugEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuszugZeile"][];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    kontoauszug_uebernehmen_api_zahlungen_kontoauszug_uebernehmen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UebernahmeEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UebernahmeErgebnis"][];
                 };
             };
             /** @description Validation Error */

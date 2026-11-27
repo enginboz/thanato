@@ -41,6 +41,18 @@ neu angelegt werden; die ID wird beim Buchen über den Namen nachgeschlagen.
   Korrektur erneut buchen. Ein Verbindungstest prüft Konto und Kategorien des laufenden Jahres.
 - Angebunden über `actualpy` hinter einem Port, mit Fake für Tests und Demo.
 
+**Abgleich mit dem Kontoauszug** (CSV der Bank, `domain/kontoauszug.py`). Berücksichtigt werden nur
+Gutschriften. Rechnungsnummern im Verwendungszweck werden tolerant erkannt (`LS-1337`, `LS 869`,
+`NR. LS-1352 … NR. LS-1370`; ein folgendes Datum zählt nicht als Version), eine alte Nummer nach
+Storno und Neuausstellung führt zur offenen Rechnung desselben Auftrags. *Sicher* ist eine Zuordnung,
+wenn die Summe passt; *vermutlich*, wenn der Betrag abweicht oder ohne Nummer genau eine Rechnung
+über den Betrag offen ist – diese übernimmt nur, wer sie selbst auswählt.
+
+- **Datenschutz:** Der Auszug enthält alle Kontobewegungen. Er wird nur im Arbeitsspeicher
+  ausgewertet; gespeichert werden allein übernommene Zahlungen (mit Bankname und Zweck).
+- **Keine Doppelten:** Jede Bankzeile hat einen Fingerabdruck (Datum, Name, Zweck, Betrag, Saldo);
+  eine schon übernommene Zeile wird erkannt und nicht erneut erfasst.
+
 ## Konsequenzen
 - Die Buchung nach Actual (nächster Schritt) hängt an der Zahlung, nicht an der Rechnung: eine
   Sammelzahlung wird eine Buchung, wie auf dem Konto.
