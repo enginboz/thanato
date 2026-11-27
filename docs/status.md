@@ -58,6 +58,20 @@ Rechnungen sind unveränderlich. Pro Auftrag gibt es höchstens eine nicht storn
 Die Abstände sind Praxiseinstellungen. Mahnschreiben ändern weder Rechnung noch Auftragsstatus
 (ADR 0007).
 
+## Wiedervorlage
+
+Kein Status, sondern ein Datum mit Notiz am Auftrag: „hier muss ich mich wieder kümmern“, z. B.
+Angehörige beim Nachlassgericht erfragen oder beim Amt nach dem Stand einer Zahlung fragen. Sie
+passt zu jedem Status und löst nichts aus (ADR 0008).
+
+| Angabe | Regel |
+|---|---|
+| **fällig** | ab dem Tag der Wiedervorlage. Fällige erscheinen als Hinweis über der Auftragsliste; der Filter „Wiedervorlage“ zeigt alle, früheste zuerst. |
+| **erledigt** | mit Ergebnis im Verlauf, auf Wunsch gleich mit neuem Termin. Ein Zahlungseingang erledigt sie automatisch. |
+
+Mahnpause und Wiedervorlage sind getrennte Schalter: Die Mahnpause hält das Mahnwesen an, die
+Wiedervorlage erinnert die Praxis.
+
 ## Versandauftrag
 
 Jede Rechnung, Zahlungserinnerung und Mahnung geht als Versandauftrag über die Outbox (ADR 0006).

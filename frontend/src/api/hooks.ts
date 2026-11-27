@@ -115,12 +115,13 @@ export function useOrganisationSpeichern() {
 
 // --- Aufträge ------------------------------------------------------------------------------
 
-export function useAuftraege(status?: AuftragStatus, suche?: string) {
+/** `wiedervorlage`: nur Aufträge mit Wiedervorlage, früheste zuerst. */
+export function useAuftraege(status?: AuftragStatus, suche?: string, wiedervorlage = false) {
   return useQuery({
-    queryKey: [...schluessel.auftraege, 'liste', status ?? 'alle', suche ?? ''],
+    queryKey: [...schluessel.auftraege, 'liste', status ?? 'alle', suche ?? '', wiedervorlage],
     queryFn: async () => {
       const { data, error } = await api.GET('/api/auftraege', {
-        params: { query: { status, suche: suche || undefined } },
+        params: { query: { status, suche: suche || undefined, wiedervorlage: wiedervorlage || undefined } },
       })
       if (error) throw error
       return data
@@ -236,6 +237,21 @@ export function useRechnungErstellen() {
       const { data, error } = await api.POST('/api/auftraege/{aid}/rechnungen', {
         params: { path: { aid: v.auftragId } },
         body: { rechnungsdatum: v.rechnungsdatum, fahrtkosten_abweichend: v.fahrtkosten || null },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_r, v) => neuLaden(v.auftragId),
+  })
+}
+
+export function useWiedervorlage() {
+  const neuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; am: string | null; notiz?: string; vermerk?: string }) => {
+      const { data, error } = await api.PUT('/api/auftraege/{aid}/wiedervorlage', {
+        params: { path: { aid: v.auftragId } },
+        body: { am: v.am, notiz: v.notiz || null, vermerk: v.vermerk || null },
       })
       if (error) throw error
       return data

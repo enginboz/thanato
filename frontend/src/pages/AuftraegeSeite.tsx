@@ -3,24 +3,33 @@ import { Link, useNavigate } from 'react-router'
 import type { AuftragStatus } from '../api/client'
 import { useAuftraege, useOffenePosten, useStammdaten } from '../api/hooks'
 import { Button, Hinweis, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
-import { datum, euro } from '../lib/format'
+import { datum, euro, heuteIso } from '../lib/format'
+import { anzahlFaellig, terminText } from '../lib/wiedervorlage'
 
-const FILTER: { wert?: AuftragStatus; text: string }[] = [
+type Filter = AuftragStatus | 'wiedervorlage'
+
+const FILTER: { wert?: Filter; text: string }[] = [
   { text: 'Alle' },
   { wert: 'erfasst', text: 'Erfasst' },
   { wert: 'freigegeben', text: 'Freigegeben' },
   { wert: 'versendet', text: 'Versendet' },
   { wert: 'bezahlt', text: 'Bezahlt' },
   { wert: 'ausgebucht', text: 'Ausgebucht' },
+  { wert: 'wiedervorlage', text: 'Wiedervorlage' },
 ]
 
 export function AuftraegeSeite() {
-  const [status, setStatus] = useState<AuftragStatus | undefined>()
+  const [filter, setFilter] = useState<Filter | undefined>()
   const [suche, setSuche] = useState('')
-  const { data: auftraege, isLoading, isFetching } = useAuftraege(status, suche.trim())
+  const nurWiedervorlage = filter === 'wiedervorlage'
+  const status = nurWiedervorlage ? undefined : filter
+  const { data: auftraege, isLoading, isFetching } = useAuftraege(status, suche.trim(), nurWiedervorlage)
+  const { data: wiedervorlagen } = useAuftraege(undefined, '', true)
+  const faellig = anzahlFaellig(wiedervorlagen)
   const { data: stammdaten, isLoading: stammdatenLaden } = useStammdaten()
   const { data: offen } = useOffenePosten()
   const navigate = useNavigate()
+  const heute = heuteIso()
 
   return (
     <div className="space-y-6">
@@ -52,15 +61,24 @@ export function AuftraegeSeite() {
         </Link>
       )}
 
+      {faellig > 0 && !nurWiedervorlage && (
+        <button
+          onClick={() => setFilter('wiedervorlage')}
+          className="block w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-800 hover:bg-amber-100"
+        >
+          <strong>{faellig === 1 ? '1 Wiedervorlage ist' : `${faellig} Wiedervorlagen sind`} fällig</strong> – anzeigen →
+        </button>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist">
           {FILTER.map((f) => (
             <button
               key={f.text}
               role="tab"
-              aria-selected={status === f.wert}
-              onClick={() => setStatus(f.wert)}
-              className={`rounded-md px-3 py-1.5 text-sm ${status === f.wert ? 'bg-slate-100 font-medium' : 'text-slate-600 hover:text-slate-900'}`}
+              aria-selected={filter === f.wert}
+              onClick={() => setFilter(f.wert)}
+              className={`rounded-md px-3 py-1.5 text-sm ${filter === f.wert ? 'bg-slate-100 font-medium' : 'text-slate-600 hover:text-slate-900'}`}
             >
               {f.text}
             </button>
@@ -81,8 +99,8 @@ export function AuftraegeSeite() {
         <Laedt />
       ) : !auftraege?.length ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
-          <p className="font-medium">{suche || status ? 'Keine passenden Aufträge' : 'Noch keine Aufträge'}</p>
-          {!suche && !status && (
+          <p className="font-medium">{suche || filter ? 'Keine passenden Aufträge' : 'Noch keine Aufträge'}</p>
+          {!suche && !filter && (
             <p className="mt-1 text-sm text-slate-500">Lege die erste Leichenschau über „Neuer Auftrag“ an.</p>
           )}
         </div>
@@ -118,6 +136,11 @@ export function AuftraegeSeite() {
                     <StatusAbzeichen status={a.status} />
                     {!!a.tage_ueberfaellig && (
                       <span className="block text-xs font-medium text-red-700">{a.tage_ueberfaellig} Tage überfällig</span>
+                    )}
+                    {a.wiedervorlage_am && (
+                      <span className={`block text-xs ${a.wiedervorlage_faellig ? 'font-medium text-amber-700' : 'text-slate-500'}`}>
+                        Wiedervorlage {terminText(a.wiedervorlage_am, heute)}
+                      </span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums">{a.summe ? euro(a.summe) : '–'}</td>

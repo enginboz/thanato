@@ -40,12 +40,16 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0005 – Gebührenberechnung und unveränderliche Rechnungen](docs/adr/0005-gebuehrenberechnung.md)
 - [0006 – Versand über Outbox, Worker und geplante Termine](docs/adr/0006-versand-outbox.md)
 - [0007 – Mahnwesen](docs/adr/0007-mahnwesen.md)
+- [0008 – Wiedervorlage](docs/adr/0008-wiedervorlage.md)
 
 ## Was schon da ist
 
 - **Mahnwesen mit Augenmaß:** Zahlungserinnerung 10 Tage nach Ablauf des Zahlungsziels, Mahnung
   nach Ablauf der neuen Frist – nur an Angehörige, ohne Gebühren, immer erst nach Freigabe. Danach
   von Hand ausbuchen; eine spätere Zahlung lässt sich weiterhin erfassen (ADR 0007).
+- **Wiedervorlage:** Datum und Notiz am Auftrag für Fälle, die warten (Angehörige unbekannt,
+  Zahlung beim Amt). Fällige erscheinen über der Auftragsliste; erledigen mit Ergebnis im Verlauf
+  (ADR 0008).
 - **Offene Posten:** versendete, unbezahlte Rechnungen mit Tagen seit Versand und Verzug
   (30 Tage nach Zugang, bei Post mit Laufzeit) – berechnet, nie gespeichert.
 - **Versand mit Freigabe:** Rechnungen werden geprüft und freigegeben und gehen nach einer Wartefrist

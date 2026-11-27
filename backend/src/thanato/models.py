@@ -226,6 +226,9 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
     )
     besondere_umstaende: Mapped[bool] = mapped_column(default=False)
     bemerkung: Mapped[str | None] = mapped_column(Text)
+    wiedervorlage_am: Mapped[date | None] = mapped_column(Date)
+    """Wann sich die Praxis wieder um den Auftrag kümmern will (domain/wiedervorlage.py)."""
+    wiedervorlage_notiz: Mapped[str | None] = mapped_column(String(500))
 
     verstorbene_nachname: Mapped[str] = mapped_column(String(120))
     verstorbene_vorname: Mapped[str] = mapped_column(String(120))

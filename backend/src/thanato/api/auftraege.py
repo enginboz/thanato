@@ -13,7 +13,13 @@ from sqlalchemy.orm import object_session
 
 from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung import versand as versandlogik
-from thanato.anwendung.auftraege import ermittle_fahrstrecke, naechste_auftragsnummer, protokolliere
+from thanato.anwendung.auftraege import (
+    ermittle_fahrstrecke,
+    naechste_auftragsnummer,
+    protokolliere,
+    wiedervorlage,
+    wiedervorlage_setzen,
+)
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
@@ -27,6 +33,7 @@ from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.gebuehren import summe
 from thanato.domain.status import Aktion, AuftragStatus, erlaubte_aktionen
 from thanato.domain.versandtermin import ZEITZONE
+from thanato.domain.wiedervorlage import Wiedervorlage, ist_faellig
 from thanato.models import (
     Angehoeriger,
     Anrede,
@@ -149,6 +156,22 @@ class VersandKurz(Modell):
     letzter_fehler: str | None
 
 
+class WiedervorlageDaten(Modell):
+    am: date
+    notiz: str | None
+    faellig: bool
+
+
+class WiedervorlageEingabe(Modell):
+    am: date | None = Field(description="Leer = keine Wiedervorlage mehr")
+    notiz: OptText = Field(default=None, max_length=500)
+    vermerk: OptText = Field(
+        default=None,
+        max_length=500,
+        description="Ergebnis der bisherigen Wiedervorlage – schließt sie als erledigt ab",
+    )
+
+
 class AuftragDaten(Modell):
     id: uuid.UUID
     nummer: int
@@ -157,6 +180,7 @@ class AuftragDaten(Modell):
     uhrzeit: time
     besondere_umstaende: bool
     bemerkung: str | None
+    wiedervorlage: WiedervorlageDaten | None
     verstorbene: Verstorbene
     einsatzort: Adresse
     meldeadresse_art: MeldeadresseArt
@@ -190,6 +214,8 @@ class AuftragZeile(Modell):
     rechnungsnummer: str | None
     summe: Decimal | None
     tage_ueberfaellig: int | None = Field(description="Nur bei versendeten, unbezahlten Rechnungen")
+    wiedervorlage_am: date | None
+    wiedervorlage_faellig: bool
 
 
 class Nummer(Modell):
@@ -276,6 +302,13 @@ def _versandtermin(a: Auftrag) -> datetime | None:
     return versandlogik.geplanter_termin(a, stammdaten, datetime.now(UTC))
 
 
+def _wiedervorlage(a: Auftrag) -> WiedervorlageDaten | None:
+    w = wiedervorlage(a)
+    if w is None:
+        return None
+    return WiedervorlageDaten(am=w.am, notiz=w.notiz, faellig=ist_faellig(w, date.today()))
+
+
 def _daten(a: Auftrag) -> AuftragDaten:
     return AuftragDaten(
         id=a.id,
@@ -285,6 +318,7 @@ def _daten(a: Auftrag) -> AuftragDaten:
         uhrzeit=a.uhrzeit,
         besondere_umstaende=a.besondere_umstaende,
         bemerkung=a.bemerkung,
+        wiedervorlage=_wiedervorlage(a),
         verstorbene=Verstorbene(
             nachname=a.verstorbene_nachname,
             vorname=a.verstorbene_vorname,
@@ -343,6 +377,8 @@ def _zeile(a: Auftrag) -> AuftragZeile:
             if gueltig and gueltig.versendet_am and gueltig.status == RechnungStatus.OFFEN
             else None
         ),
+        wiedervorlage_am=a.wiedervorlage_am,
+        wiedervorlage_faellig=ist_faellig(wiedervorlage(a), date.today()),
     )
 
 
@@ -485,8 +521,17 @@ def liste(
     db: DbSession,
     status_filter: Annotated[AuftragStatus | None, Query(alias="status")] = None,
     suche: str | None = None,
+    nur_wiedervorlage: Annotated[
+        bool, Query(alias="wiedervorlage", description="Nur mit Wiedervorlage, früheste zuerst")
+    ] = False,
 ) -> list[AuftragZeile]:
-    abfrage = select(Auftrag).order_by(Auftrag.nummer.desc())
+    abfrage = select(Auftrag)
+    if nur_wiedervorlage:
+        abfrage = abfrage.where(Auftrag.wiedervorlage_am.is_not(None)).order_by(
+            Auftrag.wiedervorlage_am, Auftrag.nummer
+        )
+    else:
+        abfrage = abfrage.order_by(Auftrag.nummer.desc())
     if status_filter:
         abfrage = abfrage.where(Auftrag.status == status_filter)
     if suche and (s := suche.strip()):
@@ -552,6 +597,21 @@ def fahrstrecke_berechnen(
     auftrag = lade_auftrag(db, aid)
     try:
         ermittle_fahrstrecke(auftrag, db.get(Stammdaten, benutzer.mandant_id), dienst, benutzer)
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    db.commit()
+    return _daten(auftrag)
+
+
+@router.put("/{aid}/wiedervorlage", responses={409: {"model": Meldung}})
+def wiedervorlage_aendern(
+    aid: uuid.UUID, eingabe: WiedervorlageEingabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Wiedervorlage setzen, ändern oder als erledigt abschließen (mit Vermerk im Verlauf)."""
+    auftrag = lade_auftrag(db, aid)
+    neu = Wiedervorlage(eingabe.am, eingabe.notiz) if eingabe.am else None
+    try:
+        wiedervorlage_setzen(auftrag, benutzer, neu, eingabe.vermerk, date.today())
     except FachlicherFehler as e:
         raise _fachlich(e) from e
     db.commit()

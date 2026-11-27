@@ -195,6 +195,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/wiedervorlage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Wiedervorlage Aendern
+         * @description Wiedervorlage setzen, ändern oder als erledigt abschließen (mit Vermerk im Verlauf).
+         */
+        put: operations["wiedervorlage_aendern_api_auftraege__aid__wiedervorlage_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/freigabe": {
         parameters: {
             query?: never;
@@ -730,6 +750,7 @@ export interface components {
             besondere_umstaende: boolean;
             /** Bemerkung */
             bemerkung: string | null;
+            wiedervorlage: components["schemas"]["WiedervorlageDaten"] | null;
             verstorbene: components["schemas"]["Verstorbene"];
             einsatzort: components["schemas"]["Adresse"];
             meldeadresse_art: components["schemas"]["MeldeadresseArt"];
@@ -832,6 +853,10 @@ export interface components {
              * @description Nur bei versendeten, unbezahlten Rechnungen
              */
             tage_ueberfaellig: number | null;
+            /** Wiedervorlage Am */
+            wiedervorlage_am: string | null;
+            /** Wiedervorlage Faellig */
+            wiedervorlage_faellig: boolean;
         };
         /** Ausbuchen */
         Ausbuchen: {
@@ -1663,6 +1688,33 @@ export interface components {
              */
             zuletzt: string;
         };
+        /** WiedervorlageDaten */
+        WiedervorlageDaten: {
+            /**
+             * Am
+             * Format: date
+             */
+            am: string;
+            /** Notiz */
+            notiz: string | null;
+            /** Faellig */
+            faellig: boolean;
+        };
+        /** WiedervorlageEingabe */
+        WiedervorlageEingabe: {
+            /**
+             * Am
+             * @description Leer = keine Wiedervorlage mehr
+             */
+            am: string | null;
+            /** Notiz */
+            notiz?: string | null;
+            /**
+             * Vermerk
+             * @description Ergebnis der bisherigen Wiedervorlage – schließt sie als erledigt ab
+             */
+            vermerk?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -1962,6 +2014,8 @@ export interface operations {
             query?: {
                 status?: components["schemas"]["AuftragStatus"] | null;
                 suche?: string | null;
+                /** @description Nur mit Wiedervorlage, früheste zuerst */
+                wiedervorlage?: boolean;
             };
             header?: never;
             path?: never;
@@ -2139,6 +2193,52 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    wiedervorlage_aendern_api_auftraege__aid__wiedervorlage_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WiedervorlageEingabe"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -10,10 +10,12 @@ import {
   useRechnungErstellen,
   useRechnungStornieren,
   useRechnungsvorschau,
+  useWiedervorlage,
 } from '../api/hooks'
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, heuteIso, zeitpunkt } from '../lib/format'
+import { SCHNELLWAHL, inTagen, terminText } from '../lib/wiedervorlage'
 
 const GESCHLECHT = { maennlich: 'männlich', weiblich: 'weiblich', divers: 'divers', unbekannt: 'unbekannt' }
 
@@ -119,7 +121,8 @@ export function AuftragDetailSeite() {
           )}
         </div>
 
-        <div className="lg:col-span-2">
+        <div className="space-y-6 lg:col-span-2">
+          <WiedervorlageKarte auftrag={auftrag} />
           <Karte titel="Verlauf">
             <ol className="space-y-3 text-sm">
               {auftrag.verlauf.map((e, i) => (
@@ -136,6 +139,136 @@ export function AuftragDetailSeite() {
         </div>
       </div>
     </div>
+  )
+}
+
+function WiedervorlageKarte({ auftrag }: { auftrag: Auftrag }) {
+  const w = auftrag.wiedervorlage
+  const heute = heuteIso()
+  const [modus, setModus] = useState<'setzen' | 'erledigen' | null>(null)
+  const [am, setAm] = useState('')
+  const [notiz, setNotiz] = useState('')
+  const [vermerk, setVermerk] = useState('')
+  const [neueAnlegen, setNeueAnlegen] = useState(false)
+  const speichern = useWiedervorlage()
+
+  function oeffnen(m: 'setzen' | 'erledigen') {
+    setAm(m === 'setzen' && w ? w.am : inTagen(heute, 14))
+    setNotiz(w?.notiz ?? '')
+    setVermerk('')
+    setNeueAnlegen(false)
+    speichern.reset()
+    setModus(m)
+  }
+
+  function absenden() {
+    const neu = modus === 'setzen' || neueAnlegen
+    speichern.mutate(
+      {
+        auftragId: auftrag.id,
+        am: neu ? am : null,
+        notiz: neu ? notiz.trim() : undefined,
+        vermerk: modus === 'erledigen' ? vermerk.trim() : undefined,
+      },
+      { onSuccess: () => setModus(null) },
+    )
+  }
+
+  const terminFelder = (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <Feld label="Am" type="date" name="wiedervorlage_am" min={heute} value={am} onChange={(e) => setAm(e.target.value)} />
+        {SCHNELLWAHL.map((s) => (
+          <button
+            key={s.tage}
+            type="button"
+            onClick={() => setAm(inTagen(heute, s.tage))}
+            className="rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
+          >
+            {s.text}
+          </button>
+        ))}
+      </div>
+      <Feld
+        label="Notiz"
+        name="wiedervorlage_notiz"
+        maxLength={500}
+        placeholder="z. B. Beim Nachlassgericht nach Erben fragen"
+        value={notiz}
+        onChange={(e) => setNotiz(e.target.value)}
+      />
+    </div>
+  )
+
+  return (
+    <Karte
+      titel="Wiedervorlage"
+      aktion={
+        !modus &&
+        (w ? (
+          <div className="flex gap-2">
+            <Button className="px-3 py-1.5" onClick={() => oeffnen('erledigen')}>
+              Erledigt …
+            </Button>
+            <Button variante="leise" className="px-3 py-1.5" onClick={() => oeffnen('setzen')}>
+              Ändern
+            </Button>
+          </div>
+        ) : (
+          <Button variante="leise" className="px-3 py-1.5" onClick={() => oeffnen('setzen')}>
+            Setzen
+          </Button>
+        ))
+      }
+    >
+      {!modus &&
+        (w ? (
+          <div className="text-sm">
+            <p className={w.faellig ? 'font-medium text-amber-700' : 'text-slate-700'}>{terminText(w.am, heute)}</p>
+            {w.notiz && <p className="mt-1 whitespace-pre-line text-slate-600">{w.notiz}</p>}
+          </div>
+        ) : (
+          <p className="text-sm text-slate-500">Keine – bei Bedarf einen Termin zum Nachfassen setzen.</p>
+        ))}
+
+      {modus === 'setzen' && terminFelder}
+
+      {modus === 'erledigen' && (
+        <div className="space-y-3">
+          <Feld
+            label="Ergebnis"
+            name="wiedervorlage_vermerk"
+            maxLength={500}
+            placeholder="z. B. Amt angerufen, zahlt im Januar"
+            hinweis="Kommt in den Verlauf"
+            value={vermerk}
+            onChange={(e) => setVermerk(e.target.value)}
+          />
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-slate-300 accent-akzent-600"
+              checked={neueAnlegen}
+              onChange={(e) => setNeueAnlegen(e.target.checked)}
+            />
+            Erneut vorlegen
+          </label>
+          {neueAnlegen && terminFelder}
+        </div>
+      )}
+
+      {modus && (
+        <div className="mt-4 flex gap-2">
+          <Button disabled={speichern.isPending || ((modus === 'setzen' || neueAnlegen) && !am)} onClick={absenden}>
+            {modus === 'setzen' ? 'Speichern' : 'Erledigt'}
+          </Button>
+          <Button variante="leise" onClick={() => setModus(null)}>
+            Abbrechen
+          </Button>
+        </div>
+      )}
+      {speichern.error && <p className="mt-2 text-sm text-red-600">{meldungAus(speichern.error)}</p>}
+    </Karte>
   )
 }
 

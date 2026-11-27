@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from thanato.anwendung.auftraege import protokolliere
+from thanato.anwendung.auftraege import protokolliere, wiedervorlage_setzen
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.domain.anschrift import Geschlecht, bezeichnung_verstorbene, rechnungsnummer
 from thanato.domain.fehler import FachlicherFehler
@@ -153,6 +153,9 @@ def markiere_bezahlt(rechnung: Rechnung, benutzer: Benutzer, am: date) -> None:
     rechnung.status = RechnungStatus.BEZAHLT
     rechnung.bezahlt_am = am
     protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} bezahlt am {am:%d.%m.%Y}")
+    if auftrag.wiedervorlage_am is not None:
+        # Mit dem Zahlungseingang ist der Fall erledigt – nachzufragen gibt es nichts mehr.
+        wiedervorlage_setzen(auftrag, benutzer, None, "Zahlung eingegangen", am)
 
 
 def rechnung_stornieren(rechnung: Rechnung, grund: str, am: date) -> None:

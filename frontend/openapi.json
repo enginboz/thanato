@@ -518,6 +518,18 @@
             }
           },
           {
+            "name": "wiedervorlage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Nur mit Wiedervorlage, früheste zuerst",
+              "default": false,
+              "title": "Wiedervorlage"
+            },
+            "description": "Nur mit Wiedervorlage, früheste zuerst"
+          },
+          {
             "name": "thanato_sitzung",
             "in": "cookie",
             "required": false,
@@ -829,6 +841,86 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/wiedervorlage": {
+      "put": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Wiedervorlage Aendern",
+        "description": "Wiedervorlage setzen, ändern oder als erledigt abschließen (mit Vermerk im Verlauf).",
+        "operationId": "wiedervorlage_aendern_api_auftraege__aid__wiedervorlage_put",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WiedervorlageEingabe"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -2852,6 +2944,16 @@
             ],
             "title": "Bemerkung"
           },
+          "wiedervorlage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WiedervorlageDaten"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "verstorbene": {
             "$ref": "#/components/schemas/Verstorbene"
           },
@@ -2991,6 +3093,7 @@
           "uhrzeit",
           "besondere_umstaende",
           "bemerkung",
+          "wiedervorlage",
           "verstorbene",
           "einsatzort",
           "meldeadresse_art",
@@ -3219,6 +3322,22 @@
             ],
             "title": "Tage Ueberfaellig",
             "description": "Nur bei versendeten, unbezahlten Rechnungen"
+          },
+          "wiedervorlage_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wiedervorlage Am"
+          },
+          "wiedervorlage_faellig": {
+            "type": "boolean",
+            "title": "Wiedervorlage Faellig"
           }
         },
         "type": "object",
@@ -3231,7 +3350,9 @@
           "empfaenger",
           "rechnungsnummer",
           "summe",
-          "tage_ueberfaellig"
+          "tage_ueberfaellig",
+          "wiedervorlage_am",
+          "wiedervorlage_faellig"
         ],
         "title": "AuftragZeile"
       },
@@ -5409,6 +5530,84 @@
           "zuletzt"
         ],
         "title": "Vorschlag"
+      },
+      "WiedervorlageDaten": {
+        "properties": {
+          "am": {
+            "type": "string",
+            "format": "date",
+            "title": "Am"
+          },
+          "notiz": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notiz"
+          },
+          "faellig": {
+            "type": "boolean",
+            "title": "Faellig"
+          }
+        },
+        "type": "object",
+        "required": [
+          "am",
+          "notiz",
+          "faellig"
+        ],
+        "title": "WiedervorlageDaten"
+      },
+      "WiedervorlageEingabe": {
+        "properties": {
+          "am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Am",
+            "description": "Leer = keine Wiedervorlage mehr"
+          },
+          "notiz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notiz"
+          },
+          "vermerk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vermerk",
+            "description": "Ergebnis der bisherigen Wiedervorlage – schließt sie als erledigt ab"
+          }
+        },
+        "type": "object",
+        "required": [
+          "am"
+        ],
+        "title": "WiedervorlageEingabe"
       }
     }
   }
