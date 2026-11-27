@@ -117,7 +117,7 @@ function ausAuftrag(a: Auftrag): Formular {
         ? `a:${empfIndex}`
         : a.empfaenger_wahl === 'behoerde' && a.empfaenger_behoerde_id
           ? `b:${a.empfaenger_behoerde_id}`
-          : a.empfaenger_wahl === 'bestattungsinstitut'
+          : a.empfaenger_wahl === 'bestattungsinstitut' && nimmtRechnungenAn(a.bestattungsinstitut ?? undefined)
             ? 'bestattungsinstitut'
             : 'automatisch',
   }

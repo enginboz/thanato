@@ -408,3 +408,29 @@ def test_auslaendische_postleitzahlen(client: TestClient, db: Session) -> None:
         client.post("/api/auftraege", json=auftrag_eingabe(einsatzort=einsatzort)).status_code
         == 422
     )
+
+
+def test_institut_das_keine_rechnungen_mehr_annimmt_ist_kein_empfaenger(
+    client: TestClient, db: Session
+) -> None:
+    """Wird ein Institut nachträglich umgestellt, gilt bei offenen Aufträgen wieder die Regel."""
+    angemeldet_mit_praxis(client, db)
+    inst = _institut(client, "direkt")
+    auftrag = client.post(
+        "/api/auftraege",
+        json=auftrag_eingabe(
+            bestattungsinstitut_id=inst, empfaenger={"art": "bestattungsinstitut"}
+        ),
+    ).json()
+    assert auftrag["empfaenger"]["bezeichnung"] == "Bestattungen Beispiel"
+
+    org = client.get("/api/organisationen").json()[0]
+    org["rechnungsmodus"] = "an_angehoerige"
+    assert client.put(f"/api/organisationen/{inst}", json=org).status_code == 200
+
+    neu = client.get(f"/api/auftraege/{auftrag['id']}").json()
+    assert neu["empfaenger_wahl"] == "bestattungsinstitut"  # gespeichert bleibt die Wahl …
+    assert (neu["empfaenger"]["bezeichnung"], neu["empfaenger"]["automatisch"]) == (
+        "Anna Beispiel",
+        True,
+    )  # … wirksam ist aber die Regel

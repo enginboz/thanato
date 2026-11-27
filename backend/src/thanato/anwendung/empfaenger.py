@@ -57,11 +57,17 @@ def _kontakt(a: Angehoeriger) -> Kontakt:
 
 
 def wirksamer_empfaenger(auftrag: Auftrag) -> WirksamerEmpfaenger | None:
-    """None bedeutet: noch offen (niemand gewählt bzw. niemand nach der Regel erreichbar)."""
+    """None bedeutet: noch offen (niemand gewählt bzw. niemand nach der Regel erreichbar).
+
+    Ein Institut, das keine Rechnungen (mehr) annimmt, ist nie Empfänger – auch wenn es früher
+    gewählt wurde: Dann gilt die Regel, und die Angehörigen bekommen die Rechnung."""
     gewaehlt: Organisation | Angehoeriger | None
     match auftrag.empfaenger_art:
         case EmpfaengerArt.BESTATTUNGSINSTITUT:
-            gewaehlt = auftrag.bestattungsinstitut
+            inst = auftrag.bestattungsinstitut
+            if inst is None or not inst.rechnungsmodus.nimmt_an:
+                return _nach_regel(auftrag)
+            gewaehlt = inst
         case EmpfaengerArt.BEHOERDE:
             gewaehlt = auftrag.empfaenger_behoerde
         case EmpfaengerArt.ANGEHOERIGER:
