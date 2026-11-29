@@ -59,7 +59,7 @@ class StartFall(Modell):
     auftragsnummer: int
     verstorbene: str
     hinweis: str | None = None
-    an_institut: bool = False  # Nachfassen: Rechnung ging an ein Institut (umstellbar)
+    institut: str | None = None  # Nachfassen: Rechnung ging an dieses Institut (umstellbar)
 
 
 class ZuTun(Modell):
@@ -84,13 +84,13 @@ class Startseite(Modell):
     im_blick: ImBlick
 
 
-def _fall(a: Auftrag, hinweis: str | None = None, an_institut: bool = False) -> StartFall:
+def _fall(a: Auftrag, hinweis: str | None = None, institut: str | None = None) -> StartFall:
     return StartFall(
         auftrag_id=a.id,
         auftragsnummer=a.nummer,
         verstorbene=f"{a.verstorbene_nachname}, {a.verstorbene_vorname}",
         hinweis=hinweis,
-        an_institut=an_institut,
+        institut=institut,
     )
 
 
@@ -189,7 +189,8 @@ def uebersicht(benutzer: AktuellerBenutzer, db: DbSession) -> Startseite:
             hinweis = f"{p.rechnungsnummer} an {p.empfaenger}: {_tage(p.tage_ueberfaellig)}" + (
                 " überfällig – an Angehörige umstellen?" if an_institut else " überfällig"
             )
-        aufgaben[_AUS_LAGE[lage]].append(_fall(r.auftrag, hinweis, an_institut))
+        institut = p.empfaenger if an_institut else None
+        aufgaben[_AUS_LAGE[lage]].append(_fall(r.auftrag, hinweis, institut))
 
     # Wiedervorlagen
     for a in db.scalars(

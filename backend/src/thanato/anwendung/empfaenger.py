@@ -92,6 +92,12 @@ def _nach_regel(auftrag: Auftrag) -> WirksamerEmpfaenger | None:
     return None
 
 
+def erreichbare_angehoerige(auftrag: Auftrag) -> Angehoeriger | None:
+    """Wen die Regel unter den Angehörigen wählen würde: zuerst mit E-Mail, dann mit Anschrift."""
+    wahl = automatische_wahl(None, [_kontakt(a) for a in auftrag.angehoerige])
+    return auftrag.angehoerige[wahl.index] if wahl and wahl.index is not None else None
+
+
 def pruefe_beauftragung(auftrag: Auftrag) -> None:
     """Vor Rechnung und Freigabe: Geht die Rechnung ans Institut, muss es bestätigt sein."""
     w = wirksamer_empfaenger(auftrag)

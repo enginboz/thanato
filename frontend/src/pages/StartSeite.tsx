@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { Startseite } from '../api/client'
 import { useFehlgeschlageneBuchungen, useStartseite } from '../api/hooks'
 import { BuchungsHinweis } from '../components/BuchungsHinweis'
+import { UmstellenDialog } from '../components/UmstellenDialog'
 import { Button, Hinweis, Karte, Laedt, Seitenkopf } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { euro } from '../lib/format'
@@ -95,13 +97,22 @@ function ZuTun({ daten, buchungsfehler }: { daten: Startseite; buchungsfehler: b
 }
 
 function FallZeile({ fall: f }: { fall: StartFall }) {
+  const [umstellen, setUmstellen] = useState(false)
   return (
-    <li>
-      <Link to={`/auftraege/${f.auftrag_id}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm hover:bg-slate-50">
+    <li className="flex items-center hover:bg-slate-50">
+      <Link to={`/auftraege/${f.auftrag_id}`} className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-sm">
         <span className="w-12 font-medium tabular-nums">{f.auftragsnummer}</span>
         <span className="min-w-40">{f.verstorbene}</span>
         {f.hinweis && <span className="min-w-0 flex-1 text-slate-500">{f.hinweis}</span>}
       </Link>
+      {f.institut && (
+        <>
+          <Button variante="zweitrangig" className="mr-2 shrink-0 px-3 py-1 text-xs" onClick={() => setUmstellen(true)}>
+            An Angehörige umstellen …
+          </Button>
+          <UmstellenDialog offen={umstellen} auftragId={f.auftrag_id} institut={f.institut} onSchliessen={() => setUmstellen(false)} />
+        </>
+      )}
     </li>
   )
 }

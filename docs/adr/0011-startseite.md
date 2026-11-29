@@ -33,6 +33,13 @@ Der rote Balken auf der Auftragsliste entfällt; pausierte Rechnungen erscheinen
 Erfasste Aufträge, deren Rechnung ans Institut noch auf dessen Bestätigung wartet, sind kein
 „Unvollständig“ – dafür läuft die Anfrage (ADR 0010).
 
+**An Angehörige umstellen.** Zahlt ein Institut nach der Schonfrist nicht, ist der übliche Weg:
+Rechnung stornieren, die Angehörigen werden Empfänger (zuerst mit E-Mail, sonst mit Anschrift), und
+das Institut wird auf Wunsch künftig als „nimmt keine Rechnungen an“ geführt – oft schreibt man es
+zum ersten Mal an und weiß vorher nicht, ob es Rechnungen annimmt. Das erledigt ein Dialog in einem
+Schritt (`anwendung/umstellen.py`); danach liegt der Auftrag wieder zur Freigabe bereit, die neue
+Rechnung wird wie jede andere geprüft und freigegeben.
+
 ## Konsequenzen
 - Rot bzw. Gelb bedeutet „handeln“. Wer die Startseite leer sieht, kann sich darauf verlassen.
 - Die Startseite rechnet beim Aufruf alles neu (keine gespeicherten Zähler) und nutzt dieselben

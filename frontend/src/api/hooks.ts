@@ -403,6 +403,28 @@ export function useAusbuchen() {
   })
 }
 
+/** Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. */
+export function useAnAngehoerige() {
+  const client = useQueryClient()
+  const auftragNeuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; grund: string; institutSperren: boolean }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/an-angehoerige', {
+        params: { path: { aid: v.auftragId } },
+        body: { grund: v.grund.trim() || 'Institut zahlt nicht', institut_sperren: v.institutSperren },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_a, v) =>
+      Promise.all([
+        auftragNeuLaden(v.auftragId),
+        client.invalidateQueries({ queryKey: ['startseite'] }),
+        client.invalidateQueries({ queryKey: ['organisationen'] }),
+      ]),
+  })
+}
+
 export function useMahnpause() {
   const neuLaden = useMahnNeuLaden()
   const auftragNeuLaden = useAuftragNeuLaden()

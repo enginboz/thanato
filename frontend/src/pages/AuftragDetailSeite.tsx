@@ -26,6 +26,7 @@ import { Dialog } from '../components/Dialog'
 import { InstitutFeld } from '../components/InstitutFeld'
 import { OrganisationFormular } from '../components/OrganisationFormular'
 import { PauseFormular } from '../components/PauseFormular'
+import { UmstellenDialog } from '../components/UmstellenDialog'
 import { ZahlungDialog } from '../components/ZahlungDialog'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, groesse, heuteIso, zeitpunkt } from '../lib/format'
@@ -674,6 +675,9 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
   const p = auftrag.offener_posten
   const [ausbuchenOffen, setAusbuchenOffen] = useState(false)
   const [pauseOffen, setPauseOffen] = useState(false)
+  const [umstellenOffen, setUmstellenOffen] = useState(false)
+  // Institute werden nicht gemahnt; zahlen sie nicht, geht die Rechnung an die Angehörigen
+  const institut = auftrag.empfaenger?.art === 'bestattungsinstitut' ? auftrag.empfaenger.bezeichnung : null
   const [grund, setGrund] = useState('')
   const freigeben = useMahnungenFreigeben()
   const ausbuchen = useAusbuchen()
@@ -758,9 +762,18 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
                   Ausbuchen (uneinbringlich) …
                 </button>
               )}
+              {institut && p.tage_ueberfaellig > 0 && (
+                <button className="text-slate-600 hover:text-slate-900 hover:underline" onClick={() => setUmstellenOffen(true)}>
+                  An Angehörige umstellen …
+                </button>
+              )}
             </div>
           )}
         </>
+      )}
+
+      {institut && p && (
+        <UmstellenDialog offen={umstellenOffen} auftragId={auftrag.id} institut={institut} onSchliessen={() => setUmstellenOffen(false)} />
       )}
 
       {auftrag.mahnschreiben.length > 0 && (

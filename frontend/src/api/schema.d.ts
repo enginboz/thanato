@@ -272,6 +272,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/an-angehoerige": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * An Angehoerige
+         * @description Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. Danach liegt der
+         *     Auftrag wieder zur Freigabe bereit.
+         */
+        post: operations["an_angehoerige_api_auftraege__aid__an_angehoerige_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/beauftragung": {
         parameters: {
             query?: never;
@@ -2258,11 +2279,8 @@ export interface components {
             verstorbene: string;
             /** Hinweis */
             hinweis?: string | null;
-            /**
-             * An Institut
-             * @default false
-             */
-            an_institut: boolean;
+            /** Institut */
+            institut?: string | null;
         };
         /** Startseite */
         Startseite: {
@@ -2340,6 +2358,20 @@ export interface components {
             probleme: components["schemas"]["Versand"][];
             /** Versendet */
             versendet: components["schemas"]["Versand"][];
+        };
+        /** UmstellenEingabe */
+        UmstellenEingabe: {
+            /**
+             * Grund
+             * @default Institut zahlt nicht
+             */
+            grund: string;
+            /**
+             * Institut Sperren
+             * @description Institut künftig als „nimmt keine Rechnungen an“ führen
+             * @default false
+             */
+            institut_sperren: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -3249,6 +3281,52 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    an_angehoerige_api_auftraege__aid__an_angehoerige_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UmstellenEingabe"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -1136,6 +1136,86 @@
         }
       }
     },
+    "/api/auftraege/{aid}/an-angehoerige": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "An Angehoerige",
+        "description": "Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. Danach liegt der\nAuftrag wieder zur Freigabe bereit.",
+        "operationId": "an_angehoerige_api_auftraege__aid__an_angehoerige_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UmstellenEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/beauftragung": {
       "post": {
         "tags": [
@@ -7316,10 +7396,16 @@
             ],
             "title": "Hinweis"
           },
-          "an_institut": {
-            "type": "boolean",
-            "title": "An Institut",
-            "default": false
+          "institut": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institut"
           }
         },
         "type": "object",
@@ -7555,6 +7641,25 @@
           "versendet"
         ],
         "title": "Uebersicht"
+      },
+      "UmstellenEingabe": {
+        "properties": {
+          "grund": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Grund",
+            "default": "Institut zahlt nicht"
+          },
+          "institut_sperren": {
+            "type": "boolean",
+            "title": "Institut Sperren",
+            "description": "Institut künftig als „nimmt keine Rechnungen an“ führen",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "UmstellenEingabe"
       },
       "ValidationError": {
         "properties": {

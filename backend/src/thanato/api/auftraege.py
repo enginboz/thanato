@@ -28,6 +28,7 @@ from thanato.anwendung.auftraege import (
 )
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
+from thanato.anwendung.umstellen import an_angehoerige_umstellen
 from thanato.api.anlagen import AnlageDaten
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
 from thanato.api.offene_posten import (
@@ -803,6 +804,30 @@ class AntwortEingabe(Modell):
     )
     dort_erfragen: bool = Field(default=False, description="Beim neuen Institut ebenfalls anfragen")
     notiz: OptText = Field(default=None, max_length=2000)
+
+
+class UmstellenEingabe(Modell):
+    grund: Text = Field(default="Institut zahlt nicht", min_length=1, max_length=500)
+    institut_sperren: bool = Field(
+        default=False, description="Institut künftig als „nimmt keine Rechnungen an“ führen"
+    )
+
+
+@router.post("/{aid}/an-angehoerige", responses={409: {"model": Meldung}})
+def an_angehoerige(
+    aid: uuid.UUID, eingabe: UmstellenEingabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. Danach liegt der
+    Auftrag wieder zur Freigabe bereit."""
+    auftrag = lade_auftrag(db, aid)
+    try:
+        an_angehoerige_umstellen(
+            db, auftrag, benutzer, eingabe.grund, eingabe.institut_sperren, zeit.heute()
+        )
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    db.commit()
+    return _daten(auftrag)
 
 
 @router.post("/{aid}/beauftragung", responses={409: {"model": Meldung}})

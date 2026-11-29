@@ -23,13 +23,15 @@ def _zu_tun(client: TestClient) -> dict[str, list[dict[str, Any]]]:
     return {z["art"]: z["faelle"] for z in _uebersicht(client)["zu_tun"]}
 
 
-def _an_institut(client: TestClient) -> dict[str, Any]:
+def _an_institut(
+    client: TestClient, angehoerige: list[dict[str, Any]] = MIT_EMAIL
+) -> dict[str, Any]:
     """Versendete Rechnung an ein Institut, das Rechnungen annimmt."""
     institut = client.post(
         "/api/organisationen",
         json={"typ": "bestattungsinstitut", "name": "Institut", "email": "i@example.org"},
     ).json()
-    auftrag = _auftrag(client, bestattungsinstitut_id=institut["id"])
+    auftrag = _auftrag(client, angehoerige=angehoerige, bestattungsinstitut_id=institut["id"])
     client.post(f"/api/auftraege/{auftrag['id']}/freigabe", json={"sofort": True})
     va = client.get(f"/api/auftraege/{auftrag['id']}").json()["versand"]
     client.post(f"/api/versand/{va['id']}/als-versendet")
@@ -93,9 +95,53 @@ def test_institut_erst_nach_schonfrist(client: TestClient, db: Session) -> None:
 
     _versendet_vor(db, nummer, 45)
     [fall] = _zu_tun(client)["nachfassen"]
-    assert fall["an_institut"] is True
+    assert fall["institut"] == "Institut"
     assert fall["hinweis"] == f"{nummer} an Institut: 15 Tage überfällig – an Angehörige umstellen?"
 
     # Schonfrist ist einstellbar
     client.put("/api/stammdaten", json={**STAMMDATEN, "nachfassen_nach_tagen": 30})
     assert _uebersicht(client)["im_blick"]["verzug"] == 1
+
+
+def test_an_angehoerige_umstellen(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    a = _an_institut(client)
+    nummer = a["rechnungen"][0]["nummer"]
+    _versendet_vor(db, nummer, 45)
+    assert _zu_tun(client)["nachfassen"][0]["auftrag_id"] == a["id"]
+
+    antwort = client.post(
+        f"/api/auftraege/{a['id']}/an-angehoerige", json={"institut_sperren": True}
+    )
+    assert antwort.status_code == 200, antwort.text
+    detail = antwort.json()
+    assert (detail["status"], detail["rechnungen"][0]["status"]) == ("erfasst", "storniert")
+    assert detail["rechnungen"][0]["storno_grund"] == "Institut zahlt nicht"
+    assert detail["empfaenger"]["bezeichnung"] == "Anna Beispiel"
+    texte = [e["text"] for e in detail["verlauf"]]
+    assert "Rechnung geht künftig an Anna Beispiel statt an Institut" in texte
+    assert "Institut nimmt künftig keine Rechnungen an" in texte
+    assert detail["bestattungsinstitut"]["rechnungsmodus"] == "an_angehoerige"
+
+    # Nicht mehr nachfassen, sondern neu freigeben
+    zu_tun = _zu_tun(client)
+    assert "nachfassen" not in zu_tun
+    assert [f["auftrag_id"] for f in zu_tun["freigabe"]] == [a["id"]]
+
+
+def test_umstellen_nur_mit_erreichbaren_angehoerigen(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    ohne = _an_institut(client, angehoerige=[{"vorname": "Max", "nachname": "Unbekannt"}])
+    antwort = client.post(f"/api/auftraege/{ohne['id']}/an-angehoerige", json={})
+    assert (
+        antwort.status_code == 409
+        and "E-Mail-Adresse oder Postanschrift" in (antwort.json()["detail"])
+    )
+    assert client.get(f"/api/auftraege/{ohne['id']}").json()["rechnungen"][0]["status"] == "offen"
+
+    an_angehoerige = _versenden(client, MIT_EMAIL)
+    antwort = client.post(f"/api/auftraege/{an_angehoerige['id']}/an-angehoerige", json={})
+    assert (
+        antwort.status_code == 409
+        and "nicht an ein Bestattungsinstitut" in (antwort.json()["detail"])
+    )
