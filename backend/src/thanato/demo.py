@@ -30,6 +30,7 @@ from thanato.db import bind_mandant
 from thanato.domain import zeit
 from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt, InstitutRechnungen
+from thanato.domain.wiedervorlage import Wiedervorlage
 from thanato.models import (
     Angehoeriger,
     Anrede,
@@ -69,7 +70,8 @@ class Fall:
     empfaenger: (
         str  # "angehoeriger", "angehoeriger_email", "institut", "weiterleitung", "behoerde", ""
     )
-    # erfasst | abgerechnet | freigegeben | versendet | bezahlt | storno_neu | erinnert | ausgebucht
+    # erfasst | abgerechnet | freigegeben | versendet | bezahlt | storno_neu | erinnert | pausiert
+    # | ausgebucht
     ziel: str
     besondere_umstaende: bool = False
     manuell: bool = False
@@ -103,10 +105,13 @@ def _faelle(heute: date) -> list[tuple[date, Fall]]:
                   fahrtkosten_anteilig=Decimal("5.12"), haushalt=1)),
         (33, Fall(33, time(10, 5), 6, "angehoeriger", "abgerechnet",
                   fahrtkosten_anteilig=Decimal("5.11"), haushalt=1)),
-        # Mahnwesen: Erinnerung fällig, erinnert (Frist läuft), Institut überfällig, ausgebucht
+        # Mahnwesen und Übersicht: Institut im Verzug (Schonfrist läuft), Erinnerung fällig,
+        # erinnert (Frist läuft), Institut zum Nachfassen, erinnert und pausiert, ausgebucht
+        (42, Fall(42, time(17, 40), 13, "institut", "versendet")),
         (50, Fall(50, time(13, 20), 7, "angehoeriger_email", "versendet")),
         (60, Fall(60, time(8, 50), 10, "angehoeriger_email", "erinnert")),
         (70, Fall(70, time(19, 5), 5, "institut", "versendet")),
+        (80, Fall(80, time(6, 15), 15, "angehoeriger_email", "pausiert")),
         (120, Fall(120, time(1, 30), 3, "angehoeriger_email", "ausgebucht")),
     ]  # fmt: skip
     ergebnis = [(heute - timedelta(days=t), f) for t, f in feste]
@@ -381,10 +386,19 @@ def demo_anlegen(db: Session, passwort: str, heute: date | None = None) -> Manda
             db.flush()
         _versenden(db, auftrag, stammdaten, benutzer, versandtag)
 
-        if fall.ziel in ("erinnert", "ausgebucht"):
+        if fall.ziel in ("erinnert", "pausiert", "ausgebucht"):
             rechnung = _gueltige(auftrag)
             erinnerung_am = versandtag + timedelta(days=30 + stammdaten.erinnerung_nach_tagen + 4)
             frist = _mahnen(db, rechnung, stammdaten, benutzer, erinnerung_am)
+            if fall.ziel == "pausiert":  # Tochter ruft an: zahlt nach dem Erbschein
+                am = erinnerung_am + timedelta(days=8)
+                wv = Wiedervorlage(
+                    heute + timedelta(days=21), "Erbschein beantragt – Tochter zahlt danach"
+                )
+                mahnwesen.mahnpause_setzen(db, rechnung, benutzer, True, wv, heute)
+                for ereignis in auftrag.ereignisse[-2:]:
+                    ereignis.zeitpunkt = _zeitpunkt(am, time(10))
+                db.flush()
             if fall.ziel == "ausgebucht":
                 frist = _mahnen(db, rechnung, stammdaten, benutzer, frist + timedelta(days=1))
                 am = frist + timedelta(days=9)

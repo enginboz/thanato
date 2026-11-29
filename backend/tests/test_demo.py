@@ -5,6 +5,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
+from thanato.api.offene_posten import tage_ueberfaellig
 from thanato.db import bind_mandant, get_engine
 from thanato.demo import demo_anlegen
 from thanato.domain.empfaenger import EmpfaengerArt
@@ -18,7 +19,7 @@ def test_demodaten_decken_alle_faelle_ab(db: Session) -> None:
     bind_mandant(db, mandant.id)
     auftraege = db.scalars(select(Auftrag)).unique().all()
 
-    assert len(auftraege) == 24
+    assert len(auftraege) == 26
     assert set(Counter(a.status for a in auftraege)) == set(AuftragStatus)
     rechnungen = [r for a in auftraege for r in a.rechnungen]
     assert {r.status for r in rechnungen} == set(RechnungStatus)
@@ -40,6 +41,17 @@ def test_demodaten_decken_alle_faelle_ab(db: Session) -> None:
     }
     assert all(r.rechnungsdatum <= date(2026, 11, 26) for r in rechnungen)
     assert {a.meldeadresse_art for a in auftraege} == set(MeldeadresseArt)
+    # Für die Übersicht: pausiert mit Wiedervorlage, Institut im Verzug und zum Nachfassen
+    assert any(r.mahnpause and r.auftrag.wiedervorlage_am for r in rechnungen)
+    institut_offen = [
+        tage_ueberfaellig(r, date(2026, 11, 26))
+        for r in rechnungen
+        if r.status == RechnungStatus.OFFEN
+        and (w := wirksamer_empfaenger(r.auftrag))
+        and w.art == EmpfaengerArt.BESTATTUNGSINSTITUT
+        and r.versendet_am
+    ]
+    assert any(0 < t < 14 for t in institut_offen) and any(t >= 14 for t in institut_offen)
 
 
 def test_demodaten_reproduzierbar_und_nur_einmal(db: Session) -> None:
