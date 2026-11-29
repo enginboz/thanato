@@ -173,13 +173,20 @@ function AnlagenKarte({ auftrag }: { auftrag: Auftrag }) {
   return (
     <Karte titel="Anlagen">
       <div className="space-y-2">
-        <input
-          key={eingabeSchluessel}
-          type="file"
-          aria-label="Datei auswählen"
-          onChange={(e) => setDatei(e.target.files?.[0] ?? null)}
-          className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border file:border-slate-300 file:bg-white file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-slate-700 hover:file:bg-slate-50"
-        />
+        {/* Eigener Knopf statt des nativen: dessen Beschriftung folgt der Browsersprache */}
+        <label className="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
+          <span className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">
+            Datei wählen
+          </span>
+          <input
+            key={eingabeSchluessel}
+            type="file"
+            aria-label="Datei auswählen"
+            onChange={(e) => setDatei(e.target.files?.[0] ?? null)}
+            className="sr-only"
+          />
+          <span className="min-w-0 truncate text-slate-500">{datei ? datei.name : 'Noch keine Datei gewählt'}</span>
+        </label>
         {datei && (
           <div className="flex flex-wrap items-end gap-2">
             <Feld
