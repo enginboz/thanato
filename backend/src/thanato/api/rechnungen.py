@@ -12,6 +12,7 @@ from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.schemas import Meldung, Modell, Text
 from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
+from thanato.domain.wiedervorlage import Wiedervorlage
 from thanato.models import BuchungStatus, Rechnung, RechnungStatus, ZahlungQuelle
 from thanato.pdf import rechnung_dokument
 
@@ -69,6 +70,10 @@ class Ausbuchen(Modell):
 
 class Mahnpause(Modell):
     pausiert: bool
+    wiedervorlage_am: date | None = Field(
+        default=None, description="Pflicht beim Pausieren: wann der Fall wieder vorgelegt wird"
+    )
+    notiz: Text | None = Field(default=None, max_length=500)
 
 
 def _lade(db: DbSession, rid: uuid.UUID) -> Rechnung:
@@ -144,10 +149,16 @@ def ausbuchen(
 def mahnpause(
     rid: uuid.UUID, eingabe: Mahnpause, benutzer: AktuellerBenutzer, db: DbSession
 ) -> RechnungDaten:
-    """Mahnen pausieren (z. B. Ratenzahlung vereinbart) oder wieder aufnehmen."""
+    """Mahnen pausieren (z. B. Ratenzahlung vereinbart) – nur mit Wiedervorlage – oder wieder
+    aufnehmen."""
     rechnung = _lade(db, rid)
+    wv = (
+        Wiedervorlage(eingabe.wiedervorlage_am, eingabe.notiz or None)
+        if eingabe.wiedervorlage_am
+        else None
+    )
     try:
-        mahnwesen.mahnpause_setzen(db, rechnung, benutzer, eingabe.pausiert)
+        mahnwesen.mahnpause_setzen(db, rechnung, benutzer, eingabe.pausiert, wv, zeit.heute())
     except FachlicherFehler as e:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
     db.commit()

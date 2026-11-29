@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { Posten } from '../api/client'
 import { useAusbuchen, useMahnpause, useMahnungenFreigeben, useOffenePosten } from '../api/hooks'
 import { ZahlungDialog, type ZuZahlen } from '../components/ZahlungDialog'
+import { PauseFormular } from '../components/PauseFormular'
 import { Button, Feld, Hinweis, Karte, Laedt, Seitenkopf } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro } from '../lib/format'
@@ -214,97 +215,117 @@ function Zeile({
   onAuswahl: (an: boolean) => void
   onBezahlt: () => void
 }) {
-  const [modus, setModus] = useState<'ausbuchen' | null>(null)
+  const [modus, setModus] = useState<'ausbuchen' | 'pause' | null>(null)
   const [grund, setGrund] = useState('')
   const ausbuchen = useAusbuchen()
   const pause = useMahnpause()
   const fehler = ausbuchen.error ?? pause.error
   const stand = mahnStand(p.mahnung)
   const ids = { auftragId: p.auftrag_id, rechnungId: p.rechnung_id }
+  // Pausiert = bewusst zurückgestellt: überfällig, aber kein Alarm
+  const alarm = p.tage_ueberfaellig > 0 && !p.mahnung.pausiert
   return (
-    <tr className={ausgewaehlt ? 'bg-akzent-50/60' : p.tage_ueberfaellig > 0 ? 'bg-red-50/40' : undefined}>
-      <td className="px-4 py-3">
-        <input
-          type="checkbox"
-          aria-label={`${p.rechnungsnummer} auswählen`}
-          checked={ausgewaehlt}
-          onChange={(e) => onAuswahl(e.target.checked)}
-          className="h-4 w-4 accent-akzent-600"
-        />
-      </td>
-      <td className="px-4 py-3">
-        <a href={`/api/rechnungen/${p.rechnung_id}/pdf`} target="_blank" rel="noreferrer" className="font-medium hover:underline">
-          {p.rechnungsnummer}
-        </a>
-        <Link to={`/auftraege/${p.auftrag_id}`} className="block text-xs text-slate-500 hover:underline">
-          {p.verstorbene}
-        </Link>
-      </td>
-      <td className="px-4 py-3">
-        {p.empfaenger}
-        {p.empfaenger_email && <span className="block text-xs text-slate-500">{p.empfaenger_email}</span>}
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
-        {datum(p.versendet_am)}
-        <span className="block text-xs text-slate-500">
-          {p.weg === 'email' ? 'E-Mail' : 'Post'} ·{' '}
-          {p.tage_seit_versand === 0 ? 'heute' : `vor ${p.tage_seit_versand} ${p.tage_seit_versand === 1 ? 'Tag' : 'Tagen'}`}
-        </span>
-      </td>
-      <td className="px-4 py-3 whitespace-nowrap">
-        {p.tage_ueberfaellig > 0 ? (
-          <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
-            {p.tage_ueberfaellig} {p.tage_ueberfaellig === 1 ? 'Tag' : 'Tage'} überfällig
+    <>
+      <tr className={ausgewaehlt ? 'bg-akzent-50/60' : alarm ? 'bg-red-50/40' : undefined}>
+        <td className="px-4 py-3">
+          <input
+            type="checkbox"
+            aria-label={`${p.rechnungsnummer} auswählen`}
+            checked={ausgewaehlt}
+            onChange={(e) => onAuswahl(e.target.checked)}
+            className="h-4 w-4 accent-akzent-600"
+          />
+        </td>
+        <td className="px-4 py-3">
+          <a href={`/api/rechnungen/${p.rechnung_id}/pdf`} target="_blank" rel="noreferrer" className="font-medium hover:underline">
+            {p.rechnungsnummer}
+          </a>
+          <Link to={`/auftraege/${p.auftrag_id}`} className="block text-xs text-slate-500 hover:underline">
+            {p.verstorbene}
+          </Link>
+        </td>
+        <td className="px-4 py-3">
+          {p.empfaenger}
+          {p.empfaenger_email && <span className="block text-xs text-slate-500">{p.empfaenger_email}</span>}
+        </td>
+        <td className="px-4 py-3 whitespace-nowrap">
+          {datum(p.versendet_am)}
+          <span className="block text-xs text-slate-500">
+            {p.weg === 'email' ? 'E-Mail' : 'Post'} ·{' '}
+            {p.tage_seit_versand === 0 ? 'heute' : `vor ${p.tage_seit_versand} ${p.tage_seit_versand === 1 ? 'Tag' : 'Tagen'}`}
           </span>
-        ) : (
-          <span className="text-slate-600">fällig bis {datum(p.faellig_am)}</span>
-        )}
-      </td>
-      <td className="px-4 py-3">
-        <span className={TON_STIL[stand.ton]}>{stand.text}</span>
-        {p.mahnung.laufend && (
-          <a href={`/api/versand/${p.mahnung.laufend.versand_id}/pdf`} target="_blank" rel="noreferrer" className="block text-xs text-akzent-700 hover:underline">
-            ansehen
-          </a>
-        )}
-        {!p.mahnung.laufend && p.mahnung.zuletzt && (
-          <a href={`/api/versand/${p.mahnung.zuletzt.versand_id}/pdf`} target="_blank" rel="noreferrer" className="block text-xs text-akzent-700 hover:underline">
-            letztes Schreiben
-          </a>
-        )}
-      </td>
-      <td className="px-4 py-3 text-right tabular-nums">{euro(p.summe)}</td>
-      <td className="px-4 py-3 text-right">
-        {modus === 'ausbuchen' && (
-          <div className="flex items-end justify-end gap-2">
-            <Feld label="Grund" name={`grund_${p.rechnung_id}`} placeholder="z. B. Nachlass überschuldet" value={grund} onChange={(e) => setGrund(e.target.value)} />
-            <Button variante="gefahr" className="px-3 py-2" disabled={!grund.trim() || ausbuchen.isPending} onClick={() => ausbuchen.mutate({ ...ids, grund })}>
-              Ausbuchen
-            </Button>
-            <Button variante="leise" className="px-2 py-2" onClick={() => setModus(null)}>
-              ×
-            </Button>
-          </div>
-        )}
-        {!modus && (
-          <div className="flex flex-col items-end gap-1">
-            <Button variante="zweitrangig" className="px-3 py-1" onClick={onBezahlt}>
-              Bezahlt
-            </Button>
-            {p.tage_ueberfaellig > 0 && (
-              <span className="flex gap-2 whitespace-nowrap text-xs">
-                <button className="text-slate-500 hover:text-slate-900 hover:underline" disabled={pause.isPending} onClick={() => pause.mutate({ ...ids, pausiert: !p.mahnung.pausiert })}>
-                  {p.mahnung.pausiert ? 'Mahnen fortsetzen' : 'Mahnen pausieren'}
-                </button>
-                <button className="text-slate-500 hover:text-rose-800 hover:underline" onClick={() => setModus('ausbuchen')}>
-                  Ausbuchen
-                </button>
-              </span>
-            )}
-          </div>
-        )}
-        {fehler && <p className="mt-1 text-xs text-red-600">{meldungAus(fehler)}</p>}
-      </td>
-    </tr>
+        </td>
+        <td className="px-4 py-3 whitespace-nowrap">
+          {p.tage_ueberfaellig > 0 ? (
+            <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${alarm ? 'bg-red-100 text-red-800' : 'bg-slate-100 text-slate-600'}`}>
+              {p.tage_ueberfaellig} {p.tage_ueberfaellig === 1 ? 'Tag' : 'Tage'} überfällig
+            </span>
+          ) : (
+            <span className="text-slate-600">fällig bis {datum(p.faellig_am)}</span>
+          )}
+        </td>
+        <td className="px-4 py-3">
+          <span className={TON_STIL[stand.ton]}>{stand.text}</span>
+          {p.mahnung.laufend && (
+            <a href={`/api/versand/${p.mahnung.laufend.versand_id}/pdf`} target="_blank" rel="noreferrer" className="block text-xs text-akzent-700 hover:underline">
+              ansehen
+            </a>
+          )}
+          {!p.mahnung.laufend && p.mahnung.zuletzt && (
+            <a href={`/api/versand/${p.mahnung.zuletzt.versand_id}/pdf`} target="_blank" rel="noreferrer" className="block text-xs text-akzent-700 hover:underline">
+              letztes Schreiben
+            </a>
+          )}
+        </td>
+        <td className="px-4 py-3 text-right tabular-nums">{euro(p.summe)}</td>
+        <td className="px-4 py-3 text-right">
+          {modus === 'ausbuchen' && (
+            <div className="flex items-end justify-end gap-2">
+              <Feld label="Grund" name={`grund_${p.rechnung_id}`} placeholder="z. B. Nachlass überschuldet" value={grund} onChange={(e) => setGrund(e.target.value)} />
+              <Button variante="gefahr" className="px-3 py-2" disabled={!grund.trim() || ausbuchen.isPending} onClick={() => ausbuchen.mutate({ ...ids, grund })}>
+                Ausbuchen
+              </Button>
+              <Button variante="leise" className="px-2 py-2" onClick={() => setModus(null)}>
+                ×
+              </Button>
+            </div>
+          )}
+          {!modus && (
+            <div className="flex flex-col items-end gap-1">
+              <Button variante="zweitrangig" className="px-3 py-1" onClick={onBezahlt}>
+                Bezahlt
+              </Button>
+              {p.tage_ueberfaellig > 0 && (
+                <span className="flex gap-2 whitespace-nowrap text-xs">
+                  <button
+                    className="text-slate-500 hover:text-slate-900 hover:underline"
+                    disabled={pause.isPending}
+                    onClick={() => (p.mahnung.pausiert ? pause.mutate({ ...ids, pausiert: false }) : setModus('pause'))}
+                  >
+                    {p.mahnung.pausiert ? 'Mahnen fortsetzen' : 'Mahnen pausieren'}
+                  </button>
+                  <button className="text-slate-500 hover:text-rose-800 hover:underline" onClick={() => setModus('ausbuchen')}>
+                    Ausbuchen
+                  </button>
+                </span>
+              )}
+            </div>
+          )}
+          {fehler && <p className="mt-1 text-xs text-red-600">{meldungAus(fehler)}</p>}
+        </td>
+      </tr>
+      {modus === 'pause' && (
+        <tr>
+          <td colSpan={8} className="px-4 pb-3">
+            <PauseFormular
+              name={`pause_${p.rechnung_id}`}
+              laeuft={pause.isPending}
+              onAbbrechen={() => setModus(null)}
+              onPausieren={(bis, notiz) => pause.mutate({ ...ids, pausiert: true, bis, notiz }, { onSuccess: () => setModus(null) })}
+            />
+          </td>
+        </tr>
+      )}
+    </>
   )
 }

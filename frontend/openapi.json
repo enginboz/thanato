@@ -1908,7 +1908,7 @@
           "rechnungen"
         ],
         "summary": "Mahnpause",
-        "description": "Mahnen pausieren (z. B. Ratenzahlung vereinbart) oder wieder aufnehmen.",
+        "description": "Mahnen pausieren (z. B. Ratenzahlung vereinbart) – nur mit Wiedervorlage – oder wieder\naufnehmen.",
         "operationId": "mahnpause_api_rechnungen__rid__mahnpause_post",
         "parameters": [
           {
@@ -5785,6 +5785,32 @@
           "pausiert": {
             "type": "boolean",
             "title": "Pausiert"
+          },
+          "wiedervorlage_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wiedervorlage Am",
+            "description": "Pflicht beim Pausieren: wann der Fall wieder vorgelegt wird"
+          },
+          "notiz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notiz"
           }
         },
         "type": "object",

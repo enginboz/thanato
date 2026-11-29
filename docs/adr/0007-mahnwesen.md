@@ -46,3 +46,10 @@ selben Tag. Zahlungen werden von Hand erfasst und hinken oft einen Tag hinterher
 den Eingang verbucht, bricht das geplante Schreiben automatisch ab. Außerdem bekommen Angehörige
 keine Erinnerung am Abend oder Wochenende. Die Frist im Text zählt ab dem geplanten Versandtag. Ein
 „sofort senden“ gibt es bewusst nicht.
+
+## Nachtrag: Pause nur mit Wiedervorlage (November 2026)
+Eine Mahnpause ohne Termin geriet leicht in Vergessenheit: Der Fall war weder im Mahnwesen noch
+sonst irgendwo sichtbar. Pausieren verlangt deshalb ein Wiedervorlage-Datum (optional mit Notiz);
+es wird als Wiedervorlage am Auftrag gesetzt. Ist sie fällig, erscheint der Fall in der Übersicht.
+Fortsetzen lässt die Wiedervorlage stehen – sie wird wie jede andere erledigt. Ältere Pausen ohne
+Datum (etwa aus dem Umstieg) zeigt die Übersicht unter „Zu tun“, bis ein Datum gesetzt ist.

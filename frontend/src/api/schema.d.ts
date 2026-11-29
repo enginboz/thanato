@@ -466,7 +466,8 @@ export interface paths {
         put?: never;
         /**
          * Mahnpause
-         * @description Mahnen pausieren (z. B. Ratenzahlung vereinbart) oder wieder aufnehmen.
+         * @description Mahnen pausieren (z. B. Ratenzahlung vereinbart) – nur mit Wiedervorlage – oder wieder
+         *     aufnehmen.
          */
         post: operations["mahnpause_api_rechnungen__rid__mahnpause_post"];
         delete?: never;
@@ -1694,6 +1695,13 @@ export interface components {
         Mahnpause: {
             /** Pausiert */
             pausiert: boolean;
+            /**
+             * Wiedervorlage Am
+             * @description Pflicht beim Pausieren: wann der Fall wieder vorgelegt wird
+             */
+            wiedervorlage_am?: string | null;
+            /** Notiz */
+            notiz?: string | null;
         };
         /** Mahnschreiben */
         Mahnschreiben: {

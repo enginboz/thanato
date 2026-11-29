@@ -394,10 +394,10 @@ export function useMahnpause() {
   const neuLaden = useMahnNeuLaden()
   const auftragNeuLaden = useAuftragNeuLaden()
   return useMutation({
-    mutationFn: async (v: { auftragId: string; rechnungId: string; pausiert: boolean }) => {
+    mutationFn: async (v: { auftragId: string; rechnungId: string; pausiert: boolean; bis?: string; notiz?: string }) => {
       const { data, error } = await api.POST('/api/rechnungen/{rid}/mahnpause', {
         params: { path: { rid: v.rechnungId } },
-        body: { pausiert: v.pausiert },
+        body: { pausiert: v.pausiert, wiedervorlage_am: v.bis ?? null, notiz: v.notiz?.trim() || null },
       })
       if (error) throw error
       return data

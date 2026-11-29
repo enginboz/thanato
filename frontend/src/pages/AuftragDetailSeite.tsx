@@ -25,6 +25,7 @@ import { Button, Feld, Hinweis, Karte, Kontrollkaestchen, Laedt, Seitenkopf, Sta
 import { Dialog } from '../components/Dialog'
 import { InstitutFeld } from '../components/InstitutFeld'
 import { OrganisationFormular } from '../components/OrganisationFormular'
+import { PauseFormular } from '../components/PauseFormular'
 import { ZahlungDialog } from '../components/ZahlungDialog'
 import { meldungAus } from '../lib/fehler'
 import { datum, euro, groesse, heuteIso, zeitpunkt } from '../lib/format'
@@ -672,6 +673,7 @@ function NichtBeauftragtFormular({ auftrag, onFertig }: { auftrag: Auftrag; onFe
 function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
   const p = auftrag.offener_posten
   const [ausbuchenOffen, setAusbuchenOffen] = useState(false)
+  const [pauseOffen, setPauseOffen] = useState(false)
   const [grund, setGrund] = useState('')
   const freigeben = useMahnungenFreigeben()
   const ausbuchen = useAusbuchen()
@@ -691,7 +693,7 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <p>
               {p.tage_ueberfaellig > 0 ? (
-                <span className="font-medium text-red-700">
+                <span className={m.pausiert ? 'font-medium text-slate-600' : 'font-medium text-red-700'}>
                   {p.tage_ueberfaellig} {p.tage_ueberfaellig === 1 ? 'Tag' : 'Tage'} überfällig
                 </span>
               ) : (
@@ -721,7 +723,14 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
           )}
           {ergebnis && <p className={ergebnis.ok ? 'text-emerald-700' : 'text-red-600'}>{ergebnis.meldung}</p>}
 
-          {ausbuchenOffen ? (
+          {pauseOffen ? (
+            <PauseFormular
+              name="mahnpause"
+              laeuft={pause.isPending}
+              onAbbrechen={() => setPauseOffen(false)}
+              onPausieren={(bis, notiz) => pause.mutate({ ...ids, pausiert: true, bis, notiz }, { onSuccess: () => setPauseOffen(false) })}
+            />
+          ) : ausbuchenOffen ? (
             <div className="flex items-end gap-3">
               <Feld label="Grund" name="ausbuchungsgrund" className="flex-1" placeholder="z. B. Nachlass überschuldet" value={grund} onChange={(e) => setGrund(e.target.value)} />
               <Button
@@ -737,7 +746,11 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
             </div>
           ) : (
             <div className="flex flex-wrap gap-4 text-xs">
-              <button className="text-slate-600 hover:text-slate-900 hover:underline" disabled={pause.isPending} onClick={() => pause.mutate({ ...ids, pausiert: !m.pausiert })}>
+              <button
+                className="text-slate-600 hover:text-slate-900 hover:underline"
+                disabled={pause.isPending}
+                onClick={() => (m.pausiert ? pause.mutate({ ...ids, pausiert: false }) : setPauseOffen(true))}
+              >
                 {m.pausiert ? 'Mahnen wieder aufnehmen' : 'Mahnen pausieren'}
               </button>
               {p.tage_ueberfaellig > 0 && (

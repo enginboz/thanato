@@ -10,7 +10,7 @@ from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
-from thanato.anwendung.auftraege import protokolliere
+from thanato.anwendung.auftraege import protokolliere, wiedervorlage_setzen
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.versand import (
     OFFENE_STATUS,
@@ -24,6 +24,7 @@ from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.mahnwesen import GesendeteMahnung, Mahnstand, Mahnstufe, mahnstand
 from thanato.domain.status import Aktion, naechster_status
 from thanato.domain.versandtermin import ZEITZONE, mahnversandtermin
+from thanato.domain.wiedervorlage import Wiedervorlage
 from thanato.domain.zahlungsziel import Zustellweg, zahlungsstand
 from thanato.models import (
     Benutzer,
@@ -178,9 +179,23 @@ def ausbuchen(db: Session, rechnung: Rechnung, benutzer: Benutzer, grund: str, a
     protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} ausgebucht: {grund}")
 
 
-def mahnpause_setzen(db: Session, rechnung: Rechnung, benutzer: Benutzer, pausiert: bool) -> None:
+def mahnpause_setzen(
+    db: Session,
+    rechnung: Rechnung,
+    benutzer: Benutzer,
+    pausiert: bool,
+    wiedervorlage: Wiedervorlage | None,
+    heute: date,
+) -> None:
+    """Pausieren nur mit Wiedervorlage – sonst gerät der Fall in Vergessenheit. Sie wird am Auftrag
+    gesetzt; ist sie fällig, erscheint der Fall wieder in der Übersicht. Fortsetzen lässt die
+    Wiedervorlage stehen (sie wird wie jede andere erledigt)."""
     if rechnung.status != RechnungStatus.OFFEN:
         raise FachlicherFehler(f"Rechnung {rechnung.nummer} ist nicht offen.")
+    if pausiert and wiedervorlage is None:
+        raise FachlicherFehler("Bitte ein Datum für die Wiedervorlage angeben.")
+    if pausiert and wiedervorlage is not None:
+        wiedervorlage_setzen(rechnung.auftrag, benutzer, wiedervorlage, None, heute)
     if rechnung.mahnpause == pausiert:
         return
     rechnung.mahnpause = pausiert

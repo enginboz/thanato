@@ -221,8 +221,18 @@ def test_mahnpause_und_institute(client: TestClient, db: Session) -> None:
     nummer, rid = angehoerige["rechnungen"][0]["nummer"], angehoerige["rechnungen"][0]["id"]
     _versendet_vor(db, nummer, 60)
 
-    pause = client.post(f"/api/rechnungen/{rid}/mahnpause", json={"pausiert": True})
+    # Pausieren nur mit Wiedervorlage – sonst gerät der Fall in Vergessenheit
+    ohne = client.post(f"/api/rechnungen/{rid}/mahnpause", json={"pausiert": True})
+    assert ohne.status_code == 409 and "Wiedervorlage" in ohne.json()["detail"]
+    am = (zeit.heute() + timedelta(days=30)).isoformat()
+    pause = client.post(
+        f"/api/rechnungen/{rid}/mahnpause",
+        json={"pausiert": True, "wiedervorlage_am": am, "notiz": "Ratenzahlung vereinbart"},
+    )
     assert pause.json()["mahnpause"] is True
+    detail = client.get(f"/api/auftraege/{angehoerige['id']}").json()
+    assert detail["wiedervorlage"]["am"] == am
+    assert detail["wiedervorlage"]["notiz"] == "Ratenzahlung vereinbart"
     m = _posten(client, nummer)["mahnung"]
     assert (m["pausiert"], m["faellig"], m["automatisch"]) == (True, False, False)
     assert "pausiert" in _mahnen(client, rid)["meldung"]
