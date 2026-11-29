@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import type { AuftragStatus } from '../api/client'
-import { useAuftraege, useErneutBuchen, useFehlgeschlageneBuchungen, useOffenePosten, useStammdaten } from '../api/hooks'
-import { Button, Hinweis, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
+import { useAuftraege } from '../api/hooks'
+import { Button, Laedt, Seitenkopf, StatusAbzeichen } from '../components/ui'
 import { datum, euro, heuteIso } from '../lib/format'
-import { anzahlFaellig, terminText } from '../lib/wiedervorlage'
+import { terminText } from '../lib/wiedervorlage'
 
 type Filter = AuftragStatus | 'wiedervorlage'
 
@@ -18,16 +18,17 @@ const FILTER: { wert?: Filter; text: string }[] = [
   { wert: 'wiedervorlage', text: 'Wiedervorlage' },
 ]
 
+function alsFilter(wert: string | null): Filter | undefined {
+  return FILTER.find((f) => f.wert === wert)?.wert
+}
+
 export function AuftraegeSeite() {
-  const [filter, setFilter] = useState<Filter | undefined>()
+  const [parameter] = useSearchParams()
+  const [filter, setFilter] = useState<Filter | undefined>(alsFilter(parameter.get('filter')))
   const [suche, setSuche] = useState('')
   const nurWiedervorlage = filter === 'wiedervorlage'
   const status = nurWiedervorlage ? undefined : filter
   const { data: auftraege, isLoading, isFetching } = useAuftraege(status, suche.trim(), nurWiedervorlage)
-  const { data: wiedervorlagen } = useAuftraege(undefined, '', true)
-  const faellig = anzahlFaellig(wiedervorlagen)
-  const { data: stammdaten, isLoading: stammdatenLaden } = useStammdaten()
-  const { data: offen } = useOffenePosten()
   const navigate = useNavigate()
   const heute = heuteIso()
 
@@ -38,39 +39,6 @@ export function AuftraegeSeite() {
         unterzeile="Alle Leichenschauen und ihr Abrechnungsstand"
         aktion={<Button onClick={() => navigate('/auftraege/neu')}>Neuer Auftrag</Button>}
       />
-
-      {!stammdatenLaden && !stammdaten && (
-        <Hinweis art="info">
-          Bevor Rechnungen erstellt werden können, fehlen noch die{' '}
-          <Link to="/einstellungen/praxis" className="font-medium underline">
-            Praxisdaten
-          </Link>
-          .
-        </Hinweis>
-      )}
-
-      {!!offen?.anzahl_ueberfaellig && (
-        <Link
-          to="/offene-posten"
-          className="block rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 hover:bg-red-100"
-        >
-          <strong>
-            {offen.anzahl_ueberfaellig === 1 ? '1 Rechnung ist' : `${offen.anzahl_ueberfaellig} Rechnungen sind`} überfällig
-          </strong>{' '}
-          ({euro(offen.summe_ueberfaellig)}) – zu den offenen Posten →
-        </Link>
-      )}
-
-      <BuchungsHinweis />
-
-      {faellig > 0 && !nurWiedervorlage && (
-        <button
-          onClick={() => setFilter('wiedervorlage')}
-          className="block w-full rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-800 hover:bg-amber-100"
-        >
-          <strong>{faellig === 1 ? '1 Wiedervorlage ist' : `${faellig} Wiedervorlagen sind`} fällig</strong> – anzeigen →
-        </button>
-      )}
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex rounded-lg border border-slate-200 bg-white p-0.5" role="tablist">
@@ -141,7 +109,9 @@ export function AuftraegeSeite() {
                   <td className="px-4 py-3">
                     <StatusAbzeichen status={a.status} />
                     {!!a.tage_ueberfaellig && (
-                      <span className="block text-xs font-medium text-red-700">{a.tage_ueberfaellig} Tage überfällig</span>
+                      <span className={`block text-xs font-medium ${a.mahnpause ? 'text-slate-500' : 'text-red-700'}`}>
+                        {a.tage_ueberfaellig} Tage überfällig{a.mahnpause && ' · pausiert'}
+                      </span>
                     )}
                     {a.wiedervorlage_am && !nurWiedervorlage && (
                       <span className={`block text-xs ${a.wiedervorlage_faellig ? 'font-medium text-amber-700' : 'text-slate-500'}`}>
@@ -176,27 +146,3 @@ export function AuftraegeSeite() {
 }
 
 /** Fehlgeschlagene Buchungen in Actual – etwa weil die Kategorie fürs neue Jahr noch fehlt. */
-function BuchungsHinweis() {
-  const { data: fehlgeschlagen } = useFehlgeschlageneBuchungen()
-  const erneut = useErneutBuchen()
-  if (!fehlgeschlagen?.length) return null
-  const gruende = [...new Set(fehlgeschlagen.map((z) => z.buchung_fehler).filter(Boolean))]
-  return (
-    <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <strong>
-          {fehlgeschlagen.length === 1 ? '1 Zahlung konnte' : `${fehlgeschlagen.length} Zahlungen konnten`} nicht in Actual gebucht werden
-        </strong>
-        <Button variante="zweitrangig" className="px-3 py-1" disabled={erneut.isPending} onClick={() => erneut.mutate()}>
-          Erneut buchen
-        </Button>
-      </div>
-      <ul className="mt-1 list-disc pl-5">
-        {gruende.map((g) => (
-          <li key={g}>{g}</li>
-        ))}
-      </ul>
-      {erneut.isSuccess && <p className="mt-1 text-red-700">{erneut.data} Der Worker bucht in Kürze.</p>}
-    </div>
-  )
-}

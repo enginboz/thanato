@@ -3,7 +3,8 @@ import { useIch, useInfo, useLogout } from '../api/hooks'
 import { Button } from './ui'
 
 const navigation = [
-  { to: '/', label: 'Aufträge', aktiv: (p: string) => p === '/' || p.startsWith('/auftraege') },
+  { to: '/', label: 'Übersicht', aktiv: (p: string) => p === '/' },
+  { to: '/auftraege', label: 'Aufträge', aktiv: (p: string) => p.startsWith('/auftraege') },
   { to: '/versand', label: 'Versand', aktiv: (p: string) => p.startsWith('/versand') },
   { to: '/anfragen', label: 'Anfragen', aktiv: (p: string) => p.startsWith('/anfragen') },
   { to: '/offene-posten', label: 'Offene Posten', aktiv: (p: string) => p.startsWith('/offene-posten') },

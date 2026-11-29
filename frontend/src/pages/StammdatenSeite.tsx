@@ -24,6 +24,7 @@ const LEER: Stammdaten = {
   anfrage_wartezeit_werktage: 2,
   anfrage_frist_tage: 7,
   anfragen_automatisch: true,
+  nachfassen_nach_tagen: 14,
 }
 
 // Leere optionale Felder als null senden, damit die API-Validierung (z. B. E-Mail) nicht anschlägt.
@@ -189,6 +190,18 @@ function StammdatenFormular({ anfangswerte }: { anfangswerte: Stammdaten }) {
           <p className="self-center text-sm text-slate-500 sm:col-span-4">
             Frist in Erinnerung und Mahnung, ab Zugang. Ist sie abgelaufen, wird die nächste Stufe fällig. Gemahnt
             werden nur Angehörige, ohne Gebühren. Nichts geht ohne Ihre Freigabe hinaus.
+          </p>
+          <Feld
+            label="Institute: nachfassen nach (Tage)"
+            type="number"
+            min={0}
+            max={90}
+            className="sm:col-span-2"
+            {...feld('nachfassen_nach_tagen')}
+          />
+          <p className="self-center text-sm text-slate-500 sm:col-span-4">
+            Institute und Behörden werden nicht gemahnt. So viele Tage nach Ablauf des Zahlungsziels erscheinen sie in
+            der Übersicht unter „Zu tun“ – vorher nur als Hinweis.
           </p>
         </div>
       </Karte>

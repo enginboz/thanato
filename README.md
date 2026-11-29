@@ -60,9 +60,14 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0008 – Wiedervorlage](docs/adr/0008-wiedervorlage.md)
 - [0009 – Zahlungen](docs/adr/0009-zahlungen.md)
 - [0010 – Anfragen an Institute](docs/adr/0010-anfragen.md)
+- [0011 – Startseite: „Zu tun“ statt Dauer-Alarm](docs/adr/0011-startseite.md)
 
 ## Was schon da ist
 
+- **Startseite „Zu tun“:** nur, was eine Handlung braucht – fällige Mahnschreiben, Druckliste,
+  Freigaben, Wiedervorlagen, Institute, bei denen nachgefasst werden muss, Fehler. Bewusst
+  Zurückgestelltes (Mahnpause mit Wiedervorlage) und laufende Fristen stehen neutral „im Blick“.
+  Kein Dauer-Alarm (ADR 0011).
 - **Mahnwesen mit Augenmaß:** Zahlungserinnerung 10 Tage nach Ablauf des Zahlungsziels, Mahnung
   nach Ablauf der neuen Frist – nur an Angehörige, ohne Gebühren, immer erst nach Freigabe. Danach
   von Hand ausbuchen; eine spätere Zahlung lässt sich weiterhin erfassen (ADR 0007).

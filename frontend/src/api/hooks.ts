@@ -206,6 +206,19 @@ function useAuftragNeuLaden() {
 
 export const offenePostenSchluessel = ['offene-posten'] as const
 
+/** Startseite: Zu tun und im Blick. Ohne Zwischenspeicher – sie soll beim Öffnen stimmen. */
+export function useStartseite() {
+  return useQuery({
+    queryKey: ['startseite'] as const,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/uebersicht')
+      if (error) throw error
+      return data
+    },
+    staleTime: 0,
+  })
+}
+
 export function useOffenePosten() {
   return useQuery({
     queryKey: offenePostenSchluessel,

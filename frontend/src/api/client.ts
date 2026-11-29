@@ -28,6 +28,7 @@ export type AnfrageInstitut = S['AnfrageInstitut']
 export type OffenePosten = S['OffenePosten']
 export type Posten = S['Posten']
 export type MahnungStand = S['MahnungStand']
+export type Startseite = S['Startseite']
 
 export const api = createClient<paths>({ baseUrl: '' })
 

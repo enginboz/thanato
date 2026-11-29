@@ -63,6 +63,12 @@ class StammdatenDaten(BaseModel):
     anfragen_automatisch: bool = Field(
         default=True, description="Anfragen zur Beauftragung von selbst senden (Werktag, 9 Uhr)"
     )
+    nachfassen_nach_tagen: int = Field(
+        default=14,
+        ge=0,
+        le=90,
+        description="Institute und Behörden: nach so vielen Tagen Verzug nachfassen",
+    )
 
     @field_validator("bundesland")
     @classmethod

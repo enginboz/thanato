@@ -130,6 +130,9 @@ class Stammdaten(Zeitstempel, Base):
     """So lange wird auf die Antwort des Instituts gewartet (Wiedervorlage)."""
     anfragen_automatisch: Mapped[bool] = mapped_column(server_default="true")
     """Anfragen zur Beauftragung von selbst senden (gebündelt je Institut, Werktag 9 Uhr)."""
+    nachfassen_nach_tagen: Mapped[int] = mapped_column(server_default="14")
+    """Institute und Behörden (nicht gemahnt): so viele Tage Verzug, bis die Übersicht zum
+    Nachfassen auffordert (domain/uebersicht.py)."""
 
 
 class MandantBezogen:

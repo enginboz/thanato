@@ -877,6 +877,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/uebersicht": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uebersicht */
+        get: operations["uebersicht_api_uebersicht_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/anlagen": {
         parameters: {
             query?: never;
@@ -1197,6 +1214,11 @@ export interface components {
             /** Notiz */
             notiz?: string | null;
         };
+        /**
+         * Aufgabe
+         * @enum {string}
+         */
+        Aufgabe: "freigabe" | "unvollstaendig" | "drucken" | "mahnschreiben" | "wiedervorlage" | "anfragen" | "nachfassen" | "ausgeschoepft" | "pause_ohne_wiedervorlage" | "versand_fehler" | "anfrage_fehler";
         /** AuftragDaten */
         AuftragDaten: {
             /**
@@ -1357,6 +1379,11 @@ export interface components {
              * @description Nur bei versendeten, unbezahlten Rechnungen
              */
             tage_ueberfaellig: number | null;
+            /**
+             * Mahnpause
+             * @description Bewusst zurückgestellt – überfällig, aber kein Alarm
+             */
+            mahnpause: boolean;
             /** Wiedervorlage Am */
             wiedervorlage_am: string | null;
             /** Wiedervorlage Notiz */
@@ -1648,6 +1675,23 @@ export interface components {
             /** Name */
             name: string;
             mandant: components["schemas"]["MandantInfo"];
+        };
+        /** ImBlick */
+        ImBlick: {
+            /** Offen Anzahl */
+            offen_anzahl: number;
+            /** Offen Summe */
+            offen_summe: string;
+            /** Mahnverfahren */
+            mahnverfahren: number;
+            /** Pausiert */
+            pausiert: number;
+            /** Verzug */
+            verzug: number;
+            /** Geplant */
+            geplant: number;
+            /** Naechster Versand */
+            naechster_versand: string | null;
         };
         /** Info */
         Info: {
@@ -2194,6 +2238,41 @@ export interface components {
              * @default true
              */
             anfragen_automatisch: boolean;
+            /**
+             * Nachfassen Nach Tagen
+             * @description Institute und Behörden: nach so vielen Tagen Verzug nachfassen
+             * @default 14
+             */
+            nachfassen_nach_tagen: number;
+        };
+        /** StartFall */
+        StartFall: {
+            /**
+             * Auftrag Id
+             * Format: uuid
+             */
+            auftrag_id: string;
+            /** Auftragsnummer */
+            auftragsnummer: number;
+            /** Verstorbene */
+            verstorbene: string;
+            /** Hinweis */
+            hinweis?: string | null;
+            /**
+             * An Institut
+             * @default false
+             */
+            an_institut: boolean;
+        };
+        /** Startseite */
+        Startseite: {
+            /** Praxisdaten Fehlen */
+            praxisdaten_fehlen: boolean;
+            /** Nachfassen Nach Tagen */
+            nachfassen_nach_tagen: number;
+            /** Zu Tun */
+            zu_tun: components["schemas"]["ZuTun"][];
+            im_blick: components["schemas"]["ImBlick"];
         };
         /** Storno */
         Storno: {
@@ -2531,6 +2610,12 @@ export interface components {
          * @enum {string}
          */
         ZahlungQuelle: "von_hand" | "kontoauszug";
+        /** ZuTun */
+        ZuTun: {
+            art: components["schemas"]["Aufgabe"];
+            /** Faelle */
+            faelle: components["schemas"]["StartFall"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -4548,6 +4633,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uebersicht_api_uebersicht_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Startseite"];
                 };
             };
             /** @description Validation Error */

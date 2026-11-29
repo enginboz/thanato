@@ -3476,6 +3476,55 @@
         }
       }
     },
+    "/api/uebersicht": {
+      "get": {
+        "tags": [
+          "uebersicht"
+        ],
+        "summary": "Uebersicht",
+        "operationId": "uebersicht_api_uebersicht_get",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Startseite"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/anlagen": {
       "post": {
         "tags": [
@@ -4511,6 +4560,23 @@
         ],
         "title": "AntwortEingabe"
       },
+      "Aufgabe": {
+        "type": "string",
+        "enum": [
+          "freigabe",
+          "unvollstaendig",
+          "drucken",
+          "mahnschreiben",
+          "wiedervorlage",
+          "anfragen",
+          "nachfassen",
+          "ausgeschoepft",
+          "pause_ohne_wiedervorlage",
+          "versand_fehler",
+          "anfrage_fehler"
+        ],
+        "title": "Aufgabe"
+      },
       "AuftragDaten": {
         "properties": {
           "id": {
@@ -5013,6 +5079,11 @@
             "title": "Tage Ueberfaellig",
             "description": "Nur bei versendeten, unbezahlten Rechnungen"
           },
+          "mahnpause": {
+            "type": "boolean",
+            "title": "Mahnpause",
+            "description": "Bewusst zurückgestellt – überfällig, aber kein Alarm"
+          },
           "wiedervorlage_am": {
             "anyOf": [
               {
@@ -5052,6 +5123,7 @@
           "rechnungsnummer",
           "summe",
           "tage_ueberfaellig",
+          "mahnpause",
           "wiedervorlage_am",
           "wiedervorlage_notiz",
           "wiedervorlage_faellig"
@@ -5685,6 +5757,57 @@
           "mandant"
         ],
         "title": "Ich"
+      },
+      "ImBlick": {
+        "properties": {
+          "offen_anzahl": {
+            "type": "integer",
+            "title": "Offen Anzahl"
+          },
+          "offen_summe": {
+            "type": "string",
+            "title": "Offen Summe"
+          },
+          "mahnverfahren": {
+            "type": "integer",
+            "title": "Mahnverfahren"
+          },
+          "pausiert": {
+            "type": "integer",
+            "title": "Pausiert"
+          },
+          "verzug": {
+            "type": "integer",
+            "title": "Verzug"
+          },
+          "geplant": {
+            "type": "integer",
+            "title": "Geplant"
+          },
+          "naechster_versand": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Naechster Versand"
+          }
+        },
+        "type": "object",
+        "required": [
+          "offen_anzahl",
+          "offen_summe",
+          "mahnverfahren",
+          "pausiert",
+          "verzug",
+          "geplant",
+          "naechster_versand"
+        ],
+        "title": "ImBlick"
       },
       "Info": {
         "properties": {
@@ -7146,6 +7269,14 @@
             "title": "Anfragen Automatisch",
             "description": "Anfragen zur Beauftragung von selbst senden (Werktag, 9 Uhr)",
             "default": true
+          },
+          "nachfassen_nach_tagen": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Nachfassen Nach Tagen",
+            "description": "Institute und Behörden: nach so vielen Tagen Verzug nachfassen",
+            "default": 14
           }
         },
         "type": "object",
@@ -7158,6 +7289,76 @@
           "iban"
         ],
         "title": "StammdatenDaten"
+      },
+      "StartFall": {
+        "properties": {
+          "auftrag_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Auftrag Id"
+          },
+          "auftragsnummer": {
+            "type": "integer",
+            "title": "Auftragsnummer"
+          },
+          "verstorbene": {
+            "type": "string",
+            "title": "Verstorbene"
+          },
+          "hinweis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hinweis"
+          },
+          "an_institut": {
+            "type": "boolean",
+            "title": "An Institut",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "auftrag_id",
+          "auftragsnummer",
+          "verstorbene"
+        ],
+        "title": "StartFall"
+      },
+      "Startseite": {
+        "properties": {
+          "praxisdaten_fehlen": {
+            "type": "boolean",
+            "title": "Praxisdaten Fehlen"
+          },
+          "nachfassen_nach_tagen": {
+            "type": "integer",
+            "title": "Nachfassen Nach Tagen"
+          },
+          "zu_tun": {
+            "items": {
+              "$ref": "#/components/schemas/ZuTun"
+            },
+            "type": "array",
+            "title": "Zu Tun"
+          },
+          "im_blick": {
+            "$ref": "#/components/schemas/ImBlick"
+          }
+        },
+        "type": "object",
+        "required": [
+          "praxisdaten_fehlen",
+          "nachfassen_nach_tagen",
+          "zu_tun",
+          "im_blick"
+        ],
+        "title": "Startseite"
       },
       "Storno": {
         "properties": {
@@ -8057,6 +8258,26 @@
           "kontoauszug"
         ],
         "title": "ZahlungQuelle"
+      },
+      "ZuTun": {
+        "properties": {
+          "art": {
+            "$ref": "#/components/schemas/Aufgabe"
+          },
+          "faelle": {
+            "items": {
+              "$ref": "#/components/schemas/StartFall"
+            },
+            "type": "array",
+            "title": "Faelle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "art",
+          "faelle"
+        ],
+        "title": "ZuTun"
       }
     }
   }

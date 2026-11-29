@@ -266,6 +266,7 @@ class AuftragZeile(Modell):
     rechnungsnummer: str | None
     summe: Decimal | None
     tage_ueberfaellig: int | None = Field(description="Nur bei versendeten, unbezahlten Rechnungen")
+    mahnpause: bool = Field(description="Bewusst zurückgestellt – überfällig, aber kein Alarm")
     wiedervorlage_am: date | None
     wiedervorlage_notiz: str | None
     wiedervorlage_faellig: bool
@@ -485,6 +486,7 @@ def _zeile(a: Auftrag) -> AuftragZeile:
             if gueltig and gueltig.versendet_am and gueltig.status == RechnungStatus.OFFEN
             else None
         ),
+        mahnpause=bool(gueltig and gueltig.mahnpause),
         wiedervorlage_am=a.wiedervorlage_am,
         wiedervorlage_notiz=a.wiedervorlage_notiz,
         wiedervorlage_faellig=ist_faellig(wiedervorlage(a), zeit.heute()),

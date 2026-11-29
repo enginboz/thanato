@@ -4,6 +4,7 @@ import { Layout } from './components/Layout'
 import { LoginSeite } from './pages/LoginSeite'
 import { StammdatenSeite } from './pages/StammdatenSeite'
 import { AuftraegeSeite } from './pages/AuftraegeSeite'
+import { StartSeite } from './pages/StartSeite'
 import { AuftragDetailSeite } from './pages/AuftragDetailSeite'
 import { AuftragFormularSeite } from './pages/AuftragFormularSeite'
 import { AnfragenSeite } from './pages/AnfragenSeite'
@@ -25,7 +26,8 @@ export function App() {
         <Route path="/login" element={<LoginSeite />} />
         <Route element={<NurAngemeldet />}>
           <Route element={<Layout />}>
-            <Route index element={<AuftraegeSeite />} />
+            <Route index element={<StartSeite />} />
+            <Route path="auftraege" element={<AuftraegeSeite />} />
             <Route path="auftraege/neu" element={<AuftragFormularSeite />} />
             <Route path="auftraege/:id" element={<AuftragDetailSeite />} />
             <Route path="auftraege/:id/bearbeiten" element={<AuftragFormularSeite />} />

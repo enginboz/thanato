@@ -18,6 +18,7 @@ from thanato.api import (
     rechnungen,
     stammdaten,
     system,
+    uebersicht,
     versand,
     zahlungen,
 )
@@ -68,6 +69,7 @@ def create_app(*, pruefe_db_rolle: bool = True) -> FastAPI:
     api.include_router(offene_posten.router)
     api.include_router(zahlungen.router)
     api.include_router(anfragen.router)
+    api.include_router(uebersicht.router)
     api.include_router(anlagen.router)
     app.include_router(api)
 

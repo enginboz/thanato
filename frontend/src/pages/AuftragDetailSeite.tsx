@@ -44,7 +44,7 @@ export function AuftragDetailSeite() {
   const v = auftrag.verstorbene
   return (
     <div className="space-y-6">
-      <Link to="/" className="text-sm text-slate-500 hover:text-slate-900">
+      <Link to="/auftraege" className="text-sm text-slate-500 hover:text-slate-900">
         ← Alle Aufträge
       </Link>
       <Seitenkopf
