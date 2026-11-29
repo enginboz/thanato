@@ -21,12 +21,12 @@ export function Layout() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-6 lg:gap-6">
           <span className="flex items-center gap-2 font-semibold">
             <img src="/favicon.svg" alt="" className="h-6 w-6" />
             Thanato
           </span>
-          <nav className="flex gap-1">
+          <nav className="-mx-1 flex min-w-0 gap-1 overflow-x-auto px-1">
             {navigation.map((eintrag) => {
               const aktiv = eintrag.aktiv(pathname)
               return (
@@ -41,8 +41,8 @@ export function Layout() {
               )
             })}
           </nav>
-          <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="whitespace-nowrap text-slate-500" title={ich?.mandant.name}>
+          <div className="ml-auto flex shrink-0 items-center gap-3 text-sm">
+            <span className="hidden whitespace-nowrap text-slate-500 xl:inline" title={ich?.mandant.name}>
               {ich?.name}
             </span>
             <Button variante="leise" onClick={() => logout.mutate()}>
