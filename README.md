@@ -17,8 +17,8 @@ Nachtrag.
 
 | | |
 |---|---|
-| ![Auftragsliste mit Status und überfälligen Rechnungen](docs/bilder/auftraege.png) | ![Auftrag mit Rechnung, Wiedervorlage, Anlagen und Verlauf](docs/bilder/auftrag.png) |
-| **Aufträge** – Status, Überfälligkeit, Wiedervorlagen auf einen Blick | **Auftrag** – Rechnung, Zahlungsstand, Anlagen und lückenloser Verlauf |
+| ![Startseite mit „Zu tun“ und „Im Blick“](docs/bilder/startseite.png) | ![Auftrag mit Rechnung, Wiedervorlage, Anlagen und Verlauf](docs/bilder/auftrag.png) |
+| **Übersicht** – nur, was zu tun ist; alles andere neutral im Blick | **Auftrag** – Rechnung, Zahlungsstand, Anlagen und lückenloser Verlauf |
 | ![Offene Posten mit fälligen Mahnschreiben](docs/bilder/offene-posten.png) | ![Rechnung als PDF/A mit GOÄ-Positionen und GiroCode](docs/bilder/rechnung.png) |
 | **Offene Posten** – fällige Mahnschreiben zur Freigabe, Abgleich mit dem Kontoauszug | **Rechnung** – PDF/A mit GOÄ-Positionen und GiroCode |
 
