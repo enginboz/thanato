@@ -24,6 +24,29 @@ Nachtrag.
 
 <sub>Alle Daten in Bildern, Tests und Demo sind erfunden.</sub>
 
+<details>
+<summary><strong>In English</strong></summary>
+
+**Thanato** handles billing for post-mortem examinations by physicians in Germany: recording the
+case, calculating fees under the German medical fee schedule (GOÄ), releasing and sending
+invoices, tracking open items, gentle dunning, matching bank statements and booking payments. It
+has been in production since November 2026 and replaced a self-built predecessor, with all data
+migrated.
+
+Highlights: multi-tenancy enforced by PostgreSQL row-level security, a framework-free domain core
+with property-based tests, immutable invoices (PDF/A with an EPC QR code), an outbox with
+at-most-once delivery, and a start page that only shows what actually needs action. Stack:
+Python 3.12, FastAPI, SQLAlchemy 2, PostgreSQL, React, TypeScript, Typst, Docker on a Raspberry Pi.
+
+**Why German?** The domain is inherently German – fee schedule, legal deadlines, letters to
+grieving families. Code identifiers, docs and commits use its terms (*Leichenschau*, *Wegegeld*,
+*Mahnung*) instead of artificial translations, so the code reads like the domain it models.
+
+The [case study](docs/fallstudie.md) (German) explains the decisions; architecture decisions are
+recorded as [ADRs](docs/adr/). All data in screenshots, tests and the demo is fictional.
+
+</details>
+
 ## Warum dieses Projekt
 
 Nach einer Leichenschau muss eine Rechnung nach GOÄ gestellt werden: Grundgebühr, Zuschläge nach
