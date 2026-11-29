@@ -1,12 +1,28 @@
 # Thanato
 
-**Abrechnung ärztlicher Leichenschauen**: von der Erfassung über GOÄ-konforme Rechnungen bis zum
-Zahlungseingang. Mandantenfähig, mit Datenschutz als Grundeigenschaft statt als Nachtrag.
+[![CI](https://github.com/enginboz/thanato/actions/workflows/ci.yml/badge.svg)](https://github.com/enginboz/thanato/actions/workflows/ci.yml)
+[![Lizenz: AGPL-3.0](https://img.shields.io/badge/Lizenz-AGPL--3.0-blue.svg)](LICENSE)
 
-> **Status: im produktiven Einsatz (Stufe 2d).** Aufträge erfassen, nach GOÄ abrechnen, Rechnungen
-> freigeben und zum geplanten Termin per E-Mail oder Brief versenden, offene Posten verfolgen und
-> mahnen. Die Daten der Altanwendung sind übernommen ([Umstieg](docs/umstieg.md)); als Nächstes
-> folgen Zahlungen und Buchhaltung, siehe [Roadmap](docs/roadmap.md).
+**Abrechnung ärztlicher Leichenschauen**: von der Erfassung über GOÄ-konforme Rechnungen und den
+Versand bis zum Zahlungseingang. Mandantenfähig, mit Datenschutz als Grundeigenschaft statt als
+Nachtrag.
+
+> **Status: im produktiven Einsatz** seit November 2026 – hat eine selbstgebaute Altanwendung
+> abgelöst, deren Daten vollständig übernommen wurden. Aufträge erfassen, nach GOÄ abrechnen,
+> Rechnungen freigeben und zum geplanten Termin versenden, offene Posten verfolgen und behutsam
+> mahnen, Zahlungen aus dem Kontoauszug zuordnen und in die Buchhaltung buchen, Beauftragungen bei
+> Instituten erfragen. Als Nächstes: KI-Komponenten, siehe [Roadmap](docs/roadmap.md).
+>
+> **Wie es entstanden ist und warum es so gebaut ist:** [Fallstudie](docs/fallstudie.md)
+
+| | |
+|---|---|
+| ![Auftragsliste mit Status und überfälligen Rechnungen](docs/bilder/auftraege.png) | ![Auftrag mit Rechnung, Wiedervorlage, Anlagen und Verlauf](docs/bilder/auftrag.png) |
+| **Aufträge** – Status, Überfälligkeit, Wiedervorlagen auf einen Blick | **Auftrag** – Rechnung, Zahlungsstand, Anlagen und lückenloser Verlauf |
+| ![Offene Posten mit fälligen Mahnschreiben](docs/bilder/offene-posten.png) | ![Rechnung als PDF/A mit GOÄ-Positionen und GiroCode](docs/bilder/rechnung.png) |
+| **Offene Posten** – fällige Mahnschreiben zur Freigabe, Abgleich mit dem Kontoauszug | **Rechnung** – PDF/A mit GOÄ-Positionen und GiroCode |
+
+<sub>Alle Daten in Bildern, Tests und Demo sind erfunden.</sub>
 
 ## Warum dieses Projekt
 
@@ -24,7 +40,7 @@ und ist aus einer Anwendung entstanden, die ich selbst produktiv nutze.
                                 │ /api (Session-Cookie, CSRF-Header)
 ┌───────────────────────────────┴────────────────────────────────────┐
 │ FastAPI  ──  domain/ (reines Python, ohne Framework)               │
-│              Adapter: Mail, Buchhaltung, Routing, KI  (ab Stufe 2) │
+│              Adapter: Mail, Buchhaltung, Routing (KI ab Stufe 6)   │
 └───────────────────────────────┬────────────────────────────────────┘
                                 │ SET LOCAL app.mandant_id
 ┌───────────────────────────────┴────────────────────────────────────┐
