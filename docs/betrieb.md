@@ -2,10 +2,9 @@
 
 ## Erstinstallation (z. B. Raspberry Pi)
 
-Solange das Repository privat ist, ist auch das Image privat. Der Server braucht dann ein
-GitHub-Token (classic) **nur mit `read:packages`** und meldet sich einmal an:
-`docker login ghcr.io -u <github-name>`. Das Token widerrufen, sobald Repository und Image
-öffentlich sind.
+Das Image `ghcr.io/enginboz/thanato` ist öffentlich und lässt sich ohne Anmeldung ziehen. Wer eine
+eigene Fassung aus einem privaten Fork betreibt, braucht auf dem Server ein GitHub-Token (classic)
+**nur mit `read:packages`**: `docker login ghcr.io -u <github-name>`.
 
 ```bash
 mkdir -p ~/thanato && cd ~/thanato
