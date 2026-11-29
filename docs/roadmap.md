@@ -17,6 +17,9 @@ Jede Stufe ist für sich benutzbar und wird direkt produktiv ausgerollt.
 
 ## Bewusst später
 
+- Handyansicht: Tabellen (Aufträge, offene Posten, Versand) als kompakte Karten statt seitlichem
+  Scrollen, Navigation fürs Handy – zuerst für die Wege, die unterwegs gebraucht werden (Auftrag
+  erfassen, Übersicht, Zahlung eintragen)
 - Länderzeile für Anschriften im Ausland (Postleitzahlen ausländischer Angehöriger und Institute
   sind schon möglich; für Briefe gehört das Land in die letzte Zeile)
 - Behördenfälle als eigener Ablauf (Prozess wird noch fachlich geklärt), inkl. Postversand an
