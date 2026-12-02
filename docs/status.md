@@ -62,11 +62,12 @@ Die Abstände sind Praxiseinstellungen. Mahnschreiben ändern weder Rechnung noc
 
 Kein Status, sondern ein Datum mit Notiz am Auftrag: „hier muss ich mich wieder kümmern“, z. B.
 Angehörige beim Nachlassgericht erfragen oder beim Amt nach dem Stand einer Zahlung fragen. Sie
-passt zu jedem Status und löst nichts aus (ADR 0008).
+passt zu jedem Status und löst keinen Versand aus (ADR 0008).
 
 | Angabe | Regel |
 |---|---|
-| **fällig** | ab dem Tag der Wiedervorlage. Fällige erscheinen als Hinweis über der Auftragsliste; der Filter „Wiedervorlage“ zeigt alle, früheste zuerst. |
+| **fällig** | ab dem Tag der Wiedervorlage. Fällige stehen in der Übersicht unter „Zu tun“; der Filter „Wiedervorlage“ zeigt alle, früheste zuerst. |
+| **künftig** | stellt den Auftrag in der Übersicht zurück: Vervollständigen, Nachfassen und ausgeschöpfte Mahnstufen stehen bis dahin nur „im Blick“ (ADR 0011). |
 | **erledigt** | mit Ergebnis im Verlauf, auf Wunsch gleich mit neuem Termin. Ein Zahlungseingang erledigt sie automatisch. |
 
 Mahnpause und Wiedervorlage sind getrennte Schalter: Die Mahnpause hält das Mahnwesen an, die

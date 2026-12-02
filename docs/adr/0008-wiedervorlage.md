@@ -28,6 +28,7 @@ der Vergangenheit liegen; ein übernommener, schon fälliger Termin bleibt beim 
 erhalten (Datenübernahme aus der Altanwendung). Die Regeln liegen in `domain/wiedervorlage.py`.
 
 ## Konsequenzen
-- Fällige Wiedervorlagen erscheinen als Hinweis über der Auftragsliste und in einem eigenen Filter.
+- Fällige Wiedervorlagen stehen in der Übersicht unter „Zu tun“ (ADR 0011); die Auftragsliste hat einen
+  eigenen Filter. Ein künftiger Termin stellt den Auftrag in der Übersicht zurück.
 - Je Auftrag gibt es genau eine Wiedervorlage; mehrere parallele Aufgaben wären eine Erweiterung.
 - Benachrichtigungen (z. B. eine Mail am Morgen) sind bewusst nicht enthalten.

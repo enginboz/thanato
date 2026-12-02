@@ -3,8 +3,10 @@
 Rot ohne Handlungsbedarf stumpft ab. Deshalb trennt die Startseite „Zu tun“ (handeln) von „Im Blick“
 (nur zur Information). Eine offene, versendete Rechnung landet in genau einer Lage:
 
-- **Pausiert** (mit Wiedervorlage) – bewusst zurückgestellt; ist die Wiedervorlage fällig, steht der
-  Auftrag über sie unter „Zu tun“. **Ohne Wiedervorlage** (Altfälle): „Zu tun“, Datum setzen.
+- **Zurückgestellt**: Wer eine Wiedervorlage setzt, hat entschieden, wann es weitergeht. Bis dahin
+  ist ein pausierter, ausgeschöpfter oder nachzufassender Fall nur „im Blick“; ist sie fällig, steht
+  der Auftrag unter „Wiedervorlagen“ – immer nur an einer Stelle. Fällige Mahnschreiben hält sie
+  nicht auf, dafür gibt es die Mahnpause. Pause **ohne** Wiedervorlage (Altfälle): Datum setzen.
 - **Angehörige** werden gemahnt: Stufe fällig → Mahnschreiben freigeben; Stufen ausgeschöpft →
   von Hand entscheiden; dazwischen läuft das Mahnverfahren.
 - **Institute und Behörden** werden nicht gemahnt. Manche zahlen spät; erst nach einer Schonfrist
@@ -23,7 +25,7 @@ class Lage(StrEnum):
     MAHNVERFAHREN = "mahnverfahren"  # Schreiben unterwegs oder Frist läuft
     MAHNSCHREIBEN_FAELLIG = "mahnschreiben_faellig"
     AUSGESCHOEPFT = "ausgeschoepft"
-    PAUSIERT = "pausiert"
+    ZURUECKGESTELLT = "zurueckgestellt"  # bis zur Wiedervorlage
     PAUSE_OHNE_WIEDERVORLAGE = "pause_ohne_wiedervorlage"
     VERZUG = "verzug"  # Institut/Behörde überfällig, Schonfrist läuft
     NACHFASSEN = "nachfassen"
@@ -52,15 +54,15 @@ class Fakten:
 
 def einordnen(f: Fakten, nachfassen_nach_tagen: int = NACHFASSEN_NACH_TAGEN) -> Lage:
     if f.pausiert:
-        return Lage.PAUSIERT if f.hat_wiedervorlage else Lage.PAUSE_OHNE_WIEDERVORLAGE
+        return Lage.ZURUECKGESTELLT if f.hat_wiedervorlage else Lage.PAUSE_OHNE_WIEDERVORLAGE
     if f.mahnschreiben_unterwegs:
         return Lage.MAHNVERFAHREN
     if f.an_angehoerige:
         if f.ausgeschoepft:
-            return Lage.AUSGESCHOEPFT
+            return Lage.ZURUECKGESTELLT if f.hat_wiedervorlage else Lage.AUSGESCHOEPFT
         if f.stufe_faellig:
             return Lage.MAHNSCHREIBEN_FAELLIG
         return Lage.MAHNVERFAHREN if f.gemahnt else Lage.OFFEN
     if f.tage_ueberfaellig >= max(nachfassen_nach_tagen, 1):
-        return Lage.NACHFASSEN
+        return Lage.ZURUECKGESTELLT if f.hat_wiedervorlage else Lage.NACHFASSEN
     return Lage.VERZUG if f.tage_ueberfaellig > 0 else Lage.OFFEN

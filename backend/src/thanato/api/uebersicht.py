@@ -1,7 +1,7 @@
 """Startseite: was zu tun ist – und was nur im Blick bleiben muss (domain/uebersicht.py)."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
@@ -71,7 +71,8 @@ class ImBlick(Modell):
     offen_anzahl: int
     offen_summe: Decimal
     mahnverfahren: int
-    pausiert: int
+    zurueckgestellt: int
+    naechste_wiedervorlage: date | None
     verzug: int
     geplant: int
     naechster_versand: datetime | None
@@ -105,6 +106,13 @@ def uebersicht(benutzer: AktuellerBenutzer, db: DbSession) -> Startseite:
     schonfrist = stammdaten.nachfassen_nach_tagen if stammdaten else NACHFASSEN_NACH_TAGEN
     aufgaben: dict[Aufgabe, list[StartFall]] = {a: [] for a in Aufgabe}
 
+    # Termine zurückgestellter Aufträge; fällige stehen schon unter „Wiedervorlagen“
+    zurueckgestellt: list[date] = []
+
+    def zurueckstellen(a: Auftrag) -> None:
+        if a.wiedervorlage_am is not None and a.wiedervorlage_am > heute:
+            zurueckgestellt.append(a.wiedervorlage_am)
+
     # Erfasste Aufträge: freigeben oder vervollständigen. Wartet die Rechnung ans Institut noch
     # auf dessen Bestätigung, läuft die Anfrage – kein Handlungsbedarf hier.
     for a in db.scalars(
@@ -115,7 +123,11 @@ def uebersicht(benutzer: AktuellerBenutzer, db: DbSession) -> Startseite:
         zeile = bereit_zeile(a, stammdaten, t)
         if zeile.hindernis is None:
             aufgaben[Aufgabe.FREIGABE].append(_fall(a, zeile.empfaenger))
-        elif a.beauftragung not in (Beauftragung.OFFEN, Beauftragung.ANGEFRAGT):
+        elif a.beauftragung in (Beauftragung.OFFEN, Beauftragung.ANGEFRAGT):
+            continue
+        elif a.wiedervorlage_am is not None:
+            zurueckstellen(a)
+        else:
             aufgaben[Aufgabe.UNVOLLSTAENDIG].append(_fall(a, zeile.hindernis))
 
     # Versand: Druckliste, Probleme, Geplantes
@@ -147,7 +159,7 @@ def uebersicht(benutzer: AktuellerBenutzer, db: DbSession) -> Startseite:
 
     # Offene Posten einordnen
     offen_anzahl, offen_summe = 0, Decimal("0")
-    zaehler = {Lage.MAHNVERFAHREN: 0, Lage.PAUSIERT: 0, Lage.VERZUG: 0}
+    zaehler = {Lage.MAHNVERFAHREN: 0, Lage.VERZUG: 0}
     for r in db.scalars(
         select(Rechnung)
         .where(Rechnung.status == RechnungStatus.OFFEN, Rechnung.versendet_am.is_not(None))
@@ -171,6 +183,8 @@ def uebersicht(benutzer: AktuellerBenutzer, db: DbSession) -> Startseite:
         )
         if lage in zaehler:
             zaehler[lage] += 1
+        if lage == Lage.ZURUECKGESTELLT:
+            zurueckstellen(r.auftrag)
         if not lage.zu_tun:
             continue
         hinweis = {
@@ -225,7 +239,8 @@ def uebersicht(benutzer: AktuellerBenutzer, db: DbSession) -> Startseite:
             offen_anzahl=offen_anzahl,
             offen_summe=offen_summe,
             mahnverfahren=zaehler[Lage.MAHNVERFAHREN],
-            pausiert=zaehler[Lage.PAUSIERT],
+            zurueckgestellt=len(zurueckgestellt),
+            naechste_wiedervorlage=min(zurueckgestellt) if zurueckgestellt else None,
             verzug=zaehler[Lage.VERZUG],
             geplant=len(geplant),
             naechster_versand=min(geplant) if geplant else None,

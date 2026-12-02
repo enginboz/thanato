@@ -1725,8 +1725,10 @@ export interface components {
             offen_summe: string;
             /** Mahnverfahren */
             mahnverfahren: number;
-            /** Pausiert */
-            pausiert: number;
+            /** Zurueckgestellt */
+            zurueckgestellt: number;
+            /** Naechste Wiedervorlage */
+            naechste_wiedervorlage: string | null;
             /** Verzug */
             verzug: number;
             /** Geplant */

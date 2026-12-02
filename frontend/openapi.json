@@ -5932,9 +5932,21 @@
             "type": "integer",
             "title": "Mahnverfahren"
           },
-          "pausiert": {
+          "zurueckgestellt": {
             "type": "integer",
-            "title": "Pausiert"
+            "title": "Zurueckgestellt"
+          },
+          "naechste_wiedervorlage": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Naechste Wiedervorlage"
           },
           "verzug": {
             "type": "integer",
@@ -5962,7 +5974,8 @@
           "offen_anzahl",
           "offen_summe",
           "mahnverfahren",
-          "pausiert",
+          "zurueckgestellt",
+          "naechste_wiedervorlage",
           "verzug",
           "geplant",
           "naechster_versand"

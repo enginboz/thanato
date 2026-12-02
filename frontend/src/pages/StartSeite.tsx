@@ -6,7 +6,7 @@ import { BuchungsHinweis } from '../components/BuchungsHinweis'
 import { UmstellenDialog } from '../components/UmstellenDialog'
 import { Button, Hinweis, Karte, Laedt, Seitenkopf } from '../components/ui'
 import { meldungAus } from '../lib/fehler'
-import { euro } from '../lib/format'
+import { datum, euro } from '../lib/format'
 import { mahnTermin } from '../lib/mahnung'
 import { AUFGABEN, MAX_FAELLE, anzahlText, sortiert, type StartFall } from '../lib/startseite'
 
@@ -133,10 +133,10 @@ function ImBlick({ daten }: { daten: Startseite }) {
       ziel: '/offene-posten',
     },
     {
-      titel: 'Pausiert',
-      wert: String(b.pausiert),
-      zusatz: 'bis zur Wiedervorlage',
-      ziel: '/offene-posten',
+      titel: 'Zurückgestellt',
+      wert: String(b.zurueckgestellt),
+      zusatz: b.naechste_wiedervorlage ? `nächste Wiedervorlage: ${datum(b.naechste_wiedervorlage)}` : 'keine Wiedervorlage offen',
+      ziel: '/auftraege?filter=wiedervorlage',
     },
     {
       titel: 'Institute im Verzug',

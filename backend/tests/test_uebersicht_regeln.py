@@ -28,8 +28,18 @@ BASIS = Fakten(
         ({"stufe_faellig": True, "mahnschreiben_unterwegs": True}, Lage.MAHNVERFAHREN),
         ({"gemahnt": True, "ausgeschoepft": True}, Lage.AUSGESCHOEPFT),
         # Pause schlägt alles – mit Wiedervorlage nur „im Blick“
-        ({"pausiert": True, "hat_wiedervorlage": True, "stufe_faellig": True}, Lage.PAUSIERT),
+        (
+            {"pausiert": True, "hat_wiedervorlage": True, "stufe_faellig": True},
+            Lage.ZURUECKGESTELLT,
+        ),
         ({"pausiert": True, "ausgeschoepft": True}, Lage.PAUSE_OHNE_WIEDERVORLAGE),
+        # Wiedervorlage ohne Pause: stellt zurück, hält aber kein Mahnschreiben auf
+        (
+            {"gemahnt": True, "ausgeschoepft": True, "hat_wiedervorlage": True},
+            Lage.ZURUECKGESTELLT,
+        ),
+        ({"stufe_faellig": True, "hat_wiedervorlage": True}, Lage.MAHNSCHREIBEN_FAELLIG),
+        ({"hat_wiedervorlage": True}, Lage.OFFEN),
     ],
 )
 def test_angehoerige(aenderung: dict[str, object], erwartet: Lage) -> None:
@@ -57,7 +67,13 @@ def test_institute_und_behoerden(tage: int, schonfrist: int, erwartet: Lage) -> 
 def test_institut_pausiert() -> None:
     f = replace(BASIS, an_angehoerige=False, tage_ueberfaellig=40, pausiert=True)
     assert einordnen(f) == Lage.PAUSE_OHNE_WIEDERVORLAGE
-    assert einordnen(replace(f, hat_wiedervorlage=True)) == Lage.PAUSIERT
+    assert einordnen(replace(f, hat_wiedervorlage=True)) == Lage.ZURUECKGESTELLT
+
+
+def test_institut_mit_wiedervorlage() -> None:
+    f = replace(BASIS, an_angehoerige=False, hat_wiedervorlage=True)
+    assert einordnen(replace(f, tage_ueberfaellig=40)) == Lage.ZURUECKGESTELLT
+    assert einordnen(replace(f, tage_ueberfaellig=5)) == Lage.VERZUG  # Schonfrist läuft noch
 
 
 def test_zu_tun() -> None:

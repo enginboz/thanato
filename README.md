@@ -89,7 +89,7 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 
 - **Startseite „Zu tun“:** nur, was eine Handlung braucht – fällige Mahnschreiben, Druckliste,
   Freigaben, Wiedervorlagen, Institute, bei denen nachgefasst werden muss, Fehler. Bewusst
-  Zurückgestelltes (Mahnpause mit Wiedervorlage) und laufende Fristen stehen neutral „im Blick“.
+  Zurückgestelltes (mit Wiedervorlage) und laufende Fristen stehen neutral „im Blick“.
   Zahlt ein Institut nicht, stellt ein Dialog die Rechnung in einem Schritt auf die Angehörigen um.
   Kein Dauer-Alarm (ADR 0011).
 - **Mahnwesen mit Augenmaß:** Zahlungserinnerung 10 Tage nach Ablauf des Zahlungsziels, Mahnung
