@@ -1,5 +1,5 @@
 import uuid
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 
 from fastapi import APIRouter, HTTPException, Response, status
@@ -13,7 +13,13 @@ from thanato.api.schemas import Meldung, Modell, Text
 from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.wiedervorlage import Wiedervorlage
-from thanato.models import BuchungStatus, Rechnung, RechnungStatus, ZahlungQuelle
+from thanato.models import (
+    BuchungStatus,
+    Rechnung,
+    RechnungStatus,
+    Versandweg,
+    ZahlungQuelle,
+)
 from thanato.pdf import rechnung_dokument
 
 router = APIRouter(prefix="/rechnungen", tags=["rechnungen"])
@@ -46,6 +52,8 @@ class RechnungDaten(Modell):
     status: RechnungStatus
     empfaenger_zeilen: list[str]
     positionen: list[PositionDaten]
+    versendet_am: datetime | None
+    versandweg: Versandweg | None
     bezahlt_am: date | None
     storniert_am: date | None
     storno_grund: str | None

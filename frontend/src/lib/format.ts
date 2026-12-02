@@ -11,6 +11,11 @@ export function datum(iso: string | null | undefined): string {
   return `${t}.${m}.${j}`
 }
 
+/** Kalendertag eines Zeitpunkts in deutscher Zeit (die API liefert UTC). */
+export function datumBerlin(iso: string): string {
+  return new Date(iso).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' })
+}
+
 export function zeitpunkt(iso: string): string {
   return new Date(iso).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })
 }

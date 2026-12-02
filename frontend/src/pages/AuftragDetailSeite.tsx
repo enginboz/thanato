@@ -26,10 +26,11 @@ import { Dialog } from '../components/Dialog'
 import { InstitutFeld } from '../components/InstitutFeld'
 import { OrganisationFormular } from '../components/OrganisationFormular'
 import { PauseFormular } from '../components/PauseFormular'
+import { SelbstVerschicktFormular } from '../components/SelbstVerschicktFormular'
 import { UmstellenDialog } from '../components/UmstellenDialog'
 import { ZahlungDialog } from '../components/ZahlungDialog'
 import { meldungAus } from '../lib/fehler'
-import { datum, euro, groesse, heuteIso, zeitpunkt } from '../lib/format'
+import { datum, datumBerlin, euro, groesse, heuteIso, zeitpunkt } from '../lib/format'
 import { TON_STIL, mahnStand, mahnTermin, stufeText } from '../lib/mahnung'
 import { ORGANISATION_TYP, kontaktText } from '../lib/organisation'
 import { SCHNELLWAHL, inTagen, terminText } from '../lib/wiedervorlage'
@@ -832,6 +833,16 @@ function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
 function VersandStand({ auftrag }: { auftrag: Auftrag }) {
   const aktion = useVersandAktion()
   const v = auftrag.versand
+  // Selbst verschickt (kein eigener Versandeintrag) – auch wenn es für eine stornierte Vorgängerin
+  // einen gibt, gilt die aktuelle Rechnung
+  const r = auftrag.rechnungen.find((x) => x.status !== 'storniert')
+  if (r?.versendet_am && v?.rechnungsnummer !== r.nummer) {
+    return (
+      <Hinweis art="erfolg">
+        {r.nummer} versendet {r.versandweg === 'post' ? 'per Post' : 'per E-Mail'} am {datumBerlin(r.versendet_am)}.
+      </Hinweis>
+    )
+  }
   if (!v) return null
   const weg = v.weg === 'email' ? `per E-Mail an ${v.empfaenger_email}` : 'per Post'
   if (v.status === 'gesendet') {
@@ -885,7 +896,20 @@ function VersandStand({ auftrag }: { auftrag: Auftrag }) {
 /** Eine schon (von Hand) erstellte Rechnung nachträglich versenden. */
 function FreigabeKnopf({ auftrag }: { auftrag: Auftrag }) {
   const freigeben = useAuftragFreigeben()
+  const [selbst, setSelbst] = useState(false)
+  const rechnung = auftrag.rechnungen.find((r) => r.status === 'offen')
   if (!auftrag.versandtermin || !auftrag.empfaenger) return null
+  if (selbst && rechnung) {
+    return (
+      <SelbstVerschicktFormular
+        auftragId={auftrag.id}
+        nummer={rechnung.nummer}
+        rechnungsdatum={rechnung.rechnungsdatum}
+        perPost={perPost(auftrag)}
+        onFertig={() => setSelbst(false)}
+      />
+    )
+  }
   return (
     <div className="space-y-2">
       <FreigabeText auftrag={auftrag} />
@@ -896,6 +920,11 @@ function FreigabeKnopf({ auftrag }: { auftrag: Auftrag }) {
         {!perPost(auftrag) && (
           <Button variante="zweitrangig" disabled={freigeben.isPending} onClick={() => freigeben.mutate({ auftragId: auftrag.id, sofort: true })}>
             Sofort senden
+          </Button>
+        )}
+        {rechnung && (
+          <Button variante="leise" disabled={freigeben.isPending} onClick={() => setSelbst(true)}>
+            Selbst verschickt …
           </Button>
         )}
       </div>

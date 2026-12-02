@@ -14,7 +14,7 @@ Zahlungserinnerungen und Mahnungen (anwendung.mahnwesen) laufen über denselben 
 mit `mahnstufe`. Sie ändern weder Rechnung noch Auftragsstatus.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
@@ -31,7 +31,7 @@ from thanato.domain.anschrift import adresse_oder_none, rechnungsnummer
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.mahnwesen import Mahnstufe, frist
 from thanato.domain.status import Aktion, AuftragStatus, naechster_status
-from thanato.domain.versandtermin import ZEITZONE, versandtermin
+from thanato.domain.versandtermin import ZEITZONE, pruefe_selbstversand, versandtermin
 from thanato.domain.zahlungsziel import Zustellweg
 from thanato.models import (
     Auftrag,
@@ -327,6 +327,37 @@ def entwurf_pdf(va: Versandauftrag, stammdaten: Stammdaten | None, heute: date) 
     wirksam, weg = empfaenger_und_weg(va.auftrag)
     _, text = texte(wirksam, entwurf, weg)
     return brief_pdf(entwurf, text, entwurf=True)
+
+
+def selbst_verschickt_erfassen(
+    auftrag: Auftrag,
+    benutzer: Benutzer,
+    am: date,
+    weg: Versandweg,
+    notiz: str | None,
+    heute: date,
+) -> None:
+    """Eine schon erstellte Rechnung hat die Praxis selbst verschickt (z. B. mit eigener E-Mail).
+    Thanato sendet nichts: kein Versandauftrag, nur Datum, Weg und PDF an der Rechnung."""
+    rechnung = gueltige_rechnung(auftrag)
+    if auftrag.status != AuftragStatus.ABGERECHNET or rechnung is None:
+        raise FachlicherFehler(
+            "Nur eine erstellte, noch nicht freigegebene Rechnung lässt sich als selbst verschickt "
+            "erfassen."
+        )
+    pruefe_beauftragung(auftrag)
+    pruefe_selbstversand(am, rechnung.rechnungsdatum, heute)
+    rechnung.versendet_am = datetime.combine(am, time(12), tzinfo=ZEITZONE)  # zählt nur der Tag
+    rechnung.versandweg = weg
+    rechnung.pdf_archiv = rechnung_dokument(rechnung)
+    auftrag.status = naechster_status(auftrag.status, Aktion.ALS_VERSENDET_ERFASSEN)
+    wie = "per E-Mail" if weg == Versandweg.EMAIL else "per Post"
+    protokolliere(
+        auftrag,
+        benutzer,
+        f"Rechnung {rechnung.nummer} selbst verschickt am {am:%d.%m.%Y} {wie}"
+        + (f": {notiz}" if notiz else ""),
+    )
 
 
 def als_versendet_erfassen(

@@ -13,7 +13,7 @@ stateDiagram-v2
     erfasst --> freigegeben: freigeben
     abgerechnet --> freigegeben: freigeben
     freigegeben --> versendet: versendet
-    abgerechnet --> versendet: als versendet erfassen
+    abgerechnet --> versendet: selbst verschickt
     versendet --> bezahlt: Zahlung
     abgerechnet --> bezahlt: Zahlung
     versendet --> ausgebucht: Ausbuchen
@@ -27,7 +27,7 @@ stateDiagram-v2
 | Status | Bedeutung | Typischer nächster Schritt |
 |---|---|---|
 | **erfasst** | Leichenschau eingetragen, noch keine gültige Rechnung. Auch nach einem Storno. | Rechnung freigeben |
-| **abgerechnet** | Rechnung erstellt, aber noch nicht versendet (z. B. zur Vorschau oder zum Selbstversand). | freigeben oder als versendet erfassen |
+| **abgerechnet** | Rechnung erstellt, aber noch nicht versendet (z. B. zur Vorschau oder zum Selbstversand). | freigeben oder „Selbst verschickt …“ |
 | **freigegeben** | Versand geplant: E-Mail wartet auf ihren Termin, Brief liegt in der Druckliste. | Worker versendet bzw. Brief drucken |
 | **versendet** | Rechnung ist beim Empfänger, die Zahlung steht aus. Taucht in den offenen Posten auf. | Zahlung erfassen, mahnen |
 | **bezahlt** | Zahlung eingegangen. Endzustand. | – |

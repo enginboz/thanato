@@ -501,6 +501,23 @@ export function useAuftragFreigeben() {
   })
 }
 
+/** Schon erstellte Rechnung, die selbst verschickt wurde – Thanato sendet nichts. */
+export function useSelbstVerschickt() {
+  const versandNeuLaden = useVersandNeuLaden()
+  const auftragNeuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; am: string; weg: 'email' | 'post'; notiz: string }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/selbst-verschickt', {
+        params: { path: { aid: v.auftragId } },
+        body: { am: v.am, weg: v.weg, notiz: v.notiz.trim() || null },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_a, v) => Promise.all([auftragNeuLaden(v.auftragId), versandNeuLaden()]),
+  })
+}
+
 export function useVersandAktion() {
   const neuLaden = useVersandNeuLaden()
   return useMutation({

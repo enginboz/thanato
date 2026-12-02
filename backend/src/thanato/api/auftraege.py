@@ -884,6 +884,29 @@ def freigeben(
     return _daten(auftrag)
 
 
+class SelbstVerschickt(Modell):
+    am: date
+    weg: Versandweg
+    notiz: OptText = Field(default=None, max_length=500)
+
+
+@router.post("/{aid}/selbst-verschickt", responses={409: {"model": Meldung}})
+def selbst_verschickt(
+    aid: uuid.UUID, eingabe: SelbstVerschickt, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Schon erstellte Rechnung, die die Praxis selbst verschickt hat – Thanato sendet nichts."""
+    auftrag = lade_auftrag(db, aid)
+    try:
+        versandlogik.selbst_verschickt_erfassen(
+            auftrag, benutzer, eingabe.am, eingabe.weg, eingabe.notiz, zeit.heute()
+        )
+        db.commit()
+    except FachlicherFehler as e:
+        db.rollback()
+        raise _fachlich(e) from e
+    return _daten(auftrag)
+
+
 @router.get(
     "/{aid}/rechnungsvorschau.pdf",
     response_class=Response,

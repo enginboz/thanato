@@ -30,6 +30,11 @@ hat das Haus nie verlassen, ein Storno wäre nur Rauschen. War die Rechnung scho
 immer um 9 Uhr, nie am Wochenende oder an Feiertagen im Bundesland der Praxis
 (`domain/versandtermin.py`).
 
+**Selbst verschickt.** Manchmal geht eine Rechnung außerhalb von Thanato hinaus, etwa mit einer
+eigenen Mail an eine Sachbearbeiterin. Eine schon erstellte Rechnung lässt sich deshalb als selbst
+verschickt erfassen (Tag, Weg, Notiz). Das legt keinen Versandauftrag an und löst nie eine Mail aus;
+Versandtag und PDF stehen an der Rechnung, das Zahlungsziel läuft ab diesem Tag.
+
 **Outbox mit Worker.** E-Mails verschickt ein eigener Prozess (`thanato worker`, zweiter Container
 aus demselben Image). Briefe (Begleitschreiben + Rechnung als ein PDF) werden aus der Druckliste
 gedruckt und danach von Hand als versendet erfasst.

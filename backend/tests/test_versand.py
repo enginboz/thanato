@@ -1,7 +1,7 @@
 """Freigabe, Versand-Worker, Post und Übersicht (ADR 0006)."""
 
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from io import BytesIO
 from typing import Any
 
@@ -15,6 +15,8 @@ from tests.conftest import angemeldet_mit_praxis, auftrag_eingabe
 from thanato.anwendung.worker import WIEDERHOLUNGEN, naechsten_abarbeiten
 from thanato.db import bind_mandant, get_engine, get_sessionmaker
 from thanato.domain import zeit
+from thanato.domain.fehler import FachlicherFehler
+from thanato.domain.versandtermin import pruefe_selbstversand
 from thanato.integrationen.mail import FakeMailer, Nachricht
 from thanato.models import Rechnung, Versandauftrag, VersandStatus
 
@@ -482,3 +484,74 @@ def test_anrede_im_mailtext(
     [versand] = client.get("/api/versand").json()["geplant"]
     assert versand["text"].startswith(erwartet)
     assert auftrag["status"] == "freigegeben"
+
+
+# --- Selbst verschickt -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("am", "fehler"),
+    [
+        (date(2026, 12, 2), None),  # Rechnungsdatum selbst
+        (date(2026, 12, 4), None),  # heute
+        (date(2026, 12, 5), "Zukunft"),
+        (date(2026, 12, 1), "vor dem Rechnungsdatum"),
+    ],
+)
+def test_selbstversand_datum(am: date, fehler: str | None) -> None:
+    if fehler is None:
+        pruefe_selbstversand(am, date(2026, 12, 2), date(2026, 12, 4))
+        return
+    with pytest.raises(FachlicherFehler, match=fehler):
+        pruefe_selbstversand(am, date(2026, 12, 2), date(2026, 12, 4))
+
+
+def test_selbst_verschickt(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag = _auftrag(client)
+    heute = zeit.heute()
+    vorgestern = (heute - timedelta(days=2)).isoformat()
+    pfad = f"/api/auftraege/{auftrag['id']}/selbst-verschickt"
+    eingabe = {"am": vorgestern, "weg": "email", "notiz": "mit Frage nach dem Stand"}
+
+    # Ohne erstellte Rechnung gibt es nichts zu erfassen
+    assert client.post(pfad, json=eingabe).status_code == 409
+
+    client.post(f"/api/auftraege/{auftrag['id']}/rechnungen", json={"rechnungsdatum": vorgestern})
+    zu_spaet = {**eingabe, "am": (heute + timedelta(days=1)).isoformat()}
+    assert "Zukunft" in client.post(pfad, json=zu_spaet).json()["detail"]
+
+    antwort = client.post(pfad, json=eingabe)
+    assert antwort.status_code == 200, antwort.text
+    detail = antwort.json()
+    [rechnung] = detail["rechnungen"]
+    assert (detail["status"], rechnung["versandweg"]) == ("versendet", "email")
+    tag = f"{heute - timedelta(days=2):%d.%m.%Y}"
+    assert detail["verlauf"][0]["text"] == (
+        f"Rechnung LS-0001 selbst verschickt am {tag} per E-Mail: mit Frage nach dem Stand"
+    )
+
+    # Nichts geht hinaus, aber das Zahlungsziel läuft ab dem Versandtag
+    mailer = Mailer()
+    assert _worker(mailer) is False and mailer.gesendet == []
+    [posten] = client.get("/api/offene-posten").json()["posten"]
+    assert (posten["versendet_am"], posten["tage_seit_versand"]) == (vorgestern, 2)
+    assert client.get("/api/versand").json()["bereit"] == []
+    db.rollback()
+    bind_mandant(db, _mandant(db))
+    archiviert = db.scalars(select(Rechnung)).unique().one()
+    assert (archiviert.pdf_archiv or b"").startswith(b"%PDF")
+
+    # Nur einmal
+    assert client.post(pfad, json=eingabe).status_code == 409
+
+
+def test_selbst_verschickt_nicht_bei_geplantem_versand(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    auftrag = _freigeben(client, _auftrag(client)["id"], sofort=False)
+    antwort = client.post(
+        f"/api/auftraege/{auftrag['id']}/selbst-verschickt",
+        json={"am": zeit.heute().isoformat(), "weg": "email"},
+    )
+    assert antwort.status_code == 409
+    assert client.get(f"/api/auftraege/{auftrag['id']}").json()["status"] == "freigegeben"

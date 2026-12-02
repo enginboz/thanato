@@ -330,6 +330,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/selbst-verschickt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Selbst Verschickt
+         * @description Schon erstellte Rechnung, die die Praxis selbst verschickt hat – Thanato sendet nichts.
+         */
+        post: operations["selbst_verschickt_api_auftraege__aid__selbst_verschickt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/rechnungsvorschau.pdf": {
         parameters: {
             query?: never;
@@ -2155,6 +2175,9 @@ export interface components {
             empfaenger_zeilen: string[];
             /** Positionen */
             positionen: components["schemas"]["PositionDaten"][];
+            /** Versendet Am */
+            versendet_am: string | null;
+            versandweg: components["schemas"]["Versandweg"] | null;
             /** Bezahlt Am */
             bezahlt_am: string | null;
             /** Storniert Am */
@@ -2185,6 +2208,17 @@ export interface components {
             summe: string;
             /** Empfaenger */
             empfaenger: string[];
+        };
+        /** SelbstVerschickt */
+        SelbstVerschickt: {
+            /**
+             * Am
+             * Format: date
+             */
+            am: string;
+            weg: components["schemas"]["Versandweg"];
+            /** Notiz */
+            notiz?: string | null;
         };
         /** StammdatenDaten */
         StammdatenDaten: {
@@ -3417,6 +3451,52 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EinzelFreigabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    selbst_verschickt_api_auftraege__aid__selbst_verschickt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SelbstVerschickt"];
             };
         };
         responses: {

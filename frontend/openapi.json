@@ -1375,6 +1375,86 @@
         }
       }
     },
+    "/api/auftraege/{aid}/selbst-verschickt": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Selbst Verschickt",
+        "description": "Schon erstellte Rechnung, die die Praxis selbst verschickt hat – Thanato sendet nichts.",
+        "operationId": "selbst_verschickt_api_auftraege__aid__selbst_verschickt_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelbstVerschickt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/rechnungsvorschau.pdf": {
       "get": {
         "tags": [
@@ -7043,6 +7123,28 @@
             "type": "array",
             "title": "Positionen"
           },
+          "versendet_am": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versendet Am"
+          },
+          "versandweg": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Versandweg"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "bezahlt_am": {
             "anyOf": [
               {
@@ -7124,6 +7226,8 @@
           "status",
           "empfaenger_zeilen",
           "positionen",
+          "versendet_am",
+          "versandweg",
           "bezahlt_am",
           "storniert_am",
           "storno_grund",
@@ -7177,6 +7281,36 @@
           "empfaenger"
         ],
         "title": "Rechnungsvorschau"
+      },
+      "SelbstVerschickt": {
+        "properties": {
+          "am": {
+            "type": "string",
+            "format": "date",
+            "title": "Am"
+          },
+          "weg": {
+            "$ref": "#/components/schemas/Versandweg"
+          },
+          "notiz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notiz"
+          }
+        },
+        "type": "object",
+        "required": [
+          "am",
+          "weg"
+        ],
+        "title": "SelbstVerschickt"
       },
       "StammdatenDaten": {
         "properties": {

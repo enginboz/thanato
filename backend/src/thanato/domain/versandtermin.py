@@ -8,6 +8,7 @@ festen, vernünftigen Uhrzeit, nie nachts.
 
 from datetime import date, datetime, time, timedelta
 
+from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.feiertage import ist_feiertag
 from thanato.domain.zeit import ZEITZONE
 
@@ -55,6 +56,16 @@ def versandtermin(
         return jetzt
     tag = jetzt.date() if jetzt.time() < VERSANDFENSTER[0] else jetzt.date() + timedelta(days=1)
     return datetime.combine(naechster_werktag(tag, bundesland), VERSANDZEIT, tzinfo=ZEITZONE)
+
+
+def pruefe_selbstversand(am: date, rechnungsdatum: date, heute: date) -> None:
+    """Versanddatum einer selbst verschickten Rechnung: nicht in der Zukunft, nicht vor ihr."""
+    if am > heute:
+        raise FachlicherFehler("Das Versanddatum liegt in der Zukunft.")
+    if am < rechnungsdatum:
+        raise FachlicherFehler(
+            f"Das Versanddatum liegt vor dem Rechnungsdatum ({rechnungsdatum:%d.%m.%Y})."
+        )
 
 
 def mahnversandtermin(jetzt: datetime, bundesland: str) -> datetime:
