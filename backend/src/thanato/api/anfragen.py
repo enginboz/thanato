@@ -4,11 +4,16 @@ from datetime import date, datetime
 from fastapi import APIRouter, HTTPException, status
 from pydantic import Field
 
-from thanato.anwendung.anfragen import anfrage_senden, geplante, offene_faelle
+from thanato.anwendung.anfragen import (
+    anfrage_senden,
+    bestaetigungen_erfassen,
+    geplante,
+    offene_faelle,
+)
 from thanato.anwendung.worker import mailer_fuer
 from thanato.api.deps import AktuellerBenutzer, DbSession
 from thanato.api.organisationen import lade_organisation
-from thanato.api.schemas import Meldung, Modell
+from thanato.api.schemas import Meldung, Modell, OptText
 from thanato.domain import zeit
 from thanato.domain.fehler import FachlicherFehler
 from thanato.models import Auftrag, Beauftragung, Stammdaten
@@ -71,6 +76,34 @@ def liste(benutzer: AktuellerBenutzer, db: DbSession) -> list[AnfrageInstitut]:
             )
         )
     return sorted(gruppen.values(), key=lambda g: g.name)
+
+
+class BestaetigungEingabe(Modell):
+    institut_id: uuid.UUID
+    auftrag_ids: list[uuid.UUID] = Field(min_length=1, max_length=50)
+    notiz: OptText = Field(default=None, max_length=500)
+
+
+@router.post("/bestaetigungen", responses={409: {"model": Meldung}})
+def bestaetigen(
+    eingabe: BestaetigungEingabe, benutzer: AktuellerBenutzer, db: DbSession
+) -> Meldung:
+    """Mehrere angefragte Fälle eines Instituts als bestätigt erfassen (eine Antwort-Mail)."""
+    institut = lade_organisation(db, eingabe.institut_id)
+    auftraege = []
+    for aid in eingabe.auftrag_ids:
+        a = db.get(Auftrag, aid)
+        if a is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Auftrag nicht gefunden")
+        auftraege.append(a)
+    try:
+        bestaetigungen_erfassen(institut, auftraege, benutzer, eingabe.notiz, zeit.heute())
+    except FachlicherFehler as e:
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from e
+    db.commit()
+    n = len(auftraege)
+    return Meldung(detail=f"{n} {'Fall' if n == 1 else 'Fälle'} als bestätigt erfasst.")
 
 
 @router.post("", responses={409: {"model": Meldung}})

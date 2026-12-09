@@ -238,3 +238,40 @@ def test_fehlschlag_und_ohne_email(client: TestClient, db: Session) -> None:
     _worker(mailer, tage=402)
     assert len(mailer.gesendet) == 1
     assert "keine E-Mail-Adresse" in _geplant(client)[b["nummer"]]["fehler"]
+
+
+def test_mehrere_bestaetigen(client: TestClient, db: Session) -> None:
+    angemeldet_mit_praxis(client, db)
+    denk = _institut(client, "Denk", erfragen=True)
+    a, b, c = (_auftrag(client, denk, erfragen=True) for _ in range(3))
+    ids = [x["id"] for x in (a, b, c)]
+    client.post("/api/anfragen", json={"institut_id": denk, "auftrag_ids": ids})
+
+    # Nur angefragte Fälle dieses Instituts – sonst wird nichts geändert
+    andere = _institut(client, "Andere", erfragen=True)
+    falsch = client.post(
+        "/api/anfragen/bestaetigungen", json={"institut_id": andere, "auftrag_ids": ids[:1]}
+    )
+    assert falsch.status_code == 409 and "nicht angefragt" in falsch.json()["detail"]
+
+    antwort = client.post(
+        "/api/anfragen/bestaetigungen",
+        json={"institut_id": denk, "auftrag_ids": ids[:2], "notiz": "Mail vom 05.12."},
+    )
+    assert antwort.status_code == 200, antwort.text
+    assert antwort.json()["detail"] == "2 Fälle als bestätigt erfasst."
+    for x in (a, b):
+        detail = client.get(f"/api/auftraege/{x['id']}").json()
+        assert (detail["beauftragung"], detail["wiedervorlage"]) == ("bestaetigt", None)
+        assert any("bestätigt: Mail vom 05.12." in e["text"] for e in detail["verlauf"])
+        assert client.post(f"/api/auftraege/{x['id']}/freigabe", json={}).status_code == 200
+
+    # Nicht angehakt: bleibt angefragt, mit Wiedervorlage
+    rest = client.get(f"/api/auftraege/{c['id']}").json()
+    assert rest["beauftragung"] == "angefragt" and rest["wiedervorlage"] is not None
+
+    # Schon bestätigt: nicht noch einmal
+    noch = client.post(
+        "/api/anfragen/bestaetigungen", json={"institut_id": denk, "auftrag_ids": ids[:1]}
+    )
+    assert noch.status_code == 409

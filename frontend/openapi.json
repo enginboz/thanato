@@ -3636,6 +3636,76 @@
         }
       }
     },
+    "/api/anfragen/bestaetigungen": {
+      "post": {
+        "tags": [
+          "anfragen"
+        ],
+        "summary": "Bestaetigen",
+        "description": "Mehrere angefragte Fälle eines Instituts als bestätigt erfassen (eine Antwort-Mail).",
+        "operationId": "bestaetigen_api_anfragen_bestaetigungen_post",
+        "parameters": [
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BestaetigungEingabe"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/uebersicht": {
       "get": {
         "tags": [
@@ -5560,6 +5630,43 @@
         ],
         "title": "Bereit",
         "description": "Ein Auftrag, der freigegeben werden kann – oder der Grund, warum (noch) nicht."
+      },
+      "BestaetigungEingabe": {
+        "properties": {
+          "institut_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Institut Id"
+          },
+          "auftrag_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Auftrag Ids"
+          },
+          "notiz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notiz"
+          }
+        },
+        "type": "object",
+        "required": [
+          "institut_id",
+          "auftrag_ids"
+        ],
+        "title": "BestaetigungEingabe"
       },
       "Bezahlt": {
         "properties": {

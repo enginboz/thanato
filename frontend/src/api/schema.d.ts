@@ -918,6 +918,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/anfragen/bestaetigungen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bestaetigen
+         * @description Mehrere angefragte Fälle eines Instituts als bestätigt erfassen (eine Antwort-Mail).
+         */
+        post: operations["bestaetigen_api_anfragen_bestaetigungen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/uebersicht": {
         parameters: {
             query?: never;
@@ -1535,6 +1555,18 @@ export interface components {
             warnungen: string[];
             /** Hindernis */
             hindernis: string | null;
+        };
+        /** BestaetigungEingabe */
+        BestaetigungEingabe: {
+            /**
+             * Institut Id
+             * Format: uuid
+             */
+            institut_id: string;
+            /** Auftrag Ids */
+            auftrag_ids: string[];
+            /** Notiz */
+            notiz?: string | null;
         };
         /** Bezahlt */
         Bezahlt: {
@@ -4774,6 +4806,50 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AnfrageEingabe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bestaetigen_api_anfragen_bestaetigungen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestaetigungEingabe"];
             };
         };
         responses: {

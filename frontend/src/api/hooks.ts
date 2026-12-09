@@ -714,6 +714,26 @@ export function useAnfrageSenden() {
   })
 }
 
+/** Mehrere angefragte Fälle eines Instituts als bestätigt erfassen (eine Antwort-Mail). */
+export function useBestaetigungen() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (v: { institutId: string; auftragIds: string[]; notiz: string }) => {
+      const { data, error } = await api.POST('/api/anfragen/bestaetigungen', {
+        body: { institut_id: v.institutId, auftrag_ids: v.auftragIds, notiz: v.notiz.trim() || null },
+      })
+      if (error) throw error
+      return data.detail
+    },
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: anfragenSchluessel }),
+        client.invalidateQueries({ queryKey: schluessel.auftraege }),
+        client.invalidateQueries({ queryKey: ['startseite'] }),
+      ]),
+  })
+}
+
 export function useBeauftragungAntwort() {
   const client = useQueryClient()
   return useMutation({

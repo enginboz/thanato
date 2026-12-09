@@ -345,3 +345,32 @@ def antwort_erfassen(
     w = wiedervorlage(auftrag)
     if w is not None and w.notiz and "zur Beauftragung" in w.notiz:
         wiedervorlage_setzen(auftrag, benutzer, None, ergebnis, heute)
+
+
+def bestaetigungen_erfassen(
+    institut: Organisation,
+    auftraege: list[Auftrag],
+    benutzer: Benutzer,
+    notiz: str | None,
+    heute: date,
+) -> None:
+    """Eine Antwort-Mail bestätigt oft mehrere Fälle auf einmal. Nur angefragte Fälle dieses
+    Instituts – sonst wird nichts geändert. „Nicht beauftragt“ bleibt bewusst eine
+    Einzelentscheidung am Auftrag (wohin geht die Rechnung stattdessen?)."""
+    if not auftraege:
+        raise FachlicherFehler("Bitte mindestens einen Fall auswählen.")
+    for a in auftraege:
+        if a.bestattungsinstitut_id != institut.id or a.beauftragung != Beauftragung.ANGEFRAGT:
+            raise FachlicherFehler(
+                f"Auftrag {a.nummer} ist bei {institut.name} nicht angefragt – nichts erfasst."
+            )
+    for a in auftraege:
+        antwort_erfassen(
+            a,
+            benutzer,
+            bestaetigt=True,
+            neues_institut=None,
+            dort_erfragen=False,
+            notiz=notiz,
+            heute=heute,
+        )

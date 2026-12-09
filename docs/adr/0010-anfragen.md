@@ -35,6 +35,12 @@ genau während des Versands ab, gilt ein Fall als angefragt, ohne dass die Mail 
 Anders als bei Rechnungen (Zustand „unklar“, ADR 0006) ist das hier vertretbar: Die Wiedervorlage
 erinnert ohnehin, und eine verlorene Anfrage schadet nicht.
 
+**Bestätigungen gesammelt (Dezember 2026):** Eine Antwort-Mail bestätigt oft mehrere Fälle. Unter
+„Anfragen“ sind deshalb alle angefragten Fälle eines Instituts vorausgewählt; nicht bestätigte werden
+abgewählt, der Rest mit einer gemeinsamen Notiz als bestätigt erfasst. Abgewählt heißt „noch keine
+Antwort“, nicht „nicht beauftragt“. Nur angefragte Fälle desselben Instituts – sonst wird nichts
+erfasst.
+
 **Antwort am Auftrag:** bestätigt – oder nicht beauftragt. Dann geht die Rechnung nach der Regel an
 die Angehörigen oder an ein anderes Institut, bei dem auf Wunsch ebenfalls angefragt wird.
 
