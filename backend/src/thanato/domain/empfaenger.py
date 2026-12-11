@@ -5,7 +5,8 @@ Standard ist „automatisch“ nach der Regel der Praxis:
   2. sonst die erste Angehörige mit E-Mail-Adresse
   3. sonst die erste Angehörige mit Postanschrift
   4. sonst noch offen
-Von Hand kann jederzeit ein bestimmter Empfänger gewählt werden. Festgelegt wird der automatische
+Von Hand kann jederzeit ein bestimmter Empfänger gewählt werden – bei unbekannten Erben auch der
+Nachlass, zugestellt über das Nachlassgericht (domain/nachlass.py). Festgelegt wird der automatische
 Empfänger erst beim Erstellen der Rechnung (dort als Schnappschuss gespeichert).
 """
 
@@ -19,6 +20,7 @@ class EmpfaengerArt(StrEnum):
     BESTATTUNGSINSTITUT = "bestattungsinstitut"
     ANGEHOERIGER = "angehoeriger"
     BEHOERDE = "behoerde"
+    NACHLASS = "nachlass"  # Erben unbekannt: an den Nachlass über das Nachlassgericht
 
 
 class InstitutRechnungen(StrEnum):

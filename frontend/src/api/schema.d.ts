@@ -327,8 +327,8 @@ export interface paths {
         put?: never;
         /**
          * An Angehoerige
-         * @description Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. Danach liegt der
-         *     Auftrag wieder zur Freigabe bereit.
+         * @description Institut zahlt nicht bzw. Erben des Nachlasses bekannt: Rechnung stornieren, Angehörige
+         *     werden Empfänger. Danach liegt der Auftrag wieder zur Freigabe bereit.
          */
         post: operations["an_angehoerige_api_auftraege__aid__an_angehoerige_post"];
         delete?: never;
@@ -1454,7 +1454,7 @@ export interface components {
              */
             beteiligte?: string[];
             /** Empfaenger */
-            empfaenger?: components["schemas"]["EmpfaengerAutomatisch"] | components["schemas"]["EmpfaengerInstitut"] | components["schemas"]["EmpfaengerAngehoeriger"] | components["schemas"]["EmpfaengerBehoerde"];
+            empfaenger?: components["schemas"]["EmpfaengerAutomatisch"] | components["schemas"]["EmpfaengerInstitut"] | components["schemas"]["EmpfaengerAngehoeriger"] | components["schemas"]["EmpfaengerBehoerde"] | components["schemas"]["EmpfaengerNachlass"];
         };
         /**
          * AuftragStatus
@@ -1673,7 +1673,7 @@ export interface components {
          * EmpfaengerArt
          * @enum {string}
          */
-        EmpfaengerArt: "automatisch" | "bestattungsinstitut" | "angehoeriger" | "behoerde";
+        EmpfaengerArt: "automatisch" | "bestattungsinstitut" | "angehoeriger" | "behoerde" | "nachlass";
         /** EmpfaengerAutomatisch */
         EmpfaengerAutomatisch: {
             /**
@@ -1708,6 +1708,23 @@ export interface components {
              * @enum {string}
              */
             art: "bestattungsinstitut";
+        };
+        /**
+         * EmpfaengerNachlass
+         * @description Erben unbekannt: Rechnung an den Nachlass, zugestellt über das Nachlassgericht – eine der
+         *     beteiligten Behörden.
+         */
+        EmpfaengerNachlass: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            art: "nachlass";
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
         };
         /** EreignisDaten */
         EreignisDaten: {

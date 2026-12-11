@@ -13,6 +13,11 @@
 #align(right, d.datum)
 #v(1cm)
 
+#if d.at("betreff", default: none) != none [
+  #strong(d.betreff)
+  #v(0.5cm)
+]
+
 #set par(justify: true)
 #for absatz in d.absaetze [
   #absatz.join(linebreak())

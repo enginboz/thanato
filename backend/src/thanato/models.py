@@ -241,7 +241,7 @@ class Auftrag(MandantBezogen, Zeitstempel, Base):
             "fahrstrecke_km IS NULL OR fahrstrecke_km >= 0", name="fahrstrecke_positiv"
         ),
         CheckConstraint(
-            "(empfaenger_art = 'behoerde') = (empfaenger_behoerde_id IS NOT NULL)",
+            "(empfaenger_art IN ('behoerde', 'nachlass')) = (empfaenger_behoerde_id IS NOT NULL)",
             name="empfaenger_behoerde_passend",
         ),
         # Meldeadresse ist genau dann gespeichert, wenn sie vom Einsatzort abweicht

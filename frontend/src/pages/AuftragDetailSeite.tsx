@@ -680,6 +680,8 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
   const [umstellenOffen, setUmstellenOffen] = useState(false)
   // Institute werden nicht gemahnt; zahlen sie nicht, geht die Rechnung an die Angehörigen
   const institut = auftrag.empfaenger?.art === 'bestattungsinstitut' ? auftrag.empfaenger.bezeichnung : null
+  // An den Nachlass wird nicht gemahnt; nennt das Gericht die Erben, geht die Rechnung neu an sie
+  const nachlass = auftrag.empfaenger?.art === 'nachlass' ? auftrag.empfaenger.bezeichnung : null
   const [grund, setGrund] = useState('')
   const freigeben = useMahnungenFreigeben()
   const ausbuchen = useAusbuchen()
@@ -769,13 +771,24 @@ function MahnBereich({ auftrag }: { auftrag: Auftrag }) {
                   An Angehörige umstellen …
                 </button>
               )}
+              {nachlass && (
+                <button className="text-slate-600 hover:text-slate-900 hover:underline" onClick={() => setUmstellenOffen(true)}>
+                  An die Erben umstellen …
+                </button>
+              )}
             </div>
           )}
         </>
       )}
 
-      {institut && p && (
-        <UmstellenDialog offen={umstellenOffen} auftragId={auftrag.id} institut={institut} onSchliessen={() => setUmstellenOffen(false)} />
+      {(institut ?? nachlass) && p && (
+        <UmstellenDialog
+          offen={umstellenOffen}
+          auftragId={auftrag.id}
+          institut={institut ?? nachlass ?? ''}
+          nachlass={!!nachlass}
+          onSchliessen={() => setUmstellenOffen(false)}
+        />
       )}
 
       {auftrag.mahnschreiben.length > 0 && (

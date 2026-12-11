@@ -3,6 +3,7 @@
 import uuid
 from dataclasses import dataclass
 
+from thanato.domain import nachlass
 from thanato.domain.anfrage import pruefe_freigabe
 from thanato.domain.anschrift import (
     VERMERK_WEITERLEITUNG,
@@ -17,7 +18,7 @@ from thanato.domain.empfaenger import (
     Kontakt,
     automatische_wahl,
 )
-from thanato.models import Angehoeriger, Auftrag, Organisation
+from thanato.models import Angehoeriger, Auftrag, MeldeadresseArt, Organisation
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,13 @@ class WirksamerEmpfaenger:
     art: EmpfaengerArt  # nie AUTOMATISCH
     kontakt: Organisation | Angehoeriger
     automatisch: bool
+    nachlassfall: nachlass.Fall | None = None
+    """Nur bei Art NACHLASS (Erben unbekannt): `kontakt` ist dann das Nachlassgericht."""
+
+    @property
+    def kontakt_name(self) -> str:
+        k = self.kontakt
+        return k.name if isinstance(k, Organisation) else voller_name(k.vorname, k.nachname)
 
     @property
     def id(self) -> uuid.UUID:
@@ -32,16 +40,20 @@ class WirksamerEmpfaenger:
 
     @property
     def email(self) -> str | None:
-        return self.kontakt.email
+        # An den Nachlass immer per Post (die Gerichte stellen auf geschützten Verkehr um)
+        return None if self.art == EmpfaengerArt.NACHLASS else self.kontakt.email
 
     @property
     def bezeichnung(self) -> str:
-        k = self.kontakt
-        return k.name if isinstance(k, Organisation) else voller_name(k.vorname, k.nachname)
+        if self.nachlassfall is not None:
+            return nachlass.bezeichnung(self.nachlassfall)
+        return self.kontakt_name
 
     def anschrift(self) -> list[str]:
         k = self.kontakt
         adresse = adresse_oder_none(k.strasse, k.hausnummer, k.plz, k.ort)
+        if self.nachlassfall is not None:
+            return nachlass.anschrift(self.nachlassfall, self.kontakt_name, adresse)
         if isinstance(k, Organisation):
             vermerk = (
                 k.vermerk or VERMERK_WEITERLEITUNG
@@ -50,6 +62,26 @@ class WirksamerEmpfaenger:
             )
             return anschrift_organisation(k.name, adresse, k.email, vermerk)
         return anschrift_person(k.vorname, k.nachname, adresse, k.email)
+
+
+def _fall(a: Auftrag) -> nachlass.Fall:
+    match a.meldeadresse_art:
+        case MeldeadresseArt.ABWEICHEND:
+            wohnhaft = adresse_oder_none(
+                a.melde_strasse, a.melde_hausnummer, a.melde_plz, a.melde_ort
+            )
+        case MeldeadresseArt.WIE_EINSATZORT:
+            wohnhaft = adresse_oder_none(
+                a.einsatzort_strasse, a.einsatzort_hausnummer, a.einsatzort_plz, a.einsatzort_ort
+            )
+        case _:
+            wohnhaft = None
+    return nachlass.Fall(
+        verstorbene=voller_name(a.verstorbene_vorname, a.verstorbene_nachname),
+        geburtsdatum=a.verstorbene_geburtsdatum,
+        leichenschau=a.datum,
+        wohnhaft=wohnhaft.einzeilig() if wohnhaft else None,
+    )
 
 
 def _kontakt(a: Angehoeriger) -> Kontakt:
@@ -71,6 +103,11 @@ def wirksamer_empfaenger(auftrag: Auftrag) -> WirksamerEmpfaenger | None:
             gewaehlt = inst
         case EmpfaengerArt.BEHOERDE:
             gewaehlt = auftrag.empfaenger_behoerde
+        case EmpfaengerArt.NACHLASS:
+            gericht = auftrag.empfaenger_behoerde
+            if gericht is None:
+                return None
+            return WirksamerEmpfaenger(EmpfaengerArt.NACHLASS, gericht, False, _fall(auftrag))
         case EmpfaengerArt.ANGEHOERIGER:
             gewaehlt = next((a for a in auftrag.angehoerige if a.ist_rechnungsempfaenger), None)
         case _:

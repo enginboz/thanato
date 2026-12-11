@@ -47,7 +47,8 @@ type Formular = {
   angehoerige: AngehoerigerFormular[]
   /** IDs der beteiligten Behörden und Betreuungen */
   beteiligte: string[]
-  /** 'automatisch' | 'bestattungsinstitut' | 'a:<index>' (Angehörige) | 'b:<id>' (beteiligte Stelle) */
+  /** 'automatisch' | 'bestattungsinstitut' | 'a:<index>' (Angehörige) | 'b:<id>' (beteiligte Stelle)
+   *  | 'n:<id>' (Nachlass, zugestellt über das Nachlassgericht – eine beteiligte Behörde) */
   empfaenger: string
 }
 
@@ -121,6 +122,8 @@ function ausAuftrag(a: Auftrag): Formular {
         ? `a:${empfIndex}`
         : a.empfaenger_wahl === 'behoerde' && a.empfaenger_behoerde_id
           ? `b:${a.empfaenger_behoerde_id}`
+          : a.empfaenger_wahl === 'nachlass' && a.empfaenger_behoerde_id
+            ? `n:${a.empfaenger_behoerde_id}`
           : a.empfaenger_wahl === 'bestattungsinstitut' && nimmtRechnungenAn(a.bestattungsinstitut ?? undefined)
             ? 'bestattungsinstitut'
             : 'automatisch',
@@ -163,6 +166,8 @@ function zuEingabe(f: Formular): AuftragEingabe {
         ? { art: 'angehoeriger', index: Number(wert) }
         : art === 'b'
           ? { art: 'behoerde', organisation_id: wert }
+          : art === 'n'
+            ? { art: 'nachlass', organisation_id: wert }
           : art === 'bestattungsinstitut'
             ? { art: 'bestattungsinstitut' }
             : { art: 'automatisch' },
@@ -208,7 +213,7 @@ function AuftragFormular({ auftrag }: { auftrag?: Auftrag }) {
     setF((alt) => ({
       ...alt,
       beteiligte: alt.beteiligte.filter((x) => x !== id),
-      empfaenger: alt.empfaenger === `b:${id}` ? 'automatisch' : alt.empfaenger,
+      empfaenger: alt.empfaenger === `b:${id}` || alt.empfaenger === `n:${id}` ? 'automatisch' : alt.empfaenger,
     }))
   }
 
@@ -570,13 +575,18 @@ function EmpfaengerAuswahl({
   fehler?: string
 }) {
   const automatisch = automatischerEmpfaenger(institut, formular.angehoerige)
+  const gerichte = stellen.filter((o) => o.typ === 'behoerde')
   return (
     <Auswahl
       label="Rechnung geht an"
       name="empfaenger"
       value={formular.empfaenger}
       fehler={fehler}
-      hinweis="Automatisch: Institut, wenn es Rechnungen annimmt – sonst die erste Angehörige mit E-Mail, dann mit Postanschrift."
+      hinweis={
+        formular.empfaenger.startsWith('n:')
+          ? 'Erben unbekannt: Die Rechnung lautet auf den Nachlass und geht per Post an das Nachlassgericht – mit der Bitte, die Erben mitzuteilen. Wiedervorlage nach drei Monaten.'
+          : 'Automatisch: Institut, wenn es Rechnungen annimmt – sonst die erste Angehörige mit E-Mail, dann mit Postanschrift.'
+      }
       onChange={(e) => onChange(e.target.value)}
     >
       <option value="automatisch">Automatisch: {automatisch ?? 'noch offen'}</option>
@@ -598,6 +608,15 @@ function EmpfaengerAuswahl({
           {stellen.map((o) => (
             <option key={o.id} value={`b:${o.id}`}>
               {o.name} ({ORGANISATION_TYP[o.typ]})
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {gerichte.length > 0 && (
+        <optgroup label="Nachlass (Erben unbekannt)">
+          {gerichte.map((o) => (
+            <option key={o.id} value={`n:${o.id}`}>
+              Nachlass über {o.name}
             </option>
           ))}
         </optgroup>

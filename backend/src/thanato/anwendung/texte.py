@@ -5,6 +5,7 @@ from datetime import date
 from typing import Any
 
 from thanato.anwendung.empfaenger import WirksamerEmpfaenger
+from thanato.domain import nachlass
 from thanato.domain.anschrift import voller_name
 from thanato.domain.geld import formatiere_euro
 from thanato.domain.mahnwesen import Mahnstufe
@@ -46,6 +47,13 @@ def texte(empfaenger: WirksamerEmpfaenger, rechnung: Rechnung, weg: Versandweg) 
     """Betreff und Text – für E-Mail (Mailtext) bzw. Post (Begleitschreiben)."""
     nummer = rechnung.nummer
     k = empfaenger.kontakt
+    if empfaenger.nachlassfall is not None:  # immer per Post (siehe WirksamerEmpfaenger.email)
+        return nachlass.anschreiben(
+            empfaenger.nachlassfall,
+            nummer,
+            formatiere_euro(rechnung.summe),
+            rechnung.praxis["praxisname"],
+        )
     if isinstance(k, Angehoeriger):
         anhang = (
             f"Im Anhang finden Sie die Rechnung {nummer}."

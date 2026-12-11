@@ -1380,7 +1380,7 @@
           "auftraege"
         ],
         "summary": "An Angehoerige",
-        "description": "Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. Danach liegt der\nAuftrag wieder zur Freigabe bereit.",
+        "description": "Institut zahlt nicht bzw. Erben des Nachlasses bekannt: Rechnung stornieren, Angehörige\nwerden Empfänger. Danach liegt der Auftrag wieder zur Freigabe bereit.",
         "operationId": "an_angehoerige_api_auftraege__aid__an_angehoerige_post",
         "parameters": [
           {
@@ -5450,6 +5450,9 @@
               },
               {
                 "$ref": "#/components/schemas/EmpfaengerBehoerde"
+              },
+              {
+                "$ref": "#/components/schemas/EmpfaengerNachlass"
               }
             ],
             "title": "Empfaenger",
@@ -5459,7 +5462,8 @@
                 "angehoeriger": "#/components/schemas/EmpfaengerAngehoeriger",
                 "automatisch": "#/components/schemas/EmpfaengerAutomatisch",
                 "behoerde": "#/components/schemas/EmpfaengerBehoerde",
-                "bestattungsinstitut": "#/components/schemas/EmpfaengerInstitut"
+                "bestattungsinstitut": "#/components/schemas/EmpfaengerInstitut",
+                "nachlass": "#/components/schemas/EmpfaengerNachlass"
               }
             }
           }
@@ -6015,7 +6019,8 @@
           "automatisch",
           "bestattungsinstitut",
           "angehoeriger",
-          "behoerde"
+          "behoerde",
+          "nachlass"
         ],
         "title": "EmpfaengerArt"
       },
@@ -6066,6 +6071,27 @@
         ],
         "title": "EmpfaengerInstitut",
         "description": "Immer das zugeordnete Bestattungsinstitut."
+      },
+      "EmpfaengerNachlass": {
+        "properties": {
+          "art": {
+            "type": "string",
+            "const": "nachlass",
+            "title": "Art"
+          },
+          "organisation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Organisation Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "art",
+          "organisation_id"
+        ],
+        "title": "EmpfaengerNachlass",
+        "description": "Erben unbekannt: Rechnung an den Nachlass, zugestellt über das Nachlassgericht – eine der\nbeteiligten Behörden."
       },
       "EreignisDaten": {
         "properties": {

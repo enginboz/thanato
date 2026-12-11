@@ -114,12 +114,15 @@ def anschreiben_pdf(
     datum: date | None = None,
     empfaenger: list[str] | None = None,
     mit_girocode: bool = False,
+    betreff: str | None = None,
 ) -> bytes:
     """Anschreiben für den Postversand – Begleitschreiben zur Rechnung oder Mahnschreiben.
     Absätze sind durch Leerzeilen getrennt. `mit_girocode`: GiroCode im Schreiben selbst, wenn die
-    beigelegte Rechnung keinen (aktuellen) hat."""
+    beigelegte Rechnung keinen (aktuellen) hat. `betreff`: fett über dem Text (z. B. an
+    Gerichte)."""
     daten = {
-        "titel": titel or f"Begleitschreiben zur Rechnung {rechnung.nummer}",
+        "titel": titel or betreff or f"Begleitschreiben zur Rechnung {rechnung.nummer}",
+        "betreff": betreff,
         "datum": (datum or rechnung.rechnungsdatum).strftime("%d.%m.%Y"),
         "praxis": _praxis(rechnung),
         "empfaenger": empfaenger or rechnung.empfaenger_zeilen,
@@ -141,10 +144,15 @@ def zusammenfuegen(pdfs: Sequence[bytes]) -> bytes:
     return ausgabe.getvalue()
 
 
-def brief_pdf(rechnung: Rechnung, text: str, *, entwurf: bool = False) -> bytes:
+def brief_pdf(
+    rechnung: Rechnung, text: str, *, betreff: str | None = None, entwurf: bool = False
+) -> bytes:
     """Postsendung: Begleitschreiben (Anschrift im Fenster) und dahinter die Rechnung."""
     return zusammenfuegen(
-        [anschreiben_pdf(rechnung, text, entwurf=entwurf), rechnung_pdf(rechnung, entwurf=entwurf)]
+        [
+            anschreiben_pdf(rechnung, text, entwurf=entwurf, betreff=betreff),
+            rechnung_pdf(rechnung, entwurf=entwurf),
+        ]
     )
 
 

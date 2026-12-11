@@ -68,7 +68,7 @@ from thanato.models import (
     VersandStatus,
     Versandweg,
 )
-from thanato.pdf import brief_pdf, rechnung_pdf
+from thanato.pdf import rechnung_pdf
 
 router = APIRouter(prefix="/auftraege", tags=["auftraege"])
 
@@ -110,6 +110,14 @@ class EmpfaengerBehoerde(Modell):
     organisation_id: uuid.UUID
 
 
+class EmpfaengerNachlass(Modell):
+    """Erben unbekannt: Rechnung an den Nachlass, zugestellt über das Nachlassgericht – eine der
+    beteiligten Behörden."""
+
+    art: Literal["nachlass"]
+    organisation_id: uuid.UUID
+
+
 class EmpfaengerAutomatisch(Modell):
     art: Literal["automatisch"] = "automatisch"
 
@@ -121,7 +129,11 @@ class EmpfaengerInstitut(Modell):
 
 
 EmpfaengerWahl = Annotated[
-    EmpfaengerAutomatisch | EmpfaengerInstitut | EmpfaengerAngehoeriger | EmpfaengerBehoerde,
+    EmpfaengerAutomatisch
+    | EmpfaengerInstitut
+    | EmpfaengerAngehoeriger
+    | EmpfaengerBehoerde
+    | EmpfaengerNachlass,
     Field(discriminator="art"),
 ]
 
@@ -625,6 +637,12 @@ def _empfaenger_uebernehmen(
             )
             if behoerde is None:
                 raise _ungueltig("Empfänger kann nur eine beteiligte Behörde oder Betreuung sein")
+        case EmpfaengerNachlass(organisation_id=oid):
+            behoerde = next(
+                (b.organisation for b in auftrag.beteiligungen if b.organisation_id == oid), None
+            )
+            if behoerde is None or behoerde.typ != OrganisationTyp.BEHOERDE:
+                raise _ungueltig("Das Nachlassgericht muss als beteiligte Behörde eingetragen sein")
         case EmpfaengerInstitut():
             inst = auftrag.bestattungsinstitut
             if inst is None:
@@ -901,8 +919,8 @@ class UmstellenEingabe(Modell):
 def an_angehoerige(
     aid: uuid.UUID, eingabe: UmstellenEingabe, benutzer: AktuellerBenutzer, db: DbSession
 ) -> AuftragDaten:
-    """Institut zahlt nicht: Rechnung stornieren, Angehörige werden Empfänger. Danach liegt der
-    Auftrag wieder zur Freigabe bereit."""
+    """Institut zahlt nicht bzw. Erben des Nachlasses bekannt: Rechnung stornieren, Angehörige
+    werden Empfänger. Danach liegt der Auftrag wieder zur Freigabe bereit."""
     auftrag = lade_auftrag(db, aid)
     try:
         an_angehoerige_umstellen(
@@ -1022,8 +1040,8 @@ def rechnungsvorschau_pdf(
         )
         entwurf = rechnungslogik.rechnung_entwurf(auftrag, stammdaten, tag, fahrtkosten_abweichend)
         if weg == Versandweg.POST:
-            _, text = texte(wirksam, entwurf, weg)
-            inhalt = brief_pdf(entwurf, text, entwurf=True)
+            betreff, text = texte(wirksam, entwurf, weg)
+            inhalt = versandlogik.begleitbrief_pdf(entwurf, betreff, text, entwurf=True)
         else:
             inhalt = rechnung_pdf(entwurf, entwurf=True)
     except FachlicherFehler as e:

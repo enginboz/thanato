@@ -19,7 +19,7 @@ from datetime import date, datetime, time
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
-from thanato.anwendung.auftraege import protokolliere
+from thanato.anwendung.auftraege import protokolliere, wiedervorlage_setzen
 from thanato.anwendung.empfaenger import (
     WirksamerEmpfaenger,
     pruefe_beauftragung,
@@ -27,11 +27,13 @@ from thanato.anwendung.empfaenger import (
 )
 from thanato.anwendung.rechnungen import erstelle_rechnung, gueltige_rechnung, rechnung_entwurf
 from thanato.anwendung.texte import mahntexte, texte
+from thanato.domain import nachlass
 from thanato.domain.anschrift import adresse_oder_none, rechnungsnummer
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.mahnwesen import Mahnstufe, frist
 from thanato.domain.status import Aktion, AuftragStatus, naechster_status
 from thanato.domain.versandtermin import ZEITZONE, pruefe_selbstversand, versandtermin
+from thanato.domain.wiedervorlage import Wiedervorlage
 from thanato.domain.zahlungsziel import Zustellweg
 from thanato.models import (
     Auftrag,
@@ -243,7 +245,7 @@ def briefe_drucken(
         if va.gedruckt_am is None:
             va.gedruckt_am = jetzt
             protokolliere(auftrag, benutzer, f"Brief mit Rechnung {va.rechnungsnummer} gedruckt")
-        briefe.append(brief_pdf(va.rechnung, va.text))
+        briefe.append(begleitbrief_pdf(va.rechnung, va.betreff, va.text))
     return zusammenfuegen(briefe)
 
 
@@ -317,7 +319,7 @@ def versendet_pdf(va: Versandauftrag) -> bytes:
     if va.mahnstufe is not None and va.rechnung.uebernommen:
         return mahnbrief_versand_pdf(va)
     if va.weg == Versandweg.POST:
-        return brief_pdf(va.rechnung, va.text)
+        return begleitbrief_pdf(va.rechnung, va.betreff, va.text)
     return rechnung_dokument(va.rechnung)
 
 
@@ -325,8 +327,17 @@ def entwurf_pdf(va: Versandauftrag, stammdaten: Stammdaten | None, heute: date) 
     """Brief vor dem ersten Druck – so, wie er heute gedruckt würde (mit Wasserzeichen)."""
     entwurf = rechnung_entwurf(va.auftrag, stammdaten, heute)
     wirksam, weg = empfaenger_und_weg(va.auftrag)
-    _, text = texte(wirksam, entwurf, weg)
-    return brief_pdf(entwurf, text, entwurf=True)
+    betreff, text = texte(wirksam, entwurf, weg)
+    return begleitbrief_pdf(entwurf, betreff, text, entwurf=True)
+
+
+def begleitbrief_pdf(
+    rechnung: Rechnung, betreff: str, text: str, *, entwurf: bool = False
+) -> bytes:
+    """Briefe an den Nachlass (über das Gericht) tragen einen sichtbaren Betreff – die übrigen
+    Begleitschreiben bleiben, wie sie sind."""
+    sichtbar = betreff if nachlass.ist_anschrift(rechnung.empfaenger_zeilen) else None
+    return brief_pdf(rechnung, text, betreff=sichtbar, entwurf=entwurf)
 
 
 def selbst_verschickt_erfassen(
@@ -358,6 +369,19 @@ def selbst_verschickt_erfassen(
         f"Rechnung {rechnung.nummer} selbst verschickt am {am:%d.%m.%Y} {wie}"
         + (f": {notiz}" if notiz else ""),
     )
+    _nachlass_wiedervorlage(auftrag, benutzer, am, heute)
+
+
+def _nachlass_wiedervorlage(
+    auftrag: Auftrag, benutzer: Benutzer | None, versandtag: date, heute: date
+) -> None:
+    """Rechnung an den Nachlass: Statt zu mahnen, nach drei Monaten beim Gericht nachhaken."""
+    w = wirksamer_empfaenger(auftrag)
+    if w is None or w.nachlassfall is None:
+        return
+    am = max(nachlass.wiedervorlage_am(versandtag), heute)
+    neu = Wiedervorlage(am, nachlass.notiz(w.kontakt_name))
+    wiedervorlage_setzen(auftrag, benutzer, neu, None, heute)
 
 
 def als_versendet_erfassen(
@@ -390,3 +414,5 @@ def als_versendet_erfassen(
     rechnung.pdf_archiv = pdf if pdf is not None else versendet_pdf(va)
     auftrag.status = naechster_status(auftrag.status, Aktion.ALS_VERSENDET_ERFASSEN)
     protokolliere(auftrag, benutzer, f"Rechnung {rechnung.nummer} versendet {ziel}")
+    heute = jetzt.astimezone(ZEITZONE).date()
+    _nachlass_wiedervorlage(auftrag, benutzer, heute, heute)

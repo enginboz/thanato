@@ -84,6 +84,7 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - [0009 – Zahlungen](docs/adr/0009-zahlungen.md)
 - [0010 – Anfragen an Institute](docs/adr/0010-anfragen.md)
 - [0011 – Startseite: „Zu tun“ statt Dauer-Alarm](docs/adr/0011-startseite.md)
+- [0012 – Rechnung an den Nachlass über das Nachlassgericht](docs/adr/0012-nachlass.md)
 
 ## Was schon da ist
 
@@ -130,6 +131,9 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
 - **Beteiligte Stellen:** Behörden (z. B. Polizei) und Betreuer/innen am Auftrag, direkt dort
   anlegbar. Aus ihnen wird im Sonderfall der Rechnungsempfänger gewählt; Betreuer/innen werden
   persönlich angeredet, aber nie automatisch gemahnt.
+- **Erben unbekannt:** Rechnung an den Nachlass, per Brief an das Nachlassgericht mit der Bitte,
+  die Erben mitzuteilen. Statt Mahnungen eine Wiedervorlage nach drei Monaten; sind die Erben
+  bekannt, geht die Rechnung neu an sie.
 - **GiroCode auf jeder Rechnung** (EPC-QR): Banking-Apps übernehmen Empfänger, IBAN, Betrag und
   Verwendungszweck. Der Kontoinhaber ist einstellbar, damit die Empfängerüberprüfung der Bank
   nicht warnt. Der Inhalt wird im Test gegen den EPC-Standard geprüft.
