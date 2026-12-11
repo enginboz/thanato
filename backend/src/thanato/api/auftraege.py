@@ -11,6 +11,7 @@ from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import object_session
 
+from thanato.anwendung import ermittlung
 from thanato.anwendung import rechnungen as rechnungslogik
 from thanato.anwendung import versand as versandlogik
 from thanato.anwendung.anfragen import (
@@ -29,6 +30,7 @@ from thanato.anwendung.auftraege import (
 from thanato.anwendung.empfaenger import wirksamer_empfaenger
 from thanato.anwendung.texte import texte
 from thanato.anwendung.umstellen import an_angehoerige_umstellen
+from thanato.anwendung.worker import mailer_fuer
 from thanato.api.anlagen import AnlageDaten
 from thanato.api.deps import AktuellerBenutzer, DbSession, Entfernung
 from thanato.api.offene_posten import (
@@ -45,6 +47,7 @@ from thanato.domain import zeit
 from thanato.domain.anfrage import anfragbar_ab
 from thanato.domain.anschrift import Geschlecht
 from thanato.domain.empfaenger import EmpfaengerArt
+from thanato.domain.ermittlung import wartet
 from thanato.domain.fehler import FachlicherFehler
 from thanato.domain.gebuehren import summe
 from thanato.domain.status import Aktion, AuftragStatus, erlaubte_aktionen
@@ -218,6 +221,9 @@ class AuftragDaten(Modell):
     besondere_umstaende: bool
     bemerkung: str | None
     wiedervorlage: WiedervorlageDaten | None
+    institut_erfragt: bool = Field(
+        description="Bei einer Auskunftsstelle erfragt, Antwort steht aus"
+    )
     verstorbene: Verstorbene
     einsatzort: Adresse
     meldeadresse_art: MeldeadresseArt
@@ -417,6 +423,7 @@ def _daten(a: Auftrag) -> AuftragDaten:
         besondere_umstaende=a.besondere_umstaende,
         bemerkung=a.bemerkung,
         wiedervorlage=_wiedervorlage(a),
+        institut_erfragt=wartet(a.wiedervorlage_notiz),
         verstorbene=Verstorbene(
             nachname=a.verstorbene_nachname,
             vorname=a.verstorbene_vorname,
@@ -804,6 +811,83 @@ class AntwortEingabe(Modell):
     )
     dort_erfragen: bool = Field(default=False, description="Beim neuen Institut ebenfalls anfragen")
     notiz: OptText = Field(default=None, max_length=2000)
+
+
+class ErmittlungVorschau(Modell):
+    stelle_id: uuid.UUID
+    stelle: str
+    email: str
+    betreff: str
+    text: str
+
+
+class Ermittlung(Modell):
+    stelle_id: uuid.UUID
+
+
+class Ermittelt(Modell):
+    institut_id: uuid.UUID | None = Field(
+        default=None, description="Leer: Die Stelle konnte kein Institut nennen"
+    )
+    vermerk: OptText = Field(default=None, max_length=500)
+
+
+@router.get("/{aid}/institut-erfragen", responses={409: {"model": Meldung}})
+def institut_erfragen_vorschau(
+    aid: uuid.UUID, stelle_id: uuid.UUID, benutzer: AktuellerBenutzer, db: DbSession
+) -> ErmittlungVorschau:
+    """Die Mail an die Auskunftsstelle, wie sie hinausgehen würde."""
+    auftrag, stelle = lade_auftrag(db, aid), lade_organisation(db, stelle_id)
+    try:
+        m = ermittlung.mail(auftrag, stelle, db.get(Stammdaten, benutzer.mandant_id))
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    return ErmittlungVorschau(
+        stelle_id=stelle.id, stelle=stelle.name, email=stelle.email or "", betreff=m.betreff,
+        text=m.text,
+    )  # fmt: skip
+
+
+@router.post("/{aid}/institut-erfragen", responses={409: {"model": Meldung}})
+def institut_erfragen(
+    aid: uuid.UUID, eingabe: Ermittlung, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Bei der Auskunftsstelle erfragen, welches Institut beauftragt wurde – sofort."""
+    auftrag, stelle = lade_auftrag(db, aid), lade_organisation(db, eingabe.stelle_id)
+    try:
+        mailer, absender = mailer_fuer(db, benutzer.mandant_id)
+        ermittlung.erfragen(
+            auftrag,
+            stelle,
+            db.get(Stammdaten, benutzer.mandant_id),
+            mailer,
+            absender,
+            benutzer,
+            zeit.heute(),
+        )
+    except FachlicherFehler as e:
+        db.rollback()
+        raise _fachlich(e) from e
+    except Exception as e:  # Versand gescheitert: nichts wurde geändert
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Versand fehlgeschlagen: {e}") from e
+    db.commit()
+    return _daten(auftrag)
+
+
+@router.post("/{aid}/institut-ermittelt", responses={409: {"model": Meldung}})
+def institut_ermittelt(
+    aid: uuid.UUID, eingabe: Ermittelt, benutzer: AktuellerBenutzer, db: DbSession
+) -> AuftragDaten:
+    """Antwort der Auskunftsstelle: genanntes Institut (gilt als beauftragt) oder keine Auskunft."""
+    auftrag = lade_auftrag(db, aid)
+    institut = lade_organisation(db, eingabe.institut_id) if eingabe.institut_id else None
+    try:
+        ermittlung.ermittelt(auftrag, institut, benutzer, eingabe.vermerk, zeit.heute())
+    except FachlicherFehler as e:
+        raise _fachlich(e) from e
+    db.commit()
+    return _daten(auftrag)
 
 
 class UmstellenEingabe(Modell):

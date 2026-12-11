@@ -23,6 +23,7 @@ import {
 } from '../api/hooks'
 import { Button, Feld, Hinweis, Karte, Kontrollkaestchen, Laedt, Seitenkopf, StatusAbzeichen, Textbereich } from '../components/ui'
 import { Dialog } from '../components/Dialog'
+import { InstitutErmitteln } from '../components/InstitutErmitteln'
 import { InstitutFeld } from '../components/InstitutFeld'
 import { OrganisationFormular } from '../components/OrganisationFormular'
 import { PauseFormular } from '../components/PauseFormular'
@@ -814,6 +815,7 @@ function RechnungsBereich({ auftrag }: { auftrag: Auftrag }) {
     <Karte titel="Rechnung">
       <div className="space-y-6">
         <BeauftragungBereich auftrag={auftrag} />
+        {auftrag.status === 'erfasst' && <InstitutErmitteln auftrag={auftrag} />}
         <VersandStand auftrag={auftrag} />
         <MahnBereich auftrag={auftrag} />
         {auftrag.status === 'erfasst' && !beauftragungOffen && <RechnungErstellen auftrag={auftrag} />}

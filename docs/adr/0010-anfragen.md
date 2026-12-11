@@ -44,6 +44,14 @@ erfasst.
 **Antwort am Auftrag:** bestätigt – oder nicht beauftragt. Dann geht die Rechnung nach der Regel an
 die Angehörigen oder an ein anderes Institut, bei dem auf Wunsch ebenfalls angefragt wird.
 
+**Institut erfragen (Dezember 2026):** Sind weder Institut noch erreichbare Angehörige bekannt, gibt
+eine Auskunftsstelle Auskunft, welches Institut beauftragt wurde – etwa die Städtischen Friedhöfe
+München. Behörden lassen sich dafür als Auskunftsstelle kennzeichnen. Am Auftrag geht die Anfrage nach
+Vorschau sofort hinaus (selten, bewusst von Hand, keine Automatik); danach wartet der Auftrag mit
+Wiedervorlage (Antwortfrist wie bei Instituten). Ein genanntes Institut wird eingetragen und gilt als
+beauftragt – eine zweite Anfrage dort entfällt. Ohne Auskunft taucht der Auftrag in der Übersicht
+wieder unter „Aufträge vervollständigen“ auf. Regeln und Text: `domain/ermittlung.py`.
+
 ## Konsequenzen
 - Der Verlauf dokumentiert Anfrage und Antwort; die Wiedervorlage erinnert an ausbleibende Antworten.
 - Wechselt am Auftrag das Institut, wird die Beauftragung neu erfragt.

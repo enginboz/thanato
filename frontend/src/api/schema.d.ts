@@ -272,6 +272,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auftraege/{aid}/institut-erfragen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Institut Erfragen Vorschau
+         * @description Die Mail an die Auskunftsstelle, wie sie hinausgehen würde.
+         */
+        get: operations["institut_erfragen_vorschau_api_auftraege__aid__institut_erfragen_get"];
+        put?: never;
+        /**
+         * Institut Erfragen
+         * @description Bei der Auskunftsstelle erfragen, welches Institut beauftragt wurde – sofort.
+         */
+        post: operations["institut_erfragen_api_auftraege__aid__institut_erfragen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auftraege/{aid}/institut-ermittelt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Institut Ermittelt
+         * @description Antwort der Auskunftsstelle: genanntes Institut (gilt als beauftragt) oder keine Auskunft.
+         */
+        post: operations["institut_ermittelt_api_auftraege__aid__institut_ermittelt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auftraege/{aid}/an-angehoerige": {
         parameters: {
             query?: never;
@@ -1305,6 +1349,11 @@ export interface components {
             /** Bemerkung */
             bemerkung: string | null;
             wiedervorlage: components["schemas"]["WiedervorlageDaten"] | null;
+            /**
+             * Institut Erfragt
+             * @description Bei einer Auskunftsstelle erfragt, Antwort steht aus
+             */
+            institut_erfragt: boolean;
             verstorbene: components["schemas"]["Verstorbene"];
             einsatzort: components["schemas"]["Adresse"];
             meldeadresse_art: components["schemas"]["MeldeadresseArt"];
@@ -1684,6 +1733,40 @@ export interface components {
              */
             notiz: boolean;
         };
+        /** Ermittelt */
+        Ermittelt: {
+            /**
+             * Institut Id
+             * @description Leer: Die Stelle konnte kein Institut nennen
+             */
+            institut_id?: string | null;
+            /** Vermerk */
+            vermerk?: string | null;
+        };
+        /** Ermittlung */
+        Ermittlung: {
+            /**
+             * Stelle Id
+             * Format: uuid
+             */
+            stelle_id: string;
+        };
+        /** ErmittlungVorschau */
+        ErmittlungVorschau: {
+            /**
+             * Stelle Id
+             * Format: uuid
+             */
+            stelle_id: string;
+            /** Stelle */
+            stelle: string;
+            /** Email */
+            email: string;
+            /** Betreff */
+            betreff: string;
+            /** Text */
+            text: string;
+        };
         /** ErneutBuchen */
         ErneutBuchen: {
             /**
@@ -2026,6 +2109,12 @@ export interface components {
              * @default false
              */
             beauftragung_erfragen: boolean;
+            /**
+             * Auskunft Bestattungsinstitut
+             * @description Nur Behörden: gibt Auskunft, welches Bestattungsinstitut beauftragt wurde
+             * @default false
+             */
+            auskunft_bestattungsinstitut: boolean;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -2087,6 +2176,12 @@ export interface components {
              * @default false
              */
             beauftragung_erfragen: boolean;
+            /**
+             * Auskunft Bestattungsinstitut
+             * @description Nur Behörden: gibt Auskunft, welches Bestattungsinstitut beauftragt wurde
+             * @default false
+             */
+            auskunft_bestattungsinstitut: boolean;
             /** Bemerkung */
             bemerkung?: string | null;
             /**
@@ -3349,6 +3444,142 @@ export interface operations {
             };
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    institut_erfragen_vorschau_api_auftraege__aid__institut_erfragen_get: {
+        parameters: {
+            query: {
+                stelle_id: string;
+            };
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErmittlungVorschau"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    institut_erfragen_api_auftraege__aid__institut_erfragen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ermittlung"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuftragDaten"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Meldung"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    institut_ermittelt_api_auftraege__aid__institut_ermittelt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                aid: string;
+            };
+            cookie?: {
+                thanato_sitzung?: string | null;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Ermittelt"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -1136,6 +1136,244 @@
         }
       }
     },
+    "/api/auftraege/{aid}/institut-erfragen": {
+      "get": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Institut Erfragen Vorschau",
+        "description": "Die Mail an die Auskunftsstelle, wie sie hinausgehen würde.",
+        "operationId": "institut_erfragen_vorschau_api_auftraege__aid__institut_erfragen_get",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "stelle_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Stelle Id"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErmittlungVorschau"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Institut Erfragen",
+        "description": "Bei der Auskunftsstelle erfragen, welches Institut beauftragt wurde – sofort.",
+        "operationId": "institut_erfragen_api_auftraege__aid__institut_erfragen_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ermittlung"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auftraege/{aid}/institut-ermittelt": {
+      "post": {
+        "tags": [
+          "auftraege"
+        ],
+        "summary": "Institut Ermittelt",
+        "description": "Antwort der Auskunftsstelle: genanntes Institut (gilt als beauftragt) oder keine Auskunft.",
+        "operationId": "institut_ermittelt_api_auftraege__aid__institut_ermittelt_post",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Aid"
+            }
+          },
+          {
+            "name": "thanato_sitzung",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Thanato Sitzung"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ermittelt"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuftragDaten"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Meldung"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auftraege/{aid}/an-angehoerige": {
       "post": {
         "tags": [
@@ -4856,6 +5094,11 @@
               }
             ]
           },
+          "institut_erfragt": {
+            "type": "boolean",
+            "title": "Institut Erfragt",
+            "description": "Bei einer Auskunftsstelle erfragt, Antwort steht aus"
+          },
           "verstorbene": {
             "$ref": "#/components/schemas/Verstorbene"
           },
@@ -5058,6 +5301,7 @@
           "besondere_umstaende",
           "bemerkung",
           "wiedervorlage",
+          "institut_erfragt",
           "verstorbene",
           "einsatzort",
           "meldeadresse_art",
@@ -5878,6 +6122,85 @@
           "notiz"
         ],
         "title": "EreignisDaten"
+      },
+      "Ermittelt": {
+        "properties": {
+          "institut_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institut Id",
+            "description": "Leer: Die Stelle konnte kein Institut nennen"
+          },
+          "vermerk": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vermerk"
+          }
+        },
+        "type": "object",
+        "title": "Ermittelt"
+      },
+      "Ermittlung": {
+        "properties": {
+          "stelle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stelle Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stelle_id"
+        ],
+        "title": "Ermittlung"
+      },
+      "ErmittlungVorschau": {
+        "properties": {
+          "stelle_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Stelle Id"
+          },
+          "stelle": {
+            "type": "string",
+            "title": "Stelle"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "betreff": {
+            "type": "string",
+            "title": "Betreff"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "stelle_id",
+          "stelle",
+          "email",
+          "betreff",
+          "text"
+        ],
+        "title": "ErmittlungVorschau"
       },
       "ErneutBuchen": {
         "properties": {
@@ -6777,6 +7100,12 @@
             "description": "Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen",
             "default": false
           },
+          "auskunft_bestattungsinstitut": {
+            "type": "boolean",
+            "title": "Auskunft Bestattungsinstitut",
+            "description": "Nur Behörden: gibt Auskunft, welches Bestattungsinstitut beauftragt wurde",
+            "default": false
+          },
           "bemerkung": {
             "anyOf": [
               {
@@ -6956,6 +7285,12 @@
             "type": "boolean",
             "title": "Beauftragung Erfragen",
             "description": "Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen",
+            "default": false
+          },
+          "auskunft_bestattungsinstitut": {
+            "type": "boolean",
+            "title": "Auskunft Bestattungsinstitut",
+            "description": "Nur Behörden: gibt Auskunft, welches Bestattungsinstitut beauftragt wurde",
             "default": false
           },
           "bemerkung": {

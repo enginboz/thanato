@@ -106,7 +106,8 @@ Wichtige Entscheidungen sind als [Architecture Decision Records](docs/adr/) fest
   übernommen – und die Datei nie gespeichert (ADR 0009).
 - **Anfragen an Institute:** Vor der Rechnung bestätigen lassen, dass ein Institut wirklich
   beauftragt wurde – eine Mail je Institut mit allen Fällen, Wiedervorlage für die Antwort, bis
-  dahin keine Rechnung an das Institut (ADR 0010).
+  dahin keine Rechnung an das Institut. Bestätigungen mehrerer Fälle lassen sich gesammelt erfassen;
+  ist kein Institut bekannt, fragt Thanato bei einer Auskunftsstelle nach (ADR 0010).
 - **Anlagen:** Dateien am Auftrag (Schreiben, Fotos, E-Mails als `.eml`) in der Datenbank – mit
   Mandantentrennung und Sicherung. Im Browser angezeigt werden nur am Inhalt erkannte PDFs und
   Bilder, alles andere wird heruntergeladen.

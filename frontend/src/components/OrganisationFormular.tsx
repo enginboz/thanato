@@ -16,6 +16,7 @@ type Formular = Record<
   typ: OrganisationEingabe['typ']
   anrede: '' | 'frau' | 'herr'
   beauftragung_erfragen: boolean
+  auskunft_bestattungsinstitut: boolean
   rechnungsmodus: NonNullable<OrganisationEingabe['rechnungsmodus']>
   aktiv: boolean
 }
@@ -36,6 +37,7 @@ const LEER: Formular = {
   bemerkung: '',
   rechnungsmodus: 'direkt',
   beauftragung_erfragen: false,
+  auskunft_bestattungsinstitut: false,
   aktiv: true,
 }
 
@@ -173,6 +175,16 @@ export function OrganisationFormular({
                 hinweis="Vor der Rechnung per Anfrage bestätigen lassen, dass das Institut beauftragt wurde – z. B. weil es das wünscht. Wird bei neuen Aufträgen vorausgewählt."
                 checked={f.beauftragung_erfragen}
                 onChange={(e) => setF({ ...f, beauftragung_erfragen: e.target.checked })}
+              />
+            </div>
+          )}
+          {f.typ === 'behoerde' && (
+            <div className="sm:col-span-6">
+              <Kontrollkaestchen
+                label="Gibt Auskunft zum beauftragten Bestattungsinstitut"
+                hinweis="Z. B. die Städtischen Friedhöfe München. Sind weder Institut noch Angehörige bekannt, lässt sich hier am Auftrag per E-Mail nachfragen."
+                checked={f.auskunft_bestattungsinstitut}
+                onChange={(e) => setF({ ...f, auskunft_bestattungsinstitut: e.target.checked })}
               />
             </div>
           )}

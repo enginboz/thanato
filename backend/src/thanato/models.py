@@ -198,6 +198,10 @@ class Organisation(MandantBezogen, Zeitstempel, Base):
     """Vermerk über der Anschrift (Modus „weiterleitung“); leer = Standardvermerk."""
     beauftragung_erfragen: Mapped[bool] = mapped_column(default=False, server_default="false")
     """Nur Institute: Vor der Rechnung immer bestätigen lassen, dass sie beauftragt wurden."""
+    auskunft_bestattungsinstitut: Mapped[bool] = mapped_column(
+        default=False, server_default="false"
+    )
+    """Nur Behörden: gibt Auskunft, welches Institut beauftragt wurde (domain/ermittlung.py)."""
     anrede: Mapped[Anrede | None] = mapped_column(_enum(Anrede))
     """Nur bei Betreuungen: persönliche Anrede in Mail und Brief (sonst „Damen und Herren“)."""
     vorname: Mapped[str | None] = mapped_column(String(120))

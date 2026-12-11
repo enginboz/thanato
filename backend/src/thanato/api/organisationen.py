@@ -40,6 +40,10 @@ class OrganisationEingabe(OptionaleAdresse):
         default=False,
         description="Nur Institute: vor der Rechnung immer die Beauftragung bestätigen lassen",
     )
+    auskunft_bestattungsinstitut: bool = Field(
+        default=False,
+        description="Nur Behörden: gibt Auskunft, welches Bestattungsinstitut beauftragt wurde",
+    )
     bemerkung: OptText = None
     aktiv: bool = True
 
@@ -77,6 +81,8 @@ def _werte(eingabe: OrganisationEingabe) -> dict[str, object]:
         werte.update(anrede=None, vorname=None, nachname=None)
     if eingabe.typ != OrganisationTyp.BESTATTUNGSINSTITUT:
         werte["beauftragung_erfragen"] = False
+    if eingabe.typ != OrganisationTyp.BEHOERDE:
+        werte["auskunft_bestattungsinstitut"] = False
     if eingabe.typ == OrganisationTyp.BESTATTUNGSINSTITUT and not eingabe.email:
         raise _pflichtfeld("email")
     return werte

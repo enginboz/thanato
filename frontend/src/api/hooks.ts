@@ -734,6 +734,51 @@ export function useBestaetigungen() {
   })
 }
 
+/** Vorschau der Mail an eine Auskunftsstelle (welches Institut wurde beauftragt?). */
+export function useErmittlungVorschau(auftragId: string, stelleId: string) {
+  return useQuery({
+    queryKey: ['ermittlung', auftragId, stelleId] as const,
+    enabled: !!stelleId,
+    queryFn: async () => {
+      const { data, error } = await api.GET('/api/auftraege/{aid}/institut-erfragen', {
+        params: { path: { aid: auftragId }, query: { stelle_id: stelleId } },
+      })
+      if (error) throw error
+      return data
+    },
+  })
+}
+
+export function useInstitutErfragen() {
+  const auftragNeuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; stelleId: string }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/institut-erfragen', {
+        params: { path: { aid: v.auftragId } },
+        body: { stelle_id: v.stelleId },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_d, v) => auftragNeuLaden(v.auftragId),
+  })
+}
+
+export function useInstitutErmittelt() {
+  const auftragNeuLaden = useAuftragNeuLaden()
+  return useMutation({
+    mutationFn: async (v: { auftragId: string; institutId: string | null; vermerk: string }) => {
+      const { data, error } = await api.POST('/api/auftraege/{aid}/institut-ermittelt', {
+        params: { path: { aid: v.auftragId } },
+        body: { institut_id: v.institutId, vermerk: v.vermerk.trim() || null },
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: (_d, v) => auftragNeuLaden(v.auftragId),
+  })
+}
+
 export function useBeauftragungAntwort() {
   const client = useQueryClient()
   return useMutation({
